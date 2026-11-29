@@ -290,6 +290,24 @@ Authorization: Bearer PEGAR_TOKEN
 DELETE {{api}}/api/itinerarios/1
 Authorization: Bearer PEGAR_TOKEN
 
+### ───────── Mi Viaje: favoritos sincronizados (viajero, CU-10, RF10) ─────────
+
+### Mis favoritos (opcional ?tipo=ruta|negocio|evento|lugar)
+GET {{api}}/api/favoritos
+Authorization: Bearer PEGAR_TOKEN
+
+### Solo IDs de mis favoritos (para marcar corazones en tarjetas)
+GET {{api}}/api/favoritos/ids
+Authorization: Bearer PEGAR_TOKEN
+
+### Guardar recurso publicado en favoritos (idempotente: 201 o 200)
+POST {{api}}/api/favoritos/1
+Authorization: Bearer PEGAR_TOKEN
+
+### Quitar recurso de favoritos (204)
+DELETE {{api}}/api/favoritos/1
+Authorization: Bearer PEGAR_TOKEN
+
 ### ───────── Administración de contenidos (CU-12, RF12, paquete 17.1) ─────────
 
 ### Contenidos pendientes de revisión

@@ -179,6 +179,7 @@ BIIN/
 | `GET /api/rutas/{idRuta}/tarifas` | Público | RF03 / RNF07: tarifas aproximadas vigentes por ruta o tramo (fecha local Yucatán) |
 | `GET /api/rutas/{idRuta}/mapa` | Público | RF03 / CU-03: paradas ordenadas con coordenadas y trazo `puntos_recorrido` para Leaflet |
 | `/api/itinerarios[/{id}[/actividades…]]`, `POST /api/itinerarios/desde-recorrido/{idRecorrido}` | Viajero | RF09 / CU-09 / CU-13: CRUD en 3FN, clonar recorrido sugerido con horarios y traslados, actividades, reordenar y advertencias |
+| `GET/POST/DELETE /api/favoritos[/{idRecurso}]`, `GET /api/favoritos/ids` | Viajero | RF10 / CU-10: favoritos sincronizados en PostgreSQL por usuario, filtrables por tipo, con bandera de disponibilidad |
 | `/api/admin/contenidos…` | Administrador | RF12: crear/editar negocios, lugares y eventos, publicar, archivar, cancelar evento, horarios, fotos |
 | `/api/admin/rutas/{idRuta}/tarifas…` | Administrador | RF12 / CU-12: listar histórico, crear, editar y cerrar vigencia de tarifas sin solapamiento + bitácora |
 | `/api/admin/recorridos…` | Administrador | RF12 / CU-12 / CU-13: crear/editar recorridos sugeridos, reemplazar etapas, publicar y archivar + bitácora |

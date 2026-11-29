@@ -26,6 +26,7 @@ public static class DependencyInjection
         services.AddScoped<MapaRutaService>();
         services.AddScoped<RutasService>();
         services.AddScoped<ItinerariosService>();
+        services.AddScoped<FavoritosService>();
         services.AddScoped<AdminContenidosService>();
         services.AddScoped<AdminTarifasService>();
         services.AddScoped<AdminRecorridosService>();
