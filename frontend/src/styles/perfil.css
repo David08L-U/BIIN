@@ -847,3 +847,33 @@
     cursor: pointer;
   }
 }
+
+.perfil-form-cuenta {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.perfil-form-cuenta label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.perfil-form-cuenta input {
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid var(--color-borde);
+  border-radius: 8px;
+  background: var(--color-fondo);
+  font: inherit;
+}
+
+.perfil-form-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}

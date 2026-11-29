@@ -1,0 +1,42 @@
+using Biin.Domain.Enums;
+
+namespace Biin.Application.DTOs.Transporte;
+
+public record RutaOperadorDto(
+    int IdRuta,
+    string Codigo,
+    string Nombre,
+    bool Activa);
+
+public record SalidaOperadorDto(
+    int IdSalida,
+    int IdRuta,
+    string CodigoRuta,
+    string NombreRuta,
+    int IdUnidad,
+    string Unidad,
+    DateTime SalidaProgramada,
+    int CapacidadHabilitada,
+    EstadoSalida Estado,
+    string EstadoCupo,
+    int? AsientosDisponibles,
+    DateTime? ReporteRegistradoEn,
+    DateTime? ReporteValidoHasta);
+
+public record RegistrarReporteCupoRequest(
+    int AsientosDisponibles,
+    int? VigenciaMinutos = null,
+    DateTime? ValidoHastaUtc = null);
+
+public record ReporteCupoDto(
+    int IdReporte,
+    int IdSalida,
+    int IdAutor,
+    int AsientosDisponibles,
+    int CapacidadHabilitada,
+    DateTime RegistradoEn,
+    DateTime ValidoHasta,
+    string EstadoCupo);
+
+public record ActualizarEstadoSalidaOperadorRequest(
+    EstadoSalida Estado);

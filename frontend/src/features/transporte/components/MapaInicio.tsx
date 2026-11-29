@@ -5,9 +5,9 @@ import MapaBase from '../../../maps/MapaBase'
 import { encuadrarUbicacion } from '../../../maps/encuadreUbicacion'
 import { useUbicacionInicio } from '../hooks/useUbicacionInicio'
 
-const marquesita = icon({
-  iconUrl: `${import.meta.env.BASE_URL}assets/marquesita-melanie.jpg`,
-  className: 'melanie-ubicacion-marquesita',
+const marcadorUbicacion = icon({
+  iconUrl: `${import.meta.env.BASE_URL}assets/marcador-ubicacion.jpg`,
+  className: 'inicio-ubicacion-marcador',
   iconSize: [48, 48],
   iconAnchor: [24, 24],
   tooltipAnchor: [0, -30],
@@ -28,17 +28,17 @@ function ContenidoMapa({ fallo }: { fallo: boolean }) {
   return <>
     {posicion && <>
       <Circle center={posicion.punto} radius={posicion.precision} pathOptions={{ color, fillOpacity: 0.15, weight: 2, interactive: false }} />
-      <Marker position={posicion.punto} icon={marquesita} alt="" keyboard={false} interactive={false} opacity={desactualizada ? 0.65 : 1}>
-        <Tooltip permanent direction="top" className="melanie-ubicacion-etiqueta">
+      <Marker position={posicion.punto} icon={marcadorUbicacion} alt="" keyboard={false} interactive={false} opacity={desactualizada ? 0.65 : 1}>
+        <Tooltip permanent direction="top" className="inicio-ubicacion-etiqueta">
           {desactualizada ? 'Última ubicación' : 'Tu ubicación'}
         </Tooltip>
       </Marker>
     </>}
-    <div ref={controles} className="melanie-controles">
+    <div ref={controles} className="inicio-controles">
       <button type="button" className="biin-icon-button" aria-label={estado.tipo === 'vigente' ? 'Centrar en mi ubicación' : 'Usar mi ubicación'} onClick={usarUbicacion}>
         <span aria-hidden="true" className="biin-icon">my_location</span>
       </button>
-      <div className="melanie-zoom">
+      <div className="inicio-zoom">
         <button type="button" aria-label="Acercar mapa" onClick={() => mapa.zoomIn(1, { animate: false })}>
           <span aria-hidden="true" className="biin-icon">add</span>
         </button>
@@ -47,7 +47,7 @@ function ContenidoMapa({ fallo }: { fallo: boolean }) {
         </button>
       </div>
     </div>
-    <div className="melanie-mapa-nota">
+    <div className="inicio-mapa-nota">
       {!posicion && <div>Vista general de Mérida · Referencia</div>}
       <div aria-live="polite" aria-atomic="true">
         {posicion && <div>

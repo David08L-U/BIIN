@@ -15,16 +15,25 @@ describe('un detalle para todos los destinos', () => {
     expect(await screen.findByRole('link', { name: 'Personalizar mi itinerario' })).toHaveAttribute('href', '/rutas/901/personalizar?recorrido=551')
     expect(screen.getByText('Sin tarifas vigentes publicadas.')).toBeInTheDocument()
   })
-  it('actualiza el contenido cuando cambia el id de URL y aísla favoritos', async () => {
-    simularApi(url => url.pathname.startsWith('/api/rutas/') ? ruta(Number(url.pathname.split('/').at(-1)), url.pathname.endsWith('901') ? 'Primero' : 'Segundo') : pagina([]))
+  it('actualiza el contenido cuando cambia el id de URL y sincroniza favoritos por API', async () => {
+    const guardados = new Set<number>()
+    simularApi((url, init) => {
+      if (url.pathname === '/api/favoritos/ids') return [...guardados]
+      if (url.pathname.startsWith('/api/favoritos/') && init.method === 'POST') {
+        const id = Number(url.pathname.split('/').at(-1))
+        guardados.add(id)
+        return { idRecurso: id, tipo: 'ruta', titulo: '[PRUEBA] Ruta', descripcion: null, localidad: null, municipio: null, fotoPrincipal: null, disponible: true, aviso: null, fechaGuardado: '2026-11-29T12:00:00Z' }
+      }
+      return url.pathname.startsWith('/api/rutas/') ? ruta(Number(url.pathname.split('/').at(-1)), url.pathname.endsWith('901') ? 'Primero' : 'Segundo') : pagina([])
+    })
     const { router } = montar(<DetalleRutaPage />, '/rutas/:id', '/rutas/901')
-    const favorito = await screen.findByRole('button', { name: 'Guardar ruta en este navegador' })
+    const favorito = await screen.findByRole('button', { name: 'Guardar ruta en favoritos' })
     fireEvent.click(favorito)
-    expect(favorito).toHaveAttribute('aria-pressed', 'true')
+    expect(await screen.findByRole('button', { name: 'Quitar ruta de favoritos' })).toHaveAttribute('aria-pressed', 'true')
     await act(async () => router.navigate('/rutas/902'))
     expect(await screen.findByRole('heading', { name: '[PRUEBA] Ruta a Segundo' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: '[PRUEBA] Ruta a Primero' })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Guardar ruta en este navegador' })).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByRole('button', { name: 'Guardar ruta en favoritos' })).toHaveAttribute('aria-pressed', 'false')
   })
   it('filtra los horarios recibidos de la API por día y conserva las vigencias', async () => {
     const datos = ruta()

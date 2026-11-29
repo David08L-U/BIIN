@@ -45,3 +45,93 @@
 @media (min-width: 600px) {
   .formulario-api-fila { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* Favoritos sincronizados (RF10 / CU-10) */
+.explorar-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.favorito-control {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+}
+
+.favorito-control--compacto {
+  align-items: flex-end;
+}
+
+.favorito-boton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px solid var(--color-borde);
+  border-radius: 999px;
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.favorito-control--compacto .favorito-boton {
+  width: 40px;
+  padding: 0;
+  justify-content: center;
+}
+
+.favorito-boton--activo {
+  border-color: var(--color-secundario);
+  background: var(--color-secundario-suave);
+  color: var(--color-secundario-texto);
+}
+
+.favorito-aviso {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-texto-suave);
+}
+
+.favoritos-seccion {
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid var(--color-borde);
+}
+
+.favoritos-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 16px;
+}
+
+.favoritos-filtros button {
+  min-height: 38px;
+  padding: 6px 14px;
+  border: 1px solid var(--color-borde);
+  border-radius: 999px;
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  font: inherit;
+  cursor: pointer;
+}
+
+.favoritos-filtros button.activo {
+  border-color: var(--color-secundario);
+  background: var(--color-secundario);
+  color: #fff;
+}
+
+.favorito-no-disponible {
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--color-error-fondo);
+  color: var(--color-error-texto);
+  font-size: 13px;
+}

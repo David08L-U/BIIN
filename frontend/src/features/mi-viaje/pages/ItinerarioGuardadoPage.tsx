@@ -5,6 +5,13 @@ import { useConsultaApi } from '../../../hooks/useConsultaApi'
 import EstadoConsulta from '../../../components/ui/EstadoConsulta'
 import { idPositivo } from '../../../utils/consultaApi'
 import MapaRecorrido from '../../../maps/MapaRecorrido'
+import {
+  BotonGuardarOffline,
+  formatearFechaActualizacionOffline,
+  guardarItinerarioOffline,
+  obtenerItinerarioOffline,
+} from '../../../offline'
+import { ApiError } from '../../../services/api'
 import { itinerariosApi, type ItinerarioDetalleDto } from '../api'
 import { useOperacionItinerarioApi } from '../hooks/useOperacionItinerarioApi'
 import FormularioPlanApi from '../components/FormularioPlanApi'
@@ -14,7 +21,37 @@ import { datosCrearPlan, validarPlanApi } from '../plan/planApi'
 import { fechaHora } from '../../../utils/formatoDatos'
 import '../../../styles/planificador.css'
 
-/** RF09: detalle y edición de cualquier itinerario de la cuenta actual. */
+interface ItinerarioCargado {
+  itinerario: ItinerarioDetalleDto
+  origenOffline: { guardadoEn: string; actualizadoEn: string } | null
+}
+
+async function obtenerItinerarioConRespaldoOffline(
+  id: number,
+  signal?: AbortSignal,
+): Promise<ItinerarioCargado> {
+  try {
+    const detalle = await itinerariosApi.obtener(id, signal)
+    void guardarItinerarioOffline(id, detalle.nombre, detalle, detalle.fechaCreacion).catch(() => {})
+    return { itinerario: detalle, origenOffline: null }
+  } catch (error) {
+    if (error instanceof ApiError && error.estado === 0) {
+      const respaldo = await obtenerItinerarioOffline<ItinerarioDetalleDto>(id)
+      if (respaldo) {
+        return {
+          itinerario: respaldo.datos,
+          origenOffline: {
+            guardadoEn: respaldo.guardadoEn,
+            actualizadoEn: respaldo.actualizadoEn,
+          },
+        }
+      }
+    }
+    throw error
+  }
+}
+
+/** RF09 / RF11: detalle y edición de cualquier itinerario de la cuenta actual con respaldo offline. */
 export default function ItinerarioGuardadoPage() {
   const { idItinerario = '' } = useParams()
   const { usuario } = useAuth()
@@ -25,16 +62,40 @@ function CargarItinerario({ referencia, idUsuario }: { referencia: string; idUsu
   const id = idPositivo(referencia)
   const consulta = useConsultaApi(`guardado:${idUsuario}:${referencia}`, signal => {
     if (id === null) throw new Error('El identificador del itinerario no es válido.')
-    return itinerariosApi.obtener(id, signal)
+    return obtenerItinerarioConRespaldoOffline(id, signal)
   })
-  return <section className="plan plan-itinerario"><Link to="/mi-viaje">← Mis itinerarios</Link><EstadoConsulta consulta={consulta} />{consulta.datos && <EditarItinerario inicial={consulta.datos} recargar={consulta.reintentar} />}</section>
+  return (
+    <section className="plan plan-itinerario">
+      <Link to="/mi-viaje">← Mis itinerarios</Link>
+      <EstadoConsulta consulta={consulta} />
+      {consulta.datos && (
+        <EditarItinerario
+          inicial={consulta.datos.itinerario}
+          origenOffline={consulta.datos.origenOffline}
+          recargar={consulta.reintentar}
+        />
+      )}
+    </section>
+  )
 }
-function EditarItinerario({ inicial, recargar }: { inicial: ItinerarioDetalleDto; recargar: () => void }) {
+function EditarItinerario({
+  inicial,
+  origenOffline,
+  recargar,
+}: {
+  inicial: ItinerarioDetalleDto
+  origenOffline: { guardadoEn: string; actualizadoEn: string } | null
+  recargar: () => void
+}) {
   const [itinerario, setItinerario] = useState(inicial)
   const [config, setConfig] = useState({ nombre: inicial.nombre, inicio: inicial.inicio, fin: inicial.fin, presupuesto: inicial.presupuestoEstimado?.toString() ?? '', horaInicio: '09:00' })
   const [errores, setErrores] = useState<string[]>([])
   const [quitar, setQuitar] = useState<number | null>(null)
-  const operacion = useOperacionItinerarioApi(setItinerario)
+  const actualizarConCache = (nuevo: ItinerarioDetalleDto) => {
+    setItinerario(nuevo)
+    void guardarItinerarioOffline(nuevo.idItinerario, nuevo.nombre, nuevo, nuevo.fechaCreacion).catch(() => {})
+  }
+  const operacion = useOperacionItinerarioApi(actualizarConCache)
   const actividades = [...itinerario.actividades].sort((a, b) => a.orden - b.orden)
   const id = itinerario.idItinerario
   function guardar(e: FormEvent) {
@@ -46,7 +107,14 @@ function EditarItinerario({ inicial, recargar }: { inicial: ItinerarioDetalleDto
     void operacion.ejecutar(() => itinerariosApi.reordenarActividades(id, { idActividades: ids }))
   }
   return <>
+    {origenOffline && (
+      <div className="offline-copia-aviso" role="status">
+        <strong>Mostrando copia guardada sin conexión</strong>
+        Guardado el {formatearFechaActualizacionOffline(origenOffline.guardadoEn)}. Puedes consultarlo sin internet; para guardar cambios necesitas conexión.
+      </div>
+    )}
     <header className="plan-cabecera"><div><p className="plan-ceja">Guardado en tu cuenta</p><h1>{itinerario.nombre}</h1></div></header><p>{itinerario.inicio} → {itinerario.fin}</p><p className="plan-nota">Creado: {fechaHora(itinerario.fechaCreacion)} · Horarios de Yucatán.</p>
+    <BotonGuardarOffline coleccion="itinerarios" id={id} titulo={itinerario.nombre} datos={itinerario} actualizadoEn={itinerario.fechaCreacion} />
     <form onSubmit={guardar} noValidate><FormularioPlanApi config={config} cambiar={setConfig} personalizado disabled={operacion.ocupado} /><button type="submit" className="plan-primario" disabled={operacion.ocupado}>Guardar datos del viaje</button></form>
     {!!errores.length && <div role="alert">{errores.map(e => <p key={e}>{e}</p>)}</div>}
     {operacion.error && <div role="alert" className="plan-error"><p>{operacion.error}</p>{operacion.incierto && <button type="button" onClick={recargar}>Recargar itinerario</button>}</div>}

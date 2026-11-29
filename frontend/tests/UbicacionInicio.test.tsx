@@ -72,7 +72,7 @@ describe('ubicación de Inicio con la API simulada', () => {
     expect(screen.queryByTestId('ubicacion')).not.toBeInTheDocument()
     api.recibir(1, 2, 75)
     expect(screen.getByTestId('ubicacion')).toHaveAttribute('data-punto', '1,2')
-    expect(screen.getByTestId('ubicacion')).toHaveAttribute('src', expect.stringContaining('marquesita-melanie.jpg'))
+    expect(screen.getByTestId('ubicacion')).toHaveAttribute('src', expect.stringContaining('marcador-ubicacion.jpg'))
     expect(screen.getByText('Tu ubicación')).toBeInTheDocument()
     expect(screen.getByTestId('precision')).toHaveAttribute('data-radio', '75')
     expect(screen.getByText(/Tu ubicación aproximada.*75 m/)).toBeInTheDocument()

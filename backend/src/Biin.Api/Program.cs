@@ -4,6 +4,7 @@ using Biin.Api.Extensions;
 using Biin.Api.Middleware;
 using Biin.Application;
 using Biin.Infrastructure;
+using Microsoft.Extensions.FileProviders;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -36,7 +37,17 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
+var carpetaWebRoot = app.Environment.WebRootPath ?? Path.Combine(app.Environment.ContentRootPath, "wwwroot");
+var carpetaUploads = Path.Combine(carpetaWebRoot, "uploads");
+Directory.CreateDirectory(carpetaUploads);
+
 app.UseHttpsRedirection();
+app.UseStaticFiles();
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(carpetaUploads),
+    RequestPath = "/uploads"
+});
 app.UseCors(PoliticaFrontend);
 app.UseRateLimiter();
 app.UseAuthentication();

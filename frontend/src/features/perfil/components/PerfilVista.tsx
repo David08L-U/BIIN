@@ -12,6 +12,15 @@ export interface ItinerarioPerfil {
   guardadoEn?: string
 }
 
+export interface FavoritoPerfil {
+  idRecurso: number
+  titulo: string
+  tipo: string
+  localidad: string | null
+  disponible: boolean
+  url: string
+}
+
 export interface DatosPerfil {
   nombre: string
   correo: string
@@ -31,24 +40,44 @@ export interface DatosPerfil {
   itinerarios: ItinerarioPerfil[]
   errorItinerarios?: string | null
   cargandoItinerarios?: boolean
+  favoritos?: FavoritoPerfil[]
+  cargandoFavoritos?: boolean
 }
 
 interface Props {
   datos: DatosPerfil
   demostracion?: boolean
   onCerrarSesion?: () => void
+  onActualizarPerfil?: (datos: { nombre: string; correo: string }) => Promise<void>
+  onCambiarContrasena?: (datos: { contrasenaActual: string; contrasenaNueva: string }) => Promise<void>
+  onDesactivarCuenta?: (contrasenaActual: string) => Promise<void>
 }
 
 function Icono({ nombre }: { nombre: string }) {
   return <span className="biin-icon" aria-hidden="true">{nombre}</span>
 }
 
-/** Vista del prototipo; recibe datos sin modificar cuentas ni crear sesiones. */
-export default function PerfilVista({ datos, demostracion = false, onCerrarSesion }: Props) {
+/** Vista de perfil del viajero; en modo demostración mantiene las acciones en solo lectura. */
+export default function PerfilVista({
+  datos,
+  demostracion = false,
+  onCerrarSesion,
+  onActualizarPerfil,
+  onCambiarContrasena,
+  onDesactivarCuenta,
+}: Props) {
   const navegar = useNavigate()
   const ubicacion = useLocation()
   const [aviso, setAviso] = useState('')
+  const [errorAccion, setErrorAccion] = useState('')
   const [fotoFallida, setFotoFallida] = useState(false)
+  const [panelCuenta, setPanelCuenta] = useState<'ninguno' | 'editar' | 'contrasena' | 'desactivar'>('ninguno')
+  const [ocupado, setOcupado] = useState(false)
+  const [nombreEdit, setNombreEdit] = useState(datos.nombre)
+  const [correoEdit, setCorreoEdit] = useState(datos.correo)
+  const [claveActual, setClaveActual] = useState('')
+  const [claveNueva, setClaveNueva] = useState('')
+  const [claveDesactivar, setClaveDesactivar] = useState('')
   const iniciales = datos.nombre.trim().split(/\s+/).slice(0, 2).map(p => p[0]).join('').toLocaleUpperCase('es') || 'BI'
   const metricas = [
     { etiqueta: 'Viajes hechos', icono: 'airport_shuttle' },
@@ -62,6 +91,60 @@ export default function PerfilVista({ datos, demostracion = false, onCerrarSesio
       return
     }
     onCerrarSesion()
+  }
+
+  function abrirEdicion() {
+    setErrorAccion('')
+    if (demostracion || !onActualizarPerfil) {
+      setAviso('La edición del perfil no está disponible en la vista previa.')
+      return
+    }
+    setNombreEdit(datos.nombre)
+    setCorreoEdit(datos.correo)
+    setPanelCuenta(panelCuenta === 'editar' ? 'ninguno' : 'editar')
+  }
+
+  async function guardarPerfil(e: React.FormEvent) {
+    e.preventDefault()
+    if (!onActualizarPerfil || ocupado) return
+    setOcupado(true)
+    setErrorAccion('')
+    setAviso('')
+    try {
+      await onActualizarPerfil({ nombre: nombreEdit.trim(), correo: correoEdit.trim() })
+      setAviso('Perfil actualizado correctamente.')
+      setPanelCuenta('ninguno')
+    } catch (err) {
+      setErrorAccion(err instanceof Error ? err.message : 'No se pudo actualizar tu perfil.')
+    } finally {
+      setOcupado(false)
+    }
+  }
+
+  async function guardarContrasena(e: React.FormEvent) {
+    e.preventDefault()
+    if (!onCambiarContrasena || ocupado) return
+    setOcupado(true)
+    setErrorAccion('')
+    try {
+      await onCambiarContrasena({ contrasenaActual: claveActual, contrasenaNueva: claveNueva })
+    } catch (err) {
+      setErrorAccion(err instanceof Error ? err.message : 'No se pudo cambiar la contraseña.')
+      setOcupado(false)
+    }
+  }
+
+  async function confirmarDesactivacion(e: React.FormEvent) {
+    e.preventDefault()
+    if (!onDesactivarCuenta || ocupado) return
+    setOcupado(true)
+    setErrorAccion('')
+    try {
+      await onDesactivarCuenta(claveDesactivar)
+    } catch (err) {
+      setErrorAccion(err instanceof Error ? err.message : 'No se pudo desactivar la cuenta.')
+      setOcupado(false)
+    }
   }
 
   return <section className="perfil" aria-labelledby="perfil-titulo">
@@ -78,12 +161,31 @@ export default function PerfilVista({ datos, demostracion = false, onCerrarSesio
 
       <div className="perfil-acciones-superiores">
         <span className="perfil-sesion"><i aria-hidden="true" />{demostracion ? 'Vista previa' : 'Sesión activa'}</span>
-        <button type="button" className="perfil-editar" onClick={() => setAviso('La edición del perfil estará disponible cuando se integre el servicio de cuentas. No se ha modificado ningún dato.')}>
+        <button type="button" className="perfil-editar" onClick={abrirEdicion}>
           <Icono nombre="edit" />Editar perfil
         </button>
       </div>
 
       <div className="perfil-mensaje" role="status" aria-live="polite">{aviso}</div>
+      {errorAccion && <p className="perfil-error" role="alert">{errorAccion}</p>}
+
+      {panelCuenta === 'editar' && (
+        <form className="perfil-tarjeta perfil-form-cuenta" onSubmit={e => void guardarPerfil(e)}>
+          <h2>Editar datos de tu cuenta</h2>
+          <label>
+            Nombre completo
+            <input required minLength={2} value={nombreEdit} onChange={e => setNombreEdit(e.target.value)} disabled={ocupado} />
+          </label>
+          <label>
+            Correo electrónico
+            <input type="email" required value={correoEdit} onChange={e => setCorreoEdit(e.target.value)} disabled={ocupado} />
+          </label>
+          <div className="perfil-form-botones">
+            <button type="submit" className="perfil-editar" disabled={ocupado}>{ocupado ? 'Guardando…' : 'Guardar cambios'}</button>
+            <button type="button" className="perfil-enlace" onClick={() => setPanelCuenta('ninguno')}>Cancelar</button>
+          </div>
+        </form>
+      )}
 
       <div className="perfil-identidad perfil-tarjeta">
         <div className="perfil-avatar">
@@ -157,15 +259,79 @@ export default function PerfilVista({ datos, demostracion = false, onCerrarSesio
         <p className="perfil-nota">{demostracion ? 'Las tarjetas son ejemplos del prototipo.' : 'Guardados en tu cuenta de BIIN y consultados desde el servidor.'}</p>
       </section>
 
+      {!demostracion && (
+        <section aria-labelledby="perfil-favoritos-titulo">
+          <div className="perfil-seccion-cabecera">
+            <h2 id="perfil-favoritos-titulo">Favoritos guardados</h2>
+            <Link className="perfil-enlace" to="/mi-viaje#favoritos">Ver todos</Link>
+          </div>
+          {datos.cargandoFavoritos && <p role="status">Cargando favoritos…</p>}
+          {datos.favoritos && datos.favoritos.length > 0 ? (
+            <ul className="perfil-itinerarios">
+              {datos.favoritos.map(fav => (
+                <li className="perfil-tarjeta perfil-itinerario" key={fav.idRecurso}>
+                  <div className="perfil-itinerario-iconos"><span className="perfil-icono-cuadro"><Icono nombre="favorite" /></span><span>{fav.tipo}</span></div>
+                  <h3>{fav.titulo}</h3>
+                  {fav.localidad && <p><Icono nombre="pin_drop" />{fav.localidad}</p>}
+                  <Link to={fav.url} className="perfil-ver-ruta">Abrir {fav.titulo}</Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="perfil-tarjeta perfil-vacio">
+              <p>Todavía no tienes favoritos guardados.</p>
+              <Link className="perfil-enlace" to="/explorar">Explorar Yucatán</Link>
+            </div>
+          )}
+        </section>
+      )}
+
       </div>
 
       <div className="perfil-acciones-cuenta">
-        <button type="button" className="perfil-accion" onClick={() => setAviso('Las preferencias de viaje y accesibilidad estarán disponibles en una próxima etapa. No se han cambiado tus ajustes.')}>
-          <Icono nombre="tune" /><span>Preferencias de viaje y accesibilidad</span><Icono nombre="chevron_right" />
-        </button>
-        <button type="button" className="perfil-accion" onClick={() => setAviso('El centro de asistencia todavía no está integrado. No se ha enviado ninguna solicitud.')}>
-          <Icono nombre="help_center" /><span>Centro de Asistencia Ciudadana</span><Icono nombre="chevron_right" />
-        </button>
+        {!demostracion && onCambiarContrasena && (
+          <button type="button" className="perfil-accion" onClick={() => { setErrorAccion(''); setPanelCuenta(panelCuenta === 'contrasena' ? 'ninguno' : 'contrasena') }}>
+            <Icono nombre="lock" /><span>Cambiar contraseña</span><Icono nombre="chevron_right" />
+          </button>
+        )}
+        {panelCuenta === 'contrasena' && (
+          <form className="perfil-tarjeta perfil-form-cuenta" onSubmit={e => void guardarContrasena(e)}>
+            <h3>Actualizar contraseña</h3>
+            <label>
+              Contraseña actual
+              <input type="password" required value={claveActual} onChange={e => setClaveActual(e.target.value)} disabled={ocupado} />
+            </label>
+            <label>
+              Nueva contraseña (mín. 8 caracteres)
+              <input type="password" required minLength={8} value={claveNueva} onChange={e => setClaveNueva(e.target.value)} disabled={ocupado} />
+            </label>
+            <div className="perfil-form-botones">
+              <button type="submit" className="perfil-editar" disabled={ocupado}>{ocupado ? 'Actualizando…' : 'Guardar contraseña'}</button>
+              <button type="button" className="perfil-enlace" onClick={() => setPanelCuenta('ninguno')}>Cancelar</button>
+            </div>
+          </form>
+        )}
+
+        {!demostracion && onDesactivarCuenta && (
+          <button type="button" className="perfil-accion" onClick={() => { setErrorAccion(''); setPanelCuenta(panelCuenta === 'desactivar' ? 'ninguno' : 'desactivar') }}>
+            <Icono nombre="person_off" /><span>Desactivar mi cuenta</span><Icono nombre="chevron_right" />
+          </button>
+        )}
+        {panelCuenta === 'desactivar' && (
+          <form className="perfil-tarjeta perfil-form-cuenta" onSubmit={e => void confirmarDesactivacion(e)}>
+            <h3>Desactivar cuenta</h3>
+            <p>Esta acción cierra tu sesión y desactiva tu acceso a BIIN. Confirma tu contraseña actual para continuar.</p>
+            <label>
+              Contraseña actual para confirmar
+              <input type="password" required value={claveDesactivar} onChange={e => setClaveDesactivar(e.target.value)} disabled={ocupado} />
+            </label>
+            <div className="perfil-form-botones">
+              <button type="submit" className="perfil-cerrar-sesion" disabled={ocupado}>{ocupado ? 'Desactivando…' : 'Confirmar desactivación'}</button>
+              <button type="button" className="perfil-enlace" onClick={() => setPanelCuenta('ninguno')}>Cancelar</button>
+            </div>
+          </form>
+        )}
+
         <button type="button" className="perfil-cerrar-sesion" onClick={cerrarSesion}><Icono nombre="logout" />Cerrar sesión / Cambiar cuenta</button>
       </div>
       <p className="perfil-pie">BIIN · Movilidad Regional</p>

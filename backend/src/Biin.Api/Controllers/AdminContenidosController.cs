@@ -3,6 +3,7 @@ using Biin.Api.Extensions;
 using Biin.Application.DTOs.Admin;
 using Biin.Application.DTOs.Comun;
 using Biin.Application.Services;
+using Biin.Domain.Exceptions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -14,8 +15,16 @@ namespace Biin.Api.Controllers;
 [Authorize(Policy = PoliticasAutorizacion.RequiereAdministrador)]
 [ProducesResponseType(StatusCodes.Status401Unauthorized)]
 [ProducesResponseType(StatusCodes.Status403Forbidden)]
-public class AdminContenidosController(AdminContenidosService contenidos) : ControllerBase
+public class AdminContenidosController(AdminContenidosService contenidos, IWebHostEnvironment env) : ControllerBase
 {
+    private const long TamanoMaximoFotoBytes = 5 * 1024 * 1024;
+    private static readonly Dictionary<string, string[]> ExtensionesPermitidas = new(StringComparer.OrdinalIgnoreCase)
+    {
+        [".jpg"] = ["image/jpeg", "image/jpg", "image/pjpeg"],
+        [".jpeg"] = ["image/jpeg", "image/jpg", "image/pjpeg"],
+        [".png"] = ["image/png"],
+        [".webp"] = ["image/webp"]
+    };
     /// <summary>Lista contenidos en cualquier estado (pendiente, publicado, archivado).</summary>
     [HttpGet]
     [ProducesResponseType<PaginaResultado<ContenidoAdminDto>>(StatusCodes.Status200OK)]
@@ -103,6 +112,77 @@ public class AdminContenidosController(AdminContenidosService contenidos) : Cont
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public Task<ContenidoAdminDto> AgregarFotografia(int id, AgregarFotografiaRequest req, CancellationToken ct) =>
         contenidos.AgregarFotografiaAsync(User.IdUsuario(), id, req, ct);
+
+    /// <summary>Sube una imagen real (JPG/PNG/WEBP, máx. 5 MB) y la asocia al contenido (17.2.3, RNF06).</summary>
+    [HttpPost("{id:int}/fotografias/archivo")]
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(TamanoMaximoFotoBytes + 1024 * 128)]
+    [ProducesResponseType<ContenidoAdminDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ContenidoAdminDto> SubirFotografia(
+        int id,
+        [FromForm] IFormFile? archivo,
+        [FromForm] string? textoAlternativo,
+        CancellationToken ct)
+    {
+        if (archivo is null || archivo.Length == 0)
+            throw new ReglaNegocioException("Debes seleccionar una imagen para subir.");
+        if (archivo.Length > TamanoMaximoFotoBytes)
+            throw new ReglaNegocioException("La imagen no puede superar los 5 MB.");
+
+        var ext = Path.GetExtension(archivo.FileName ?? string.Empty).ToLowerInvariant();
+        if (!ExtensionesPermitidas.TryGetValue(ext, out var mimesPermitidos) ||
+            (!string.IsNullOrWhiteSpace(archivo.ContentType) &&
+             !mimesPermitidos.Any(m => string.Equals(archivo.ContentType, m, StringComparison.OrdinalIgnoreCase))))
+            throw new ReglaNegocioException("Solo se permiten imágenes JPG, PNG o WEBP.");
+
+        var firma = new byte[12];
+        await using (var lector = archivo.OpenReadStream())
+        {
+            var leidos = await lector.ReadAsync(firma.AsMemory(0, firma.Length), ct);
+            if (!FirmaImagenValida(ext, firma.AsSpan(0, leidos)))
+                throw new ReglaNegocioException("El contenido del archivo no corresponde a una imagen válida.");
+        }
+
+        // Validamos antes que el contenido exista para no dejar archivos huérfanos
+        _ = await contenidos.ObtenerAsync(id, ct);
+
+        var carpetaBase = env.WebRootPath ?? Path.Combine(env.ContentRootPath, "wwwroot");
+        var carpetaDestino = Path.Combine(carpetaBase, "uploads", "contenidos");
+        Directory.CreateDirectory(carpetaDestino);
+
+        var nombreArchivo = $"{Guid.NewGuid():N}{ext}";
+        var rutaFisica = Path.Combine(carpetaDestino, nombreArchivo);
+
+        try
+        {
+            await using (var destino = System.IO.File.Create(rutaFisica))
+                await archivo.CopyToAsync(destino, ct);
+
+            var urlRelativa = $"/uploads/contenidos/{nombreArchivo}";
+            return await contenidos.AgregarFotografiaAsync(
+                User.IdUsuario(),
+                id,
+                new AgregarFotografiaRequest(urlRelativa, textoAlternativo ?? string.Empty),
+                ct);
+        }
+        catch
+        {
+            if (System.IO.File.Exists(rutaFisica))
+                System.IO.File.Delete(rutaFisica);
+            throw;
+        }
+    }
+
+    private static bool FirmaImagenValida(string ext, ReadOnlySpan<byte> bytes) => ext switch
+    {
+        ".jpg" or ".jpeg" => bytes.Length >= 3 && bytes[0] == 0xFF && bytes[1] == 0xD8 && bytes[2] == 0xFF,
+        ".png" => bytes.Length >= 8 && bytes[0] == 0x89 && bytes[1] == 0x50 && bytes[2] == 0x4E && bytes[3] == 0x47,
+        ".webp" => bytes.Length >= 12 && bytes[0] == 0x52 && bytes[1] == 0x49 && bytes[2] == 0x46 && bytes[3] == 0x46 &&
+                   bytes[8] == 0x57 && bytes[9] == 0x45 && bytes[10] == 0x42 && bytes[11] == 0x50,
+        _ => false
+    };
 
     [HttpDelete("{id:int}/fotografias/{idFotografia:int}")]
     [ProducesResponseType<ContenidoAdminDto>(StatusCodes.Status200OK)]

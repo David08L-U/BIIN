@@ -2,8 +2,9 @@ import { useRef } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { useAuth } from '../../features/auth/useAuth'
 import { useScrollAlNavegar } from '../../hooks/useScrollAlNavegar'
+import { IndicadorOffline } from '../../offline'
 import LogoBiin from '../ui/LogoBiin'
-import '../../styles/melanie.css'
+import '../../styles/layout-inicio.css'
 
 export default function Layout() {
   useScrollAlNavegar()
@@ -50,6 +51,8 @@ export default function Layout() {
       <a className="saltar" href="#contenido">
         Saltar al contenido
       </a>
+
+      <IndicadorOffline />
 
       {pathname !== '/' &&
         pathname !== '/rutas' &&
@@ -123,6 +126,24 @@ export default function Layout() {
           </span>
           <span>Perfil</span>
         </NavLink>
+
+        {tieneRol('operador') && (
+          <NavLink to="/cupo">
+            <span aria-hidden="true" className="biin-icon">
+              departure_board
+            </span>
+            <span>Cupo</span>
+          </NavLink>
+        )}
+
+        {tieneRol('administrador') && (
+          <NavLink to="/admin">
+            <span aria-hidden="true" className="biin-icon">
+              admin_panel_settings
+            </span>
+            <span>Admin</span>
+          </NavLink>
+        )}
       </nav>
 
       <dialog

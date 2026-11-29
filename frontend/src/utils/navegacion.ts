@@ -16,6 +16,18 @@ export function destinoTrasAcceso(destino: unknown, respaldo = '/'): string {
   return ruta === '/login' || ruta === '/registro' ? respaldo : local
 }
 
+/**
+ * Redirección inteligente tras iniciar sesión según rol (RF01 / CU-01):
+ * respeta una ruta de retorno específica si existe, o envía a /admin, /cupo o /.
+ */
+export function destinoInicialPorRol(roles: readonly string[], destinoExplicito?: unknown): string {
+  const retorno = destinoTrasAcceso(destinoExplicito, '')
+  if (retorno && retorno !== '/') return retorno
+  if (roles.includes('administrador')) return '/admin'
+  if (roles.includes('operador')) return '/cupo'
+  return '/'
+}
+
 /** Uses browser Back only when the browser has an in-app entry to return to. */
 export function regresarEnBIIN(
   navegar: NavigateFunction,
