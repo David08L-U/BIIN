@@ -66,7 +66,31 @@ export function ExplorarDetallePage() {
   const foto = contenido?.fotografias.slice().sort((a, b) => a.orden - b.orden)[0]
   return <section className="explorar plan"><Link to="/explorar">← Volver a Explorar</Link><EstadoConsulta consulta={consulta} />{contenido && <article className="plan-tarjeta explorar-detalle"><FotografiaPublicada src={foto?.urlArchivo} alt={foto?.textoAlternativo || contenido.titulo} /><p className="explorar-meta">{contenido.ubicacion.localidad} · {contenido.ubicacion.municipio}</p><h1>{contenido.titulo}</h1><p>{contenido.descripcion}</p><p>{contenido.ubicacion.direccionReferencia ?? 'Sin dirección de referencia publicada.'}</p><p>{contenido.categorias.map(c => c.nombre).join(' · ')}</p>
     {tipo === 'lugar' && <><p>Costo de acceso: {moneda(contenido.costoAcceso)}</p><p>{contenido.condicionesAcceso ?? 'Condiciones de acceso sin confirmar.'}</p></>}
-    {tipo === 'negocio' && <p>Precios aproximados: {moneda(contenido.precioMinimoAprox)} a {moneda(contenido.precioMaximoAprox)}</p>}
+    {tipo === 'negocio' && <>
+      {contenido.abiertoHoy === false && <p className="explorar-cerrado" role="status"><strong>Cerrado temporalmente hoy</strong></p>}
+      <p>Precios aproximados: {moneda(contenido.precioMinimoAprox)} a {moneda(contenido.precioMaximoAprox)}</p>
+      {contenido.telefono && <p>Teléfono / WhatsApp: {contenido.telefono}</p>}
+      {contenido.detallesGiro && (
+        <section aria-label="Detalles del negocio">
+          {contenido.detallesGiro.rangoPrecio && <p>Rango de precio: {contenido.detallesGiro.rangoPrecio}</p>}
+          {contenido.detallesGiro.platillosDestacados && <p>Platillos destacados: {contenido.detallesGiro.platillosDestacados}</p>}
+          {contenido.detallesGiro.horarioCocina && <p>Horario de cocina: {contenido.detallesGiro.horarioCocina}</p>}
+          {contenido.detallesGiro.aceptaTarjeta !== null && contenido.detallesGiro.aceptaTarjeta !== undefined && (
+            <p>{contenido.detallesGiro.aceptaTarjeta ? 'Acepta pago con tarjeta' : 'Solo efectivo'}</p>
+          )}
+          {(contenido.detallesGiro.tarifaNocheDesde != null || contenido.detallesGiro.tarifaNocheHasta != null) && (
+            <p>Tarifa por noche: {moneda(contenido.detallesGiro.tarifaNocheDesde ?? null)} a {moneda(contenido.detallesGiro.tarifaNocheHasta ?? null)}</p>
+          )}
+          {(contenido.detallesGiro.checkIn || contenido.detallesGiro.checkOut) && (
+            <p>Check-in: {contenido.detallesGiro.checkIn ?? '—'} · Check-out: {contenido.detallesGiro.checkOut ?? '—'}</p>
+          )}
+          {contenido.detallesGiro.servicios && contenido.detallesGiro.servicios.length > 0 && (
+            <p>Servicios: {contenido.detallesGiro.servicios.join(' · ')}</p>
+          )}
+          {contenido.detallesGiro.contactoReserva && <p>Reservas: {contenido.detallesGiro.contactoReserva}</p>}
+        </section>
+      )}
+    </>}
     {tipo === 'evento' && <><p>{fechaHora(contenido.inicio)} → {fechaHora(contenido.fin)}</p><p>Estado: {contenido.estadoEvento?.replaceAll('_', ' ')} · Entrada: {moneda(contenido.costoEntrada)}</p></>}
     {contenido.horarios && <section><h2>Horarios publicados</h2>{contenido.horarios.length ? <ul>{contenido.horarios.map((h, i) => <li key={i}>{diasSemana[h.diaSemana]} · {h.horaApertura.slice(0, 5)} a {h.horaCierre.slice(0, 5)} (Yucatán)</li>)}</ul> : <p>Sin horarios confirmados.</p>}</section>}
     <p className="explorar-nota">Actualizado: {fechaHora(contenido.actualizadoEn)}</p>
@@ -77,15 +101,24 @@ export function ExplorarDetallePage() {
 export default function ExplorarPage() {
   const [params, setParams] = useSearchParams()
   const busqueda = params.get('q') ?? ''
-  const tipo = esTipoContenido(params.get('tipo') ?? undefined) ? params.get('tipo') as 'lugar' | 'negocio' | 'evento' : undefined
+  const filtroTipoRaw = params.get('tipo') ?? ''
+  const esFiltroHospedaje = filtroTipoRaw === 'hospedaje'
+  const tipo = esFiltroHospedaje
+    ? 'negocio'
+    : esTipoContenido(filtroTipoRaw || undefined)
+      ? (filtroTipoRaw as 'lugar' | 'negocio' | 'evento')
+      : undefined
   const localidad = idPositivo(params.get('localidad')) ?? undefined
   const consulta = useConsultaApi(`explorar:${busqueda}:${tipo}:${localidad}`, signal => contenidosApi.listar({ busqueda, tipo, idLocalidad: localidad }, signal))
-  const { ids, actualizar } = useIdsFavoritos((consulta.datos?.length ?? 0) > 0)
+  const visibles = esFiltroHospedaje
+    ? (consulta.datos ?? []).filter(r => r.categorias.some(c => /hotel|hospedaje|posada|cabañ|alojamiento/i.test(c)))
+    : (consulta.datos ?? [])
+  const { ids, actualizar } = useIdsFavoritos(visibles.length > 0)
   function cambiar(clave: string, valor: string) { const nuevos = new URLSearchParams(params); if (valor) nuevos.set(clave, valor); else nuevos.delete(clave); setParams(nuevos, { replace: true }) }
-  return <section className="explorar plan"><header className="explorar-cabecera"><h1>Explorar lugares</h1><p>Descubre lugares, gastronomía y eventos publicados en BIIN.</p></header>
-    <div className="explorar-filtros"><label>Buscar contenido<input type="search" value={busqueda} onChange={e => cambiar('q', e.target.value)} /></label><label>Tipo de contenido<select value={tipo ?? ''} onChange={e => cambiar('tipo', e.target.value)}><option value="">Todos</option><option value="lugar">Lugares</option><option value="negocio">Gastronomía</option><option value="evento">Eventos</option></select></label><button type="button" onClick={() => setParams({}, { replace: true })}>Limpiar filtros</button></div>
-    <EstadoConsulta consulta={consulta} />{consulta.datos && <p role="status">{consulta.datos.length} contenidos encontrados</p>}
-    <div className="explorar-grid">{consulta.datos?.map(r => <article className="plan-tarjeta explorar-card" key={r.idRecurso}><div className="explorar-card-top"><p className="explorar-meta">{r.localidad} · {r.tipo}</p><BotonFavorito compacto idRecurso={r.idRecurso} titulo={r.titulo} guardado={ids.includes(r.idRecurso)} onCambiar={actualizar} /></div><h2>{r.titulo}</h2><p>{r.descripcion}</p><p>{r.categorias.join(' · ')}</p><p className="explorar-nota">Actualizado: {fechaHora(r.actualizadoEn)}</p><Link to={`/explorar/${r.tipo}/${r.idRecurso}`}>Ver detalle de {r.titulo}</Link></article>)}</div>
-    {consulta.datos?.length === 0 && <p role="status">No hay contenidos publicados con esos filtros.</p>}
+  return <section className="explorar plan"><header className="explorar-cabecera"><h1>Explorar lugares</h1><p>Descubre lugares, gastronomía, hospedaje y eventos publicados en BIIN.</p></header>
+    <div className="explorar-filtros"><label>Buscar contenido<input type="search" value={busqueda} onChange={e => cambiar('q', e.target.value)} /></label><label>Tipo de contenido<select value={filtroTipoRaw} onChange={e => cambiar('tipo', e.target.value)}><option value="">Todos</option><option value="lugar">Lugares</option><option value="negocio">Gastronomía y negocios</option><option value="hospedaje">Hospedaje / Hoteles</option><option value="evento">Eventos</option></select></label><button type="button" onClick={() => setParams({}, { replace: true })}>Limpiar filtros</button></div>
+    <EstadoConsulta consulta={consulta} />{consulta.datos && <p role="status">{visibles.length} contenidos encontrados</p>}
+    <div className="explorar-grid">{visibles.map(r => <article className="plan-tarjeta explorar-card" key={r.idRecurso}><div className="explorar-card-top"><p className="explorar-meta">{r.localidad} · {r.tipo}</p><BotonFavorito compacto idRecurso={r.idRecurso} titulo={r.titulo} guardado={ids.includes(r.idRecurso)} onCambiar={actualizar} /></div><h2>{r.titulo}</h2>{r.abiertoHoy === false && <p className="explorar-cerrado">Cerrado temporalmente hoy</p>}<p>{r.descripcion}</p><p>{r.categorias.join(' · ')}</p><p className="explorar-nota">Actualizado: {fechaHora(r.actualizadoEn)}</p><Link to={`/explorar/${r.tipo}/${r.idRecurso}`}>Ver detalle de {r.titulo}</Link></article>)}</div>
+    {consulta.datos && visibles.length === 0 && <p role="status">No hay contenidos publicados con esos filtros.</p>}
   </section>
 }

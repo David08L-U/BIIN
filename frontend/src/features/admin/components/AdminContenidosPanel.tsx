@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { adminApi } from '../api'
-import type { ContenidoAdmin, EstadoEventoAdmin, TipoRecursoAdmin } from '../types'
+import type { ContenidoAdmin, EstadoEventoAdmin, NegocioPendienteRevision, TipoRecursoAdmin } from '../types'
 
-/** Gestión de Lugares, Negocios y Eventos + publicación y subida real de fotografías (RF12 / CU-12 / 17.2.3). */
+/** Gestión de Lugares, Negocios y Eventos + publicación, cola de aprobación de colaboradores y fotografías (RF12 / CU-12 / 17.2.3). */
 export default function AdminContenidosPanel() {
   const [contenidos, setContenidos] = useState<ContenidoAdmin[]>([])
+  const [pendientesRevision, setPendientesRevision] = useState<NegocioPendienteRevision[]>([])
+  const [motivoRechazoPorId, setMotivoRechazoPorId] = useState<Record<number, string>>({})
   const [filtroTipo, setFiltroTipo] = useState<TipoRecursoAdmin | ''>('')
   const [error, setError] = useState<string | null>(null)
   const [mensaje, setMensaje] = useState<string | null>(null)
@@ -32,8 +34,12 @@ export default function AdminContenidosPanel() {
   const cargar = useCallback(async () => {
     setError(null)
     try {
-      const res = await adminApi.contenidos.listar({ tipo: filtroTipo, tamano: 50 })
+      const [res, pend] = await Promise.all([
+        adminApi.contenidos.listar({ tipo: filtroTipo, tamano: 50 }),
+        adminApi.contenidos.listarPendientesRevision().catch(() => [] as NegocioPendienteRevision[]),
+      ])
       setContenidos(res.items)
+      setPendientesRevision(pend)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudieron cargar los contenidos.')
     }
@@ -41,12 +47,15 @@ export default function AdminContenidosPanel() {
 
   useEffect(() => {
     let cancelado = false
-    adminApi.contenidos
-      .listar({ tipo: filtroTipo, tamano: 50 })
-      .then((res) => {
+    Promise.all([
+      adminApi.contenidos.listar({ tipo: filtroTipo, tamano: 50 }),
+      adminApi.contenidos.listarPendientesRevision().catch(() => [] as NegocioPendienteRevision[]),
+    ])
+      .then(([res, pend]) => {
         if (!cancelado) {
           setError(null)
           setContenidos(res.items)
+          setPendientesRevision(pend)
         }
       })
       .catch((e) => {
@@ -203,6 +212,66 @@ export default function AdminContenidosPanel() {
         </div>
         {error && <p className="admin-error" role="alert">{error}</p>}
         {mensaje && <p className="admin-status" role="status">{mensaje}</p>}
+
+        {pendientesRevision.length > 0 && (
+          <div className="admin-card" style={{ marginBottom: '1rem' }}>
+            <h3>Pendientes de revisión de colaboradores ({pendientesRevision.length})</h3>
+            <ul className="admin-list">
+              {pendientesRevision.map(p => (
+                <li key={p.idRecurso} className="admin-item">
+                  <div className="admin-item-head">
+                    <strong>#{p.idRecurso} · {p.titulo}</strong>
+                    <span className="admin-badge admin-badge--warn">pendiente revisión</span>
+                  </div>
+                  <p className="admin-meta">
+                    {p.localidad} · {p.categorias.join(', ') || 'Negocio'} · {p.abiertoHoy ? 'Abierto hoy' : 'Cerrado hoy'}
+                  </p>
+                  {p.descripcion && <p className="admin-meta">{p.descripcion}</p>}
+                  <label style={{ display: 'block', margin: '0.5rem 0' }}>
+                    Motivo de rechazo (opcional)
+                    <input
+                      value={motivoRechazoPorId[p.idRecurso] ?? ''}
+                      onChange={e =>
+                        setMotivoRechazoPorId(prev => ({ ...prev, [p.idRecurso]: e.target.value }))
+                      }
+                      placeholder="Ej. Completa los horarios de atención"
+                    />
+                  </label>
+                  <div className="admin-actions">
+                    <button
+                      type="button"
+                      className="admin-btn admin-btn--primario"
+                      onClick={() =>
+                        void accionar(
+                          () => adminApi.contenidos.aprobarNegocio(p.idRecurso),
+                          `Cambios de «${p.titulo}» aprobados y publicados.`,
+                        )
+                      }
+                    >
+                      Aprobar y publicar
+                    </button>
+                    <button
+                      type="button"
+                      className="admin-btn"
+                      onClick={() =>
+                        void accionar(
+                          () =>
+                            adminApi.contenidos.rechazarNegocio(
+                              p.idRecurso,
+                              motivoRechazoPorId[p.idRecurso]?.trim() || null,
+                            ),
+                          `Cambios de «${p.titulo}» rechazados.`,
+                        )
+                      }
+                    >
+                      Rechazar
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         <ul className="admin-list">
           {contenidos.map(c => (

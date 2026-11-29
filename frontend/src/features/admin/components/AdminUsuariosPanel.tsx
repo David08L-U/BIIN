@@ -15,6 +15,9 @@ export default function AdminUsuariosPanel() {
   const [contrasena, setContrasena] = useState('')
   const [rolInicial, setRolInicial] = useState('operador')
   const [rutasOperadorTexto, setRutasOperadorTexto] = useState('')
+  const [negociosColaboradorTexto, setNegociosColaboradorTexto] = useState('')
+  const [asignandoNegociosId, setAsignandoNegociosId] = useState<number | null>(null)
+  const [negociosAsignarTexto, setNegociosAsignarTexto] = useState('')
 
   const cargar = useCallback(async () => {
     setError(null)
@@ -62,17 +65,23 @@ export default function AdminUsuariosPanel() {
         .split(',')
         .map(s => Number(s.trim()))
         .filter(n => Number.isInteger(n) && n > 0)
+      const idNegocios = negociosColaboradorTexto
+        .split(',')
+        .map(s => Number(s.trim()))
+        .filter(n => Number.isInteger(n) && n > 0)
       const creado = await adminApi.usuarios.crear({
         nombre,
         correo,
         contrasena,
         roles: [rolInicial],
         idRutas: rolInicial === 'operador' && idRutas.length > 0 ? idRutas : undefined,
+        idNegocios: rolInicial === 'colaborador' && idNegocios.length > 0 ? idNegocios : undefined,
       })
       setNombre('')
       setCorreo('')
       setContrasena('')
       setRutasOperadorTexto('')
+      setNegociosColaboradorTexto('')
       setMensaje(`Usuario ${creado.correo} creado con rol ${creado.roles.join(', ')}.`)
       await cargar()
     } catch (err) {
@@ -110,6 +119,25 @@ export default function AdminUsuariosPanel() {
     }
   }
 
+  async function guardarNegociosColaborador(e: FormEvent, idUsuario: number) {
+    e.preventDefault()
+    setError(null)
+    setMensaje(null)
+    try {
+      const ids = negociosAsignarTexto
+        .split(',')
+        .map(s => Number(s.trim()))
+        .filter(n => Number.isInteger(n) && n > 0)
+      await adminApi.usuarios.actualizarNegociosColaborador(idUsuario, ids)
+      setMensaje(`Negocios asignados actualizados para el usuario #${idUsuario}.`)
+      setAsignandoNegociosId(null)
+      setNegociosAsignarTexto('')
+      await cargar()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudieron asignar los negocios.')
+    }
+  }
+
   return (
     <div className="admin-grid-2">
       <section className="admin-card" aria-labelledby="admin-usuarios-lista">
@@ -135,6 +163,7 @@ export default function AdminUsuariosPanel() {
               <p className="admin-meta">
                 {u.correo} · Roles: {u.roles.join(', ')}
                 {u.totalRutasOperadas > 0 ? ` · ${u.totalRutasOperadas} rutas asignadas` : ''}
+                {(u.totalNegociosColaborados ?? 0) > 0 ? ` · ${u.totalNegociosColaborados} negocios asignados` : ''}
               </p>
               <div className="admin-actions">
                 <button type="button" className="admin-btn" onClick={() => void alternarEstado(u)}>
@@ -151,7 +180,35 @@ export default function AdminUsuariosPanel() {
                     {r.nombre}
                   </button>
                 ))}
+                {u.roles.includes('colaborador') && (
+                  <button
+                    type="button"
+                    className="admin-btn admin-btn--secundario"
+                    onClick={() => {
+                      setAsignandoNegociosId(u.idUsuario)
+                      setNegociosAsignarTexto('')
+                    }}
+                  >
+                    Asignar negocios
+                  </button>
+                )}
               </div>
+              {asignandoNegociosId === u.idUsuario && (
+                <form className="admin-form" onSubmit={e => void guardarNegociosColaborador(e, u.idUsuario)}>
+                  <label>
+                    IDs de negocios asignados (separados por coma; vacío para quitar)
+                    <input
+                      value={negociosAsignarTexto}
+                      onChange={e => setNegociosAsignarTexto(e.target.value)}
+                      placeholder="Ej. 10, 14"
+                    />
+                  </label>
+                  <div className="admin-actions">
+                    <button type="submit" className="admin-btn admin-btn--primario">Guardar asignación</button>
+                    <button type="button" className="admin-btn" onClick={() => setAsignandoNegociosId(null)}>Cancelar</button>
+                  </div>
+                </form>
+              )}
             </li>
           ))}
         </ul>
@@ -185,6 +242,12 @@ export default function AdminUsuariosPanel() {
             <label>
               IDs de rutas asignadas (separados por coma, opcional)
               <input value={rutasOperadorTexto} onChange={e => setRutasOperadorTexto(e.target.value)} placeholder="1, 2" />
+            </label>
+          )}
+          {rolInicial === 'colaborador' && (
+            <label>
+              IDs de negocios asignados (separados por coma, opcional)
+              <input value={negociosColaboradorTexto} onChange={e => setNegociosColaboradorTexto(e.target.value)} placeholder="10, 14" />
             </label>
           )}
           <div className="admin-actions">

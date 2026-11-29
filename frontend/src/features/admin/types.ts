@@ -204,6 +204,20 @@ export interface UsuarioAdmin {
   fechaRegistro: string
   roles: string[]
   totalRutasOperadas: number
+  totalNegociosColaborados?: number
+}
+
+export interface NegocioPendienteRevision {
+  idRecurso: number
+  titulo: string
+  descripcion: string | null
+  localidad: string
+  estadoPublicacion: EstadoPublicacion
+  estadoRevision: 'borrador' | 'pendiente' | 'aprobado' | 'rechazado'
+  motivoRechazo: string | null
+  abiertoHoy: boolean
+  categorias: string[]
+  actualizadoEn: string
 }
 
 // Bitácora
