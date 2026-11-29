@@ -123,6 +123,24 @@ export default function Layout() {
           </span>
           <span>Perfil</span>
         </NavLink>
+
+        {tieneRol('operador') && (
+          <NavLink to="/cupo">
+            <span aria-hidden="true" className="biin-icon">
+              departure_board
+            </span>
+            <span>Cupo</span>
+          </NavLink>
+        )}
+
+        {tieneRol('administrador') && (
+          <NavLink to="/admin">
+            <span aria-hidden="true" className="biin-icon">
+              admin_panel_settings
+            </span>
+            <span>Admin</span>
+          </NavLink>
+        )}
       </nav>
 
       <dialog

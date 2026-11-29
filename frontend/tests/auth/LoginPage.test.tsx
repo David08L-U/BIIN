@@ -64,17 +64,41 @@ describe('LoginPage', () => {
     expect(screen.getByLabelText('Contraseña')).toHaveAttribute('type', 'password')
   })
 
-  it('muestra estados pendientes de Google y recuperación sin contactar servicios', async () => {
-    const solicitar = vi.fn()
+  it('muestra estado pendiente de Google y abre el flujo real de recuperación de contraseña', async () => {
+    const solicitar = vi.fn().mockImplementation(async (url: string) => {
+      if (url === '/api/auth/recuperar-contrasena') {
+        return new Response(JSON.stringify({ correo: 'ana@ejemplo.com', mensaje: 'Si el correo está registrado, enviamos un código.' }), {
+          status: 202, headers: { 'Content-Type': 'application/json' },
+        })
+      }
+      if (url === '/api/auth/recuperar-contrasena/confirmar') {
+        return new Response(null, { status: 204 })
+      }
+      return respuestaNoAutorizada()
+    })
     vi.stubGlobal('fetch', solicitar)
     renderizarLogin()
     const usuario = userEvent.setup()
+
     await usuario.click(screen.getByRole('button', { name: /Google/ }))
     expect(screen.getByRole('status')).toHaveTextContent('pendiente de integración')
-    await usuario.click(screen.getByRole('button', { name: /Olvidaste tu contraseña/ }))
-    expect(screen.getByRole('status')).toHaveTextContent('recuperación de contraseña')
     expect(screen.queryByRole('button', { name: /Apple/ })).not.toBeInTheDocument()
     expect(solicitar).not.toHaveBeenCalled()
+
+    await usuario.click(screen.getByRole('button', { name: /Olvidaste tu contraseña/ }))
+    expect(screen.getByRole('heading', { name: 'Recuperar contraseña' })).toBeInTheDocument()
+
+    await usuario.type(screen.getByLabelText('Correo de tu cuenta'), 'ana@ejemplo.com')
+    await usuario.click(screen.getByRole('button', { name: 'Enviar código de recuperación' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('enviamos un código')
+
+    await usuario.type(screen.getByLabelText('Código de 6 dígitos'), '123456')
+    await usuario.type(screen.getByLabelText('Nueva contraseña'), 'NuevaClave123')
+    await usuario.click(screen.getByRole('button', { name: 'Guardar nueva contraseña' }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Tu contraseña se actualizó correctamente')
+    expect(solicitar).toHaveBeenCalledWith('/api/auth/recuperar-contrasena', expect.objectContaining({ method: 'POST' }))
+    expect(solicitar).toHaveBeenCalledWith('/api/auth/recuperar-contrasena/confirmar', expect.objectContaining({ method: 'POST' }))
   })
 
   it('pide el correo y evita enviar el formulario vacío', async () => {
@@ -201,5 +225,33 @@ describe('LoginPage', () => {
         }),
       }),
     )
+  })
+
+  it.each([
+    [['administrador'], '/admin', 'Panel Admin'],
+    [['operador'], '/cupo', 'Panel Cupo'],
+    [['viajero'], '/', 'Inicio Viajero'],
+  ] as const)('redirige según rol %j hacia %s cuando no hay ruta previa', async (roles, destino, textoEsperado) => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      token: 'jwt-prueba',
+      expiraEn: '2026-12-31T23:59:59Z',
+      usuario: { idUsuario: 7, nombre: 'Usuario Rol', correo: 'rol@biin.mx', roles },
+    }), { status: 200, headers: { 'Content-Type': 'application/json' } })))
+
+    const router = createMemoryRouter([
+      { path: '/login', element: <LoginPage /> },
+      { path: '/admin', element: <h1>Panel Admin</h1> },
+      { path: '/cupo', element: <h1>Panel Cupo</h1> },
+      { path: '/', element: <h1>Inicio Viajero</h1> },
+    ], { initialEntries: ['/login'] })
+
+    render(<AuthProvider><RouterProvider router={router} /></AuthProvider>)
+    const usuario = userEvent.setup()
+    await usuario.type(screen.getByLabelText('Correo electrónico'), 'rol@biin.mx')
+    await usuario.type(screen.getByLabelText('Contraseña'), 'ClaveSegura1')
+    await usuario.click(screen.getByRole('button', { name: 'Entrar' }))
+
+    expect(await screen.findByRole('heading', { name: textoEsperado })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe(destino)
   })
 })

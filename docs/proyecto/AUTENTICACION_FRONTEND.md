@@ -14,9 +14,9 @@ Para ejecutar la API local se requiere `backend/src/Biin.Api/appsettings.Develop
 
 La prueba automatizada del flujo de identidad usa respuestas HTTP simuladas; no equivale a un registro ni inicio de sesión contra PostgreSQL. En el entorno revisado no está presente el archivo de configuración de desarrollo ni hay API escuchando en el puerto 5080, por lo que el flujo real queda pendiente de configurar y ejecutar localmente.
 
-## Integraciones pendientes
+## Integraciones y cuenta conectada
 
-- **Google:** no existe una integración de proveedor en el frontend ni un contrato de autenticación de Google documentado en el repositorio. La acción informa que está pendiente y no solicita credenciales, abre OAuth ni crea una sesión. Para completarla se necesitan el flujo y callback aprobados por el backend, el origen/redirect URI por entorno y la forma de canjear el resultado por la respuesta `AuthResponse`; cualquier secreto de proveedor debe permanecer fuera del bundle del navegador.
-- **Recuperación de contraseña:** no existe una operación de API para solicitar o confirmar recuperación. La acción comunica el estado pendiente y no afirma haber enviado correo. El servicio futuro debe definir endpoint, payload, expiración y validación del token, mensajes de resultado y respuestas que no revelen si una cuenta está registrada.
-
-No se modificaron autenticación, API, backend ni base de datos para mostrar estas acciones.
+- **Redirección por rol:** al iniciar sesión sin una ruta de retorno específica, el frontend redirige a `/admin` (administrador), `/cupo` (operador) o `/` (viajero), y muestra acceso directo a su panel en la navegación principal. Los visitantes sin sesión navegan libremente por Inicio, Rutas, Explorar y Recorridos (RF01).
+- **Recuperación de contraseña:** conectada en dos pasos desde `LoginPage` contra `POST /api/auth/recuperar-contrasena` y `POST /api/auth/recuperar-contrasena/confirmar`.
+- **Gestión de perfil:** `PerfilPage` permite editar nombre/correo (`PUT /api/usuarios/perfil`), cambiar contraseña (`PUT /api/auth/contrasena`) y desactivar la cuenta confirmando la clave actual (`DELETE /api/usuarios/perfil`).
+- **Google:** sigue pendiente de integración OAuth (el botón informa claramente ese estado).

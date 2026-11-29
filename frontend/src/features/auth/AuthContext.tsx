@@ -54,11 +54,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => window.clearTimeout(timer)
   }, [usuario, reintentarRestauracion])
 
-  const aplicar = useCallback((respuesta: AuthResponse) => {
+  const aplicar = useCallback((respuesta: AuthResponse): Usuario => {
     tokenAlmacenado.guardar(respuesta.token)
     setUsuario(respuesta.usuario)
     setErrorRestauracion(null)
     setCargando(false)
+    return respuesta.usuario
   }, [])
 
   const valor = useMemo<AuthContextValor>(
@@ -69,8 +70,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       reintentarRestauracion,
       iniciarSesion: async (datos) => aplicar(await authApi.login(datos)),
       registrarse: (datos) => authApi.registro(datos),
-      verificarRegistro: async (datos) => aplicar(await authApi.verificarRegistro(datos)),
+      verificarRegistro: async (datos) => { aplicar(await authApi.verificarRegistro(datos)) },
       reenviarCodigo: (correo) => authApi.reenviarCodigo(correo),
+      actualizarUsuario: (nuevo) => setUsuario(nuevo),
       cerrarSesion: () => {
         tokenAlmacenado.borrar()
         setUsuario(null)
