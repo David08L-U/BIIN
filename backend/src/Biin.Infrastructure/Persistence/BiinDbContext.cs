@@ -27,6 +27,7 @@ public class BiinDbContext(DbContextOptions<BiinDbContext> options) : DbContext(
     public DbSet<RecursoCategoria> RecursoCategorias => Set<RecursoCategoria>();
     public DbSet<Fotografia> Fotografias => Set<Fotografia>();
     public DbSet<ColaboradorRecurso> ColaboradorRecursos => Set<ColaboradorRecurso>();
+    public DbSet<ColaboradorNegocio> ColaboradorNegocios => Set<ColaboradorNegocio>();
     public DbSet<Negocio> Negocios => Set<Negocio>();
     public DbSet<Evento> Eventos => Set<Evento>();
     public DbSet<Lugar> Lugares => Set<Lugar>();

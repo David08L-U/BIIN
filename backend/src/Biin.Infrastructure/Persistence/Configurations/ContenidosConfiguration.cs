@@ -60,12 +60,28 @@ public class ColaboradorRecursoConfiguration : IEntityTypeConfiguration<Colabora
     }
 }
 
+public class ColaboradorNegocioConfiguration : IEntityTypeConfiguration<ColaboradorNegocio>
+{
+    public void Configure(EntityTypeBuilder<ColaboradorNegocio> b)
+    {
+        b.ToTable("colaborador_negocio");
+        b.HasKey(x => new { x.IdUsuario, x.IdNegocio });
+        b.Property(x => x.CreadoEn).HasDefaultValueSql("now()");
+        b.HasOne(x => x.Usuario).WithMany(u => u.NegociosColaborados).HasForeignKey(x => x.IdUsuario);
+        b.HasOne(x => x.Negocio).WithMany(n => n.Colaboradores).HasForeignKey(x => x.IdNegocio);
+        b.HasOne(x => x.Asignador).WithMany().HasForeignKey(x => x.AsignadoPor);
+    }
+}
+
 public class NegocioConfiguration : IEntityTypeConfiguration<Negocio>
 {
     public void Configure(EntityTypeBuilder<Negocio> b)
     {
         b.ToTable("negocios");
         b.HasKey(x => x.IdRecurso);
+        b.Property(x => x.DetallesGiro).HasColumnType("jsonb");
+        b.Property(x => x.EstadoRevision).HasConversion(new SnakeCaseEnumConverter<EstadoRevisionNegocio>());
+        b.Property(x => x.AbiertoHoy).HasDefaultValue(true);
         b.HasOne(x => x.Recurso).WithOne(r => r.Negocio).HasForeignKey<Negocio>(x => x.IdRecurso);
         b.HasOne(x => x.Ubicacion).WithMany().HasForeignKey(x => x.IdUbicacion);
     }

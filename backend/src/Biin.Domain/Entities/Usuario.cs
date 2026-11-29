@@ -13,4 +13,5 @@ public class Usuario
     public ICollection<Favorito> Favoritos { get; set; } = new List<Favorito>();
     public ICollection<Itinerario> Itinerarios { get; set; } = new List<Itinerario>();
     public ICollection<OperadorRuta> RutasOperadas { get; set; } = new List<OperadorRuta>();
+    public ICollection<ColaboradorNegocio> NegociosColaborados { get; set; } = new List<ColaboradorNegocio>();
 }

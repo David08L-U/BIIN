@@ -35,7 +35,9 @@ public sealed class FakeAppDbContext : IAppDbContext
     public DbSet<Categoria> Categorias { get; } = new FakeDbSet<Categoria>();
     public DbSet<RecursoCategoria> RecursoCategorias { get; } = new FakeDbSet<RecursoCategoria>();
     public DbSet<Fotografia> Fotografias { get; } = new FakeDbSet<Fotografia>();
+    public FakeDbSet<ColaboradorNegocio> ColaboradorNegociosSet { get; } = new();
     public DbSet<ColaboradorRecurso> ColaboradorRecursos { get; } = new FakeDbSet<ColaboradorRecurso>();
+    public DbSet<ColaboradorNegocio> ColaboradorNegocios => ColaboradorNegociosSet;
     public DbSet<Negocio> Negocios { get; } = new FakeDbSet<Negocio>();
     public DbSet<Evento> Eventos { get; } = new FakeDbSet<Evento>();
     public DbSet<Lugar> Lugares { get; } = new FakeDbSet<Lugar>();
@@ -88,6 +90,13 @@ public sealed class FakeAppDbContext : IAppDbContext
                 or.IdUsuario = u.IdUsuario;
                 if (!OperadorRutasSet.Items.Contains(or))
                     OperadorRutasSet.Items.Add(or);
+            }
+
+            foreach (var cn in u.NegociosColaborados)
+            {
+                cn.IdUsuario = u.IdUsuario;
+                if (!ColaboradorNegociosSet.Items.Contains(cn))
+                    ColaboradorNegociosSet.Items.Add(cn);
             }
         }
 
