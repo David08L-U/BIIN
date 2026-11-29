@@ -21,6 +21,7 @@ import VistaPreviaPerfilPage from '../features/perfil/pages/VistaPreviaPerfilPag
 import ExplorarPage, { ExplorarDetallePage } from '../features/explorar/pages/ExplorarPage'
 import ElegirItinerarioPage from '../features/explorar/pages/ElegirItinerarioPage'
 import AdminPage from '../features/admin/pages/AdminPage'
+import CupoPage from '../features/cupo/pages/CupoPage'
 
 export const router = createBrowserRouter([
   {
@@ -89,12 +90,7 @@ export const router = createBrowserRouter([
         children: [
           {
             path: 'cupo',
-            element: (
-              <PaginaEnConstruccion
-                titulo="Reportar cupo"
-                casos="CU-04"
-              />
-            ),
+            element: <CupoPage />,
           },
         ],
       },
