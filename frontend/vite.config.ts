@@ -6,9 +6,10 @@ export default defineConfig({
   plugins: [react()],
   server: {
     port: 5173,
-    // En desarrollo, /api se reenvía al backend de ASP.NET Core
+    // En desarrollo, /api y /uploads se reenvían al backend de ASP.NET Core
     proxy: {
       '/api': 'http://localhost:5080',
+      '/uploads': 'http://localhost:5080',
     },
   },
   test: {

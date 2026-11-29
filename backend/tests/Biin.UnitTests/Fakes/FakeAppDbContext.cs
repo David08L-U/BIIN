@@ -137,6 +137,18 @@ public sealed class FakeAppDbContext : IAppDbContext
         foreach (var rec in recorridos.Where(r => r.IdRecorrido == 0))
             rec.IdRecorrido = recorridos.Max(x => x.IdRecorrido) + 1;
 
+        var horariosRuta = Set<HorarioRuta>().Items;
+        foreach (var hr in horariosRuta.Where(h => h.IdHorario == 0))
+            hr.IdHorario = horariosRuta.Max(x => x.IdHorario) + 1;
+
+        var unidades = Set<Unidad>().Items;
+        foreach (var un in unidades.Where(u => u.IdUnidad == 0))
+            un.IdUnidad = unidades.Max(x => x.IdUnidad) + 1;
+
+        var salidas = Set<Salida>().Items;
+        foreach (var s in salidas.Where(x => x.IdSalida == 0))
+            s.IdSalida = salidas.Max(x => x.IdSalida) + 1;
+
         foreach (var b in BitacoraAdminSet.Items)
         {
             if (b.IdBitacora == 0)

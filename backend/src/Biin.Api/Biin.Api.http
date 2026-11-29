@@ -492,3 +492,69 @@ Content-Type: application/json
 ### Admin: publicar recorrido sugerido (requiere al menos 2 etapas publicadas)
 POST {{api}}/api/admin/recorridos/1/publicar
 Authorization: Bearer PEGAR_TOKEN_ADMIN
+
+### Admin: listar rutas (incluye pendientes, inactivas y archivadas) (CU-12)
+GET {{api}}/api/admin/rutas
+Authorization: Bearer PEGAR_TOKEN_ADMIN
+
+### Admin: crear ruta de transporte (nace pendiente)
+POST {{api}}/api/admin/rutas
+Authorization: Bearer PEGAR_TOKEN_ADMIN
+Content-Type: application/json
+
+{
+  "titulo": "Mérida a Izamal directo",
+  "descripcion": "Salida desde terminal centro.",
+  "codigo": "MER-IZA-01",
+  "activa": true
+}
+
+### Admin: reemplazar paradas ordenadas de una ruta
+PUT {{api}}/api/admin/rutas/1/paradas
+Authorization: Bearer PEGAR_TOKEN_ADMIN
+Content-Type: application/json
+
+{
+  "paradas": [
+    { "idUbicacion": 1, "permiteAbordar": true, "permiteDescender": false },
+    { "idUbicacion": 2, "permiteAbordar": false, "permiteDescender": true }
+  ]
+}
+
+### Admin: reemplazar horarios de salida de una ruta
+PUT {{api}}/api/admin/rutas/1/horarios
+Authorization: Bearer PEGAR_TOKEN_ADMIN
+Content-Type: application/json
+
+{
+  "horarios": [
+    { "diaSemana": 1, "horaSalida": "07:30:00", "vigenteDesde": "2026-01-01" },
+    { "diaSemana": 1, "horaSalida": "13:00:00", "vigenteDesde": "2026-01-01" }
+  ]
+}
+
+### Admin: listar y crear unidades (combis)
+GET {{api}}/api/admin/unidades
+Authorization: Bearer PEGAR_TOKEN_ADMIN
+
+###
+POST {{api}}/api/admin/unidades
+Authorization: Bearer PEGAR_TOKEN_ADMIN
+Content-Type: application/json
+
+{
+  "identificador": "COMBI-10",
+  "capacidad": 15,
+  "activa": true
+}
+
+### Admin: generar salidas desde horarios vigentes (máx. 31 días)
+POST {{api}}/api/admin/rutas/1/salidas/generar
+Authorization: Bearer PEGAR_TOKEN_ADMIN
+Content-Type: application/json
+
+{
+  "idUnidad": 1,
+  "desde": "2026-12-01",
+  "hasta": "2026-12-07"
+}
