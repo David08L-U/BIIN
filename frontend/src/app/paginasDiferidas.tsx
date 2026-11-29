@@ -1,0 +1,18 @@
+import { lazy } from 'react'
+
+export const PaginaEnConstruccion = lazy(() => import('../components/layout/PaginaEnConstruccion'))
+export const LoginPage = lazy(() => import('../features/auth/pages/LoginPage'))
+export const RegistroPage = lazy(() => import('../features/auth/pages/RegistroPage'))
+export const DetalleRutaPage = lazy(() => import('../features/transporte/pages/DetalleRutaPage'))
+export const PlanificadorPage = lazy(() => import('../features/mi-viaje/pages/PlanificadorPage'))
+export const ItinerarioGuardadoPage = lazy(() => import('../features/mi-viaje/pages/ItinerarioGuardadoPage'))
+export const MiViajePage = lazy(() => import('../features/mi-viaje/pages/MiViajePage'))
+export const PerfilPage = lazy(() => import('../features/perfil/pages/PerfilPage'))
+export const VistaPreviaPerfilPage = lazy(() => import('../features/perfil/pages/VistaPreviaPerfilPage'))
+export const ExplorarPage = lazy(() => import('../features/explorar/pages/ExplorarPage'))
+export const ExplorarDetallePage = lazy(() =>
+  import('../features/explorar/pages/ExplorarPage').then(m => ({ default: m.ExplorarDetallePage })),
+)
+export const ElegirItinerarioPage = lazy(() => import('../features/explorar/pages/ElegirItinerarioPage'))
+export const AdminPage = lazy(() => import('../features/admin/pages/AdminPage'))
+export const CupoPage = lazy(() => import('../features/cupo/pages/CupoPage'))

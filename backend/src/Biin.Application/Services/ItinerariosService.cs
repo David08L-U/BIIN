@@ -77,6 +77,7 @@ public class ItinerariosService(IAppDbContext db, IReloj reloj)
 
         // Se carga con seguimiento para que EF Core mantenga los recursos como Unchanged al guardar actividades
         var recorrido = await db.RecorridosSugeridos
+            .AsSplitQuery()
             .Include(r => r.Etapas)
                 .ThenInclude(e => e.Recurso)
                     .ThenInclude(rec => rec.HorariosVisita)
@@ -359,6 +360,7 @@ public class ItinerariosService(IAppDbContext db, IReloj reloj)
         bool seguimiento = false)
     {
         var consulta = db.Itinerarios
+            .AsSplitQuery()
             .Include(i => i.Actividades).ThenInclude(a => a.Recurso).ThenInclude(r => r.HorariosVisita)
             .Include(i => i.Actividades).ThenInclude(a => a.Recurso).ThenInclude(r => r.Negocio!).ThenInclude(n => n.Ubicacion).ThenInclude(u => u.Localidad)
             .Include(i => i.Actividades).ThenInclude(a => a.Recurso).ThenInclude(r => r.Evento!).ThenInclude(e => e.Ubicacion).ThenInclude(u => u.Localidad)

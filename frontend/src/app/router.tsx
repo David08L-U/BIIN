@@ -1,27 +1,35 @@
+import { Suspense, type ReactNode } from 'react'
 import { createBrowserRouter } from 'react-router'
 
 import EntradaApp from '../components/layout/EntradaApp'
-import PaginaEnConstruccion from '../components/layout/PaginaEnConstruccion'
 import NoEncontradoPage from '../components/layout/NoEncontradoPage'
-
 import RutaProtegida from '../features/auth/RutaProtegida'
-import LoginPage from '../features/auth/pages/LoginPage'
-import RegistroPage from '../features/auth/pages/RegistroPage'
-
 import InicioPage from '../features/transporte/pages/InicioPage'
 import RutasPage from '../features/transporte/pages/RutasPage'
-import DetalleRutaPage from '../features/transporte/pages/DetalleRutaPage'
+import {
+  AdminPage,
+  CupoPage,
+  DetalleRutaPage,
+  ElegirItinerarioPage,
+  ExplorarDetallePage,
+  ExplorarPage,
+  ItinerarioGuardadoPage,
+  LoginPage,
+  MiViajePage,
+  PaginaEnConstruccion,
+  PerfilPage,
+  PlanificadorPage,
+  RegistroPage,
+  VistaPreviaPerfilPage,
+} from './paginasDiferidas'
 
-import PlanificadorPage from '../features/mi-viaje/pages/PlanificadorPage'
-import ItinerarioGuardadoPage from '../features/mi-viaje/pages/ItinerarioGuardadoPage'
-
-import MiViajePage from '../features/mi-viaje/pages/MiViajePage'
-import PerfilPage from '../features/perfil/pages/PerfilPage'
-import VistaPreviaPerfilPage from '../features/perfil/pages/VistaPreviaPerfilPage'
-import ExplorarPage, { ExplorarDetallePage } from '../features/explorar/pages/ExplorarPage'
-import ElegirItinerarioPage from '../features/explorar/pages/ElegirItinerarioPage'
-import AdminPage from '../features/admin/pages/AdminPage'
-import CupoPage from '../features/cupo/pages/CupoPage'
+function conSuspenso(nodo: ReactNode) {
+  return (
+    <Suspense fallback={<p className="biin-cargando-vista" role="status">Cargando vista…</p>}>
+      {nodo}
+    </Suspense>
+  )
+}
 
 export const router = createBrowserRouter([
   {
@@ -29,7 +37,7 @@ export const router = createBrowserRouter([
     children: [
       ...(import.meta.env.DEV ? [{
         path: 'vista-previa/perfil',
-        element: <VistaPreviaPerfilPage />,
+        element: conSuspenso(<VistaPreviaPerfilPage />),
       }] : []),
       {
         index: true,
@@ -41,34 +49,34 @@ export const router = createBrowserRouter([
       },
       {
         path: 'rutas/:id',
-        element: <DetalleRutaPage />,
+        element: conSuspenso(<DetalleRutaPage />),
       },
-      { path: 'rutas/:id/itinerario', element: <PlanificadorPage modo="recomendado" /> },
-      { path: 'rutas/:id/personalizar', element: <PlanificadorPage modo="personalizado" /> },
-      { path: 'recorridos/:idRecorrido/itinerario', element: <PlanificadorPage modo="recomendado" /> },
-      { path: 'recorridos/:idRecorrido/personalizar', element: <PlanificadorPage modo="personalizado" /> },
+      { path: 'rutas/:id/itinerario', element: conSuspenso(<PlanificadorPage modo="recomendado" />) },
+      { path: 'rutas/:id/personalizar', element: conSuspenso(<PlanificadorPage modo="personalizado" />) },
+      { path: 'recorridos/:idRecorrido/itinerario', element: conSuspenso(<PlanificadorPage modo="recomendado" />) },
+      { path: 'recorridos/:idRecorrido/personalizar', element: conSuspenso(<PlanificadorPage modo="personalizado" />) },
       {
         path: 'login',
-        element: <LoginPage />,
+        element: conSuspenso(<LoginPage />),
       },
       {
         path: 'registro',
-        element: <RegistroPage />,
+        element: conSuspenso(<RegistroPage />),
       },
-      { path: 'explorar/:tipo/:id', element: <ExplorarDetallePage /> },
-      { path: 'explorar/lugares/:destino/:id', element: <ExplorarDetallePage /> },
-      { path: 'explorar', element: <ExplorarPage /> },
+      { path: 'explorar/:tipo/:id', element: conSuspenso(<ExplorarDetallePage />) },
+      { path: 'explorar/lugares/:destino/:id', element: conSuspenso(<ExplorarDetallePage />) },
+      { path: 'explorar', element: conSuspenso(<ExplorarPage />) },
       {
         path: 'recorridos',
-        element: <ElegirItinerarioPage />,
+        element: conSuspenso(<ElegirItinerarioPage />),
       },
       {
         path: 'asistente',
-        element: (
+        element: conSuspenso(
           <PaginaEnConstruccion
             titulo="Asistente BIIN"
             casos="CU-08"
-          />
+          />,
         ),
       },
       {
@@ -76,12 +84,12 @@ export const router = createBrowserRouter([
         children: [
           {
             path: 'perfil',
-            element: <PerfilPage />,
+            element: conSuspenso(<PerfilPage />),
           },
-          { path: 'mi-viaje/:idItinerario', element: <ItinerarioGuardadoPage /> },
+          { path: 'mi-viaje/:idItinerario', element: conSuspenso(<ItinerarioGuardadoPage />) },
           {
             path: 'mi-viaje',
-            element: <MiViajePage />,
+            element: conSuspenso(<MiViajePage />),
           },
         ],
       },
@@ -90,7 +98,7 @@ export const router = createBrowserRouter([
         children: [
           {
             path: 'cupo',
-            element: <CupoPage />,
+            element: conSuspenso(<CupoPage />),
           },
         ],
       },
@@ -101,7 +109,7 @@ export const router = createBrowserRouter([
         children: [
           {
             path: 'admin',
-            element: <AdminPage />,
+            element: conSuspenso(<AdminPage />),
           },
         ],
       },

@@ -7,10 +7,24 @@ export interface Ubicacion {
 
 type Seguimiento = { api: Geolocation; id?: number }
 
+const UMBRAL_DESPLAZAMIENTO_M = 15
+const UMBRAL_PRECISION_M = 10
+const EDAD_MAXIMA_LECTURA_MS = 15_000
+
 const mensajesError: Record<number, string> = {
   1: 'Permiso de ubicación rechazado. Abre los permisos del sitio junto a la barra de direcciones, permite Ubicación y pulsa Usar mi ubicación otra vez.',
   2: 'Ubicación no disponible.',
   3: 'Se agotó el tiempo de espera para obtener la ubicación.',
+}
+
+function distanciaMetros(a: [number, number], b: [number, number]): number {
+  const rad = Math.PI / 180
+  const dLat = (b[0] - a[0]) * rad
+  const dLng = (b[1] - a[1]) * rad
+  const lat1 = a[0] * rad
+  const lat2 = b[0] * rad
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) ** 2
+  return 6_371_000 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h))
 }
 
 export function useUbicacionInicio(centrar: (posicion: Ubicacion) => void) {
@@ -44,6 +58,7 @@ export function useUbicacionInicio(centrar: (posicion: Ubicacion) => void) {
     const seguimiento: Seguimiento = { api }
     activo.current = seguimiento
     let primera = true
+    let ultima: Ubicacion | null = null
     function informarError(mensaje: string) {
       if (activo.current !== seguimiento) return
       detener()
@@ -53,6 +68,15 @@ export function useUbicacionInicio(centrar: (posicion: Ubicacion) => void) {
       const id = api.watchPosition(({ coords }) => {
         if (activo.current !== seguimiento) return
         const nueva: Ubicacion = { punto: [coords.latitude, coords.longitude], precision: coords.accuracy }
+        if (
+          !primera &&
+          ultima &&
+          distanciaMetros(ultima.punto, nueva.punto) < UMBRAL_DESPLAZAMIENTO_M &&
+          Math.abs(ultima.precision - nueva.precision) < UMBRAL_PRECISION_M
+        ) {
+          return
+        }
+        ultima = nueva
         setPosicion(nueva)
         setEstado({ tipo: 'vigente' })
         if (primera) {
@@ -60,7 +84,7 @@ export function useUbicacionInicio(centrar: (posicion: Ubicacion) => void) {
           centrar(nueva)
         }
       }, error => informarError(mensajesError[error.code] ?? mensajesError[2]), {
-        maximumAge: 0,
+        maximumAge: EDAD_MAXIMA_LECTURA_MS,
         timeout: 10_000,
       })
       if (activo.current === seguimiento) seguimiento.id = id
