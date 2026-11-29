@@ -1,0 +1,104 @@
+import { fireEvent, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import AdminPage from '../../src/features/admin/pages/AdminPage'
+import { contexto, montar, pagina, simularApi } from '../api/fixtures'
+
+afterEach(() => { vi.unstubAllGlobals(); localStorage.clear() })
+
+function contextoAdmin() {
+  const base = contexto(1)
+  return {
+    ...base,
+    usuario: { idUsuario: 1, nombre: 'Admin BIIN', correo: 'admin@biin.mx', roles: ['administrador' as const] },
+    tieneRol: (rol: string) => rol === 'administrador',
+  }
+}
+
+describe('panel de administración (/admin, RF12 / CU-12)', () => {
+  it('muestra conteos reales en el resumen y navega entre pestañas', async () => {
+    simularApi(url => {
+      if (url.pathname === '/api/admin/rutas') return { items: [], total: 4, pagina: 1, tamano: 1 }
+      if (url.pathname === '/api/admin/unidades') return [{ idUnidad: 1, identificador: 'COMBI-01', capacidad: 15, activa: true }]
+      if (url.pathname === '/api/admin/contenidos') return { items: [], total: 12, pagina: 1, tamano: 1 }
+      if (url.pathname === '/api/admin/recorridos') return { items: [], total: 5, pagina: 1, tamano: 1 }
+      if (url.pathname === '/api/admin/usuarios') return { items: [], total: 8, pagina: 1, tamano: 1 }
+      if (url.pathname === '/api/admin/bitacora') {
+        return pagina([{
+          idBitacora: 1, idUsuario: 1, usuario: 'Admin BIIN', accion: 'publicar',
+          tabla: 'rutas', idRegistro: '10', detalle: '{"codigo":"MER-HOM"}', fecha: '2026-11-29T12:00:00Z',
+        }])
+      }
+      return pagina([])
+    })
+
+    montar(<AdminPage />, '/admin', '/admin', contextoAdmin())
+    expect(await screen.findByRole('heading', { name: 'Panel de administración' })).toBeInTheDocument()
+    expect(await screen.findByText('12')).toBeInTheDocument()
+    expect(screen.getByText('Rutas registradas')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Bitácora' }))
+    expect(await screen.findByText('rutas #10')).toBeInTheDocument()
+  })
+
+  it('permite crear una ruta y publicar desde la pestaña Rutas y tarifas', async () => {
+    const rutas: Array<Record<string, unknown>> = []
+    const fetch = simularApi((url, init) => {
+      if (url.pathname === '/api/admin/rutas' && init.method === 'POST') {
+        const body = JSON.parse(String(init.body))
+        const creada = {
+          idRuta: 77, codigo: body.codigo.toUpperCase(), titulo: body.titulo, descripcion: body.descripcion,
+          estadoPublicacion: 'pendiente', activa: true, actualizadoEn: '2026-11-29T12:00:00Z',
+          totalParadas: 0, totalPuntos: 0, totalHorarios: 0, paradas: [], puntos: [], horarios: [],
+        }
+        rutas.push(creada)
+        return creada
+      }
+      if (url.pathname === '/api/admin/rutas/77') return rutas[0]
+      if (url.pathname === '/api/admin/rutas/77/tarifas') return []
+      if (url.pathname === '/api/admin/rutas') return pagina(rutas)
+      if (url.pathname === '/api/admin/unidades') return []
+      return pagina([])
+    })
+
+    montar(<AdminPage />, '/admin', '/admin', contextoAdmin())
+    fireEvent.click(screen.getByRole('tab', { name: 'Rutas y tarifas' }))
+
+    fireEvent.change(await screen.findByLabelText('Código único'), { target: { value: 'MER-IZA' } })
+    fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'Mérida a Izamal' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Crear ruta' }))
+
+    expect(await screen.findByText(/Ruta MER-IZA creada en estado pendiente/)).toBeInTheDocument()
+    expect(fetch.mock.calls.some(c => c[0] === '/api/admin/rutas' && c[1]?.method === 'POST')).toBe(true)
+  })
+
+  it('permite registrar unidades y generar salidas desde horarios en Unidades y salidas', async () => {
+    const unidades = [{ idUnidad: 1, identificador: 'COMBI-01', capacidad: 15, activa: true }]
+    const fetch = simularApi((url, init) => {
+      if (url.pathname === '/api/admin/unidades' && init.method === 'POST') {
+        const nueva = { idUnidad: 2, identificador: 'COMBI-09', capacidad: 14, activa: true }
+        unidades.push(nueva)
+        return nueva
+      }
+      if (url.pathname === '/api/admin/unidades') return unidades
+      if (url.pathname === '/api/admin/rutas') {
+        return pagina([{ idRuta: 1, codigo: 'MER-HOM', titulo: 'Mérida a Homún', descripcion: null, estadoPublicacion: 'publicado', activa: true, totalParadas: 2, totalPuntos: 0, totalHorarios: 2, actualizadoEn: '2026-11-29T12:00:00Z' }])
+      }
+      if (url.pathname === '/api/admin/rutas/1/salidas/generar' && init.method === 'POST') {
+        return { idRuta: 1, salidasCreadas: 6, salidasOmitidasPorDuplicado: 0, salidas: [] }
+      }
+      return pagina([])
+    })
+
+    montar(<AdminPage />, '/admin', '/admin', contextoAdmin())
+    fireEvent.click(screen.getByRole('tab', { name: 'Unidades y salidas' }))
+
+    fireEvent.change(await screen.findByLabelText('Identificador de unidad'), { target: { value: 'COMBI-09' } })
+    fireEvent.change(screen.getByLabelText('Capacidad (asientos)'), { target: { value: '14' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar unidad' }))
+    expect(await screen.findByText(/Unidad COMBI-09 registrada/)).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Generar salidas desde horarios' }))
+    expect(await screen.findByText(/Se generaron 6 salidas/)).toBeInTheDocument()
+    expect(fetch.mock.calls.some(c => c[0] === '/api/admin/rutas/1/salidas/generar')).toBe(true)
+  })
+})

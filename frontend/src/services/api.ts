@@ -38,14 +38,15 @@ async function solicitar<T>(metodo: string, ruta: string, cuerpo?: unknown, sign
   const headers: Record<string, string> = { Accept: 'application/json' }
   const token = tokenAlmacenado.leer()
   if (token) headers.Authorization = `Bearer ${token}`
-  if (cuerpo !== undefined) headers['Content-Type'] = 'application/json'
+  const esFormData = typeof FormData !== 'undefined' && cuerpo instanceof FormData
+  if (cuerpo !== undefined && !esFormData) headers['Content-Type'] = 'application/json'
 
   let respuesta: Response
   try {
     respuesta = await fetch(`/api${ruta}`, {
       method: metodo,
       headers,
-      body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
+      body: cuerpo === undefined ? undefined : esFormData ? cuerpo : JSON.stringify(cuerpo),
       signal,
     })
   } catch (error) {
@@ -71,6 +72,8 @@ async function solicitar<T>(metodo: string, ruta: string, cuerpo?: unknown, sign
 export const api = {
   get: <T>(ruta: string, signal?: AbortSignal) => solicitar<T>('GET', ruta, undefined, signal),
   post: <T>(ruta: string, cuerpo?: unknown) => solicitar<T>('POST', ruta, cuerpo),
+  postForm: <T>(ruta: string, formData: FormData) => solicitar<T>('POST', ruta, formData),
   put: <T>(ruta: string, cuerpo?: unknown) => solicitar<T>('PUT', ruta, cuerpo),
+  patch: <T>(ruta: string, cuerpo?: unknown) => solicitar<T>('PATCH', ruta, cuerpo),
   delete: <T>(ruta: string, cuerpo?: unknown) => solicitar<T>('DELETE', ruta, cuerpo),
 }

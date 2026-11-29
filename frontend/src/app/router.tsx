@@ -20,6 +20,7 @@ import PerfilPage from '../features/perfil/pages/PerfilPage'
 import VistaPreviaPerfilPage from '../features/perfil/pages/VistaPreviaPerfilPage'
 import ExplorarPage, { ExplorarDetallePage } from '../features/explorar/pages/ExplorarPage'
 import ElegirItinerarioPage from '../features/explorar/pages/ElegirItinerarioPage'
+import AdminPage from '../features/admin/pages/AdminPage'
 
 export const router = createBrowserRouter([
   {
@@ -104,12 +105,7 @@ export const router = createBrowserRouter([
         children: [
           {
             path: 'admin',
-            element: (
-              <PaginaEnConstruccion
-                titulo="Administración"
-                casos="CU-12"
-              />
-            ),
+            element: <AdminPage />,
           },
         ],
       },

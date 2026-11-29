@@ -1,0 +1,219 @@
+/** Contratos TypeScript del panel de administración (/api/admin/*, RF12 / CU-12). */
+
+export type EstadoPublicacion = 'pendiente' | 'publicado' | 'archivado'
+export type TipoRecursoAdmin = 'ruta' | 'negocio' | 'evento' | 'lugar'
+export type EstadoEventoAdmin = 'programado' | 'cancelado' | 'finalizado'
+export type EstadoSalidaAdmin = 'programada' | 'en_curso' | 'completada' | 'cancelada'
+
+export interface PaginaAdmin<T> {
+  items: T[]
+  total: number
+  pagina: number
+  tamano: number
+}
+
+// Rutas, paradas, puntos, horarios y tarifas
+export interface RutaAdminResumen {
+  idRuta: number
+  codigo: string
+  titulo: string
+  descripcion: string | null
+  estadoPublicacion: EstadoPublicacion
+  activa: boolean
+  totalParadas: number
+  totalPuntos: number
+  totalHorarios: number
+  actualizadoEn: string
+}
+
+export interface ParadaAdmin {
+  orden: number
+  idUbicacion: number
+  localidad: string
+  municipio: string
+  direccionReferencia: string | null
+  latitud: number
+  longitud: number
+  permiteAbordar: boolean
+  permiteDescender: boolean
+}
+
+export interface PuntoAdmin {
+  orden: number
+  latitud: number
+  longitud: number
+}
+
+export interface HorarioRutaAdmin {
+  idHorario: number
+  diaSemana: number
+  horaSalida: string
+  vigenteDesde: string
+  vigenteHasta: string | null
+}
+
+export interface RutaAdminDetalle {
+  idRuta: number
+  codigo: string
+  titulo: string
+  descripcion: string | null
+  estadoPublicacion: EstadoPublicacion
+  activa: boolean
+  actualizadoEn: string
+  paradas: ParadaAdmin[]
+  puntos: PuntoAdmin[]
+  horarios: HorarioRutaAdmin[]
+}
+
+export interface TarifaAdmin {
+  idTarifa: number
+  idRuta: number
+  ordenOrigen: number
+  localidadOrigen: string
+  ordenDestino: number
+  localidadDestino: string
+  monto: number
+  vigenteDesde: string
+  vigenteHasta: string | null
+  vigenteHoy: boolean
+}
+
+// Unidades y salidas
+export interface UnidadAdmin {
+  idUnidad: number
+  identificador: string
+  capacidad: number
+  activa: boolean
+}
+
+export interface SalidaAdmin {
+  idSalida: number
+  idRuta: number
+  codigoRuta: string
+  tituloRuta: string
+  idUnidad: number
+  identificadorUnidad: string
+  salidaProgramada: string
+  capacidadHabilitada: number
+  estado: EstadoSalidaAdmin
+}
+
+export interface GenerarSalidasResultado {
+  idRuta: number
+  salidasCreadas: number
+  salidasOmitidasPorDuplicado: number
+  salidas: SalidaAdmin[]
+}
+
+// Contenidos
+export interface ContenidoAdmin {
+  idRecurso: number
+  tipo: TipoRecursoAdmin
+  titulo: string
+  descripcion: string | null
+  estadoPublicacion: EstadoPublicacion
+  creador: string
+  revisor: string | null
+  fechaRevision: string | null
+  actualizadoEn: string
+  localidad: string | null
+  categorias: string[]
+}
+
+// Recorridos sugeridos
+export interface RecorridoAdminResumen {
+  idRecorrido: number
+  titulo: string
+  descripcion: string | null
+  idLocalidadBase: number
+  localidadBase: string
+  estadoPublicacion: EstadoPublicacion
+  totalEtapas: number
+  duracionTotalMin: number
+  actualizadoEn: string
+}
+
+export interface EtapaRecorridoAdmin {
+  orden: number
+  idRecurso: number
+  tipo: TipoRecursoAdmin
+  titulo: string
+  descripcion: string | null
+  duracionSugeridaMin: number | null
+  localidad: string | null
+  disponible: boolean
+  aviso: string | null
+}
+
+export interface RecorridoAdminDetalle {
+  idRecorrido: number
+  titulo: string
+  descripcion: string | null
+  idLocalidadBase: number
+  localidadBase: string
+  idMunicipio: number
+  municipio: string
+  estadoPublicacion: EstadoPublicacion
+  duracionTotalMin: number
+  actualizadoEn: string
+  etapas: EtapaRecorridoAdmin[]
+}
+
+// Geografía y catálogos
+export interface MunicipioCatalogo {
+  idMunicipio: number
+  codigo: string
+  nombre: string
+}
+
+export interface LocalidadCatalogo {
+  idLocalidad: number
+  idMunicipio: number
+  municipio: string
+  nombre: string
+}
+
+export interface UbicacionAdmin {
+  idUbicacion: number
+  direccionReferencia: string | null
+  latitud: number
+  longitud: number
+  idLocalidad: number
+  localidad: string
+  idMunicipio: number
+  municipio: string
+}
+
+export interface CategoriaCatalogo {
+  idCategoria: number
+  nombre: string
+  totalRecursos: number
+}
+
+// Usuarios y roles
+export interface RolAdmin {
+  idRol: number
+  nombre: string
+}
+
+export interface UsuarioAdmin {
+  idUsuario: number
+  nombre: string
+  correo: string
+  activo: boolean
+  fechaRegistro: string
+  roles: string[]
+  totalRutasOperadas: number
+}
+
+// Bitácora
+export interface BitacoraEntrada {
+  idBitacora: number
+  idUsuario: number
+  usuario: string
+  accion: string
+  tabla: string
+  idRegistro: string
+  detalle: string | null
+  fecha: string
+}
