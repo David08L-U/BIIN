@@ -12,6 +12,15 @@ export interface ItinerarioPerfil {
   guardadoEn?: string
 }
 
+export interface FavoritoPerfil {
+  idRecurso: number
+  titulo: string
+  tipo: string
+  localidad: string | null
+  disponible: boolean
+  url: string
+}
+
 export interface DatosPerfil {
   nombre: string
   correo: string
@@ -31,6 +40,8 @@ export interface DatosPerfil {
   itinerarios: ItinerarioPerfil[]
   errorItinerarios?: string | null
   cargandoItinerarios?: boolean
+  favoritos?: FavoritoPerfil[]
+  cargandoFavoritos?: boolean
 }
 
 interface Props {
@@ -156,6 +167,33 @@ export default function PerfilVista({ datos, demostracion = false, onCerrarSesio
         </ul> : <div className="perfil-tarjeta perfil-vacio"><p>{datos.errorItinerarios ? 'No se pueden mostrar los itinerarios en este momento.' : datos.cargandoItinerarios ? 'Consultando tus itinerarios.' : 'No hay itinerarios guardados en esta cuenta.'}</p><Link className="perfil-enlace" to="/rutas">Explorar destinos</Link></div>}
         <p className="perfil-nota">{demostracion ? 'Las tarjetas son ejemplos del prototipo.' : 'Guardados en tu cuenta de BIIN y consultados desde el servidor.'}</p>
       </section>
+
+      {!demostracion && (
+        <section aria-labelledby="perfil-favoritos-titulo">
+          <div className="perfil-seccion-cabecera">
+            <h2 id="perfil-favoritos-titulo">Favoritos guardados</h2>
+            <Link className="perfil-enlace" to="/mi-viaje#favoritos">Ver todos</Link>
+          </div>
+          {datos.cargandoFavoritos && <p role="status">Cargando favoritos…</p>}
+          {datos.favoritos && datos.favoritos.length > 0 ? (
+            <ul className="perfil-itinerarios">
+              {datos.favoritos.map(fav => (
+                <li className="perfil-tarjeta perfil-itinerario" key={fav.idRecurso}>
+                  <div className="perfil-itinerario-iconos"><span className="perfil-icono-cuadro"><Icono nombre="favorite" /></span><span>{fav.tipo}</span></div>
+                  <h3>{fav.titulo}</h3>
+                  {fav.localidad && <p><Icono nombre="pin_drop" />{fav.localidad}</p>}
+                  <Link to={fav.url} className="perfil-ver-ruta">Abrir {fav.titulo}</Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="perfil-tarjeta perfil-vacio">
+              <p>Todavía no tienes favoritos guardados.</p>
+              <Link className="perfil-enlace" to="/explorar">Explorar Yucatán</Link>
+            </div>
+          )}
+        </section>
+      )}
 
       </div>
 

@@ -1,4 +1,4 @@
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import FotografiaPublicada from '../../../components/ui/FotografiaPublicada'
 import MapaRecorrido from '../../../maps/MapaRecorrido'
 import { fechaHora, moneda } from '../../../utils/formatoDatos'
@@ -13,15 +13,17 @@ import '../../../styles/destino.css'
 
 /** Una sola composición para cualquier ruta publicada; sin variantes por pueblo. RF03 / CU-03. */
 export default function DetalleRutaPublicada({ ruta }: { ruta: RutaDetalle }) {
+  const ubicacion = useLocation()
   const paradas = ordenarParadas(ruta)
   const destino = paradas.at(-1)
   const origen = paradas.find(p => p.permiteAbordar)
   const foto = [...ruta.fotografias].sort((a, b) => a.orden - b.orden)[0]
-  const { favorito, alternarFavorito, aviso } = useFavoritoRuta(String(ruta.idRuta))
+  const { favorito, ocupado, requiereSesion, alternarFavorito, aviso } = useFavoritoRuta(ruta.idRuta)
+  const desde = `${ubicacion.pathname}${ubicacion.search}${ubicacion.hash}`
   return <article className="destino-detalle" aria-labelledby="destino-titulo">
     <header className="destino-barra"><Link className="destino-boton-icono" to="/rutas" aria-label="Volver al catálogo de rutas"><span className="biin-icon" aria-hidden="true">arrow_back</span></Link>
       <span className="destino-estado-salida">{ruta.codigo}</span>
-      <button type="button" className="destino-boton-icono destino-favorito" aria-label="Guardar ruta en este navegador" aria-pressed={favorito} onClick={alternarFavorito}><span className="biin-icon" aria-hidden="true">{favorito ? 'favorite' : 'favorite_border'}</span></button>
+      <button type="button" className="destino-boton-icono destino-favorito" aria-label={favorito ? 'Quitar ruta de favoritos' : 'Guardar ruta en favoritos'} aria-pressed={favorito} disabled={ocupado} onClick={() => void alternarFavorito()}><span className="biin-icon" aria-hidden="true">{favorito ? 'favorite' : 'favorite_border'}</span></button>
     </header>
     <div className="destino-presentacion"><h1 id="destino-titulo">{ruta.titulo}</h1><p>{ruta.descripcion ?? 'Sin descripción publicada.'}</p></div>
     <div className="destino-metricas">
@@ -39,6 +41,6 @@ export default function DetalleRutaPublicada({ ruta }: { ruta: RutaDetalle }) {
     <div className="destino-servicios"><HorariosRuta horarios={ruta.horarios} /><TarifasRuta ruta={ruta} /><SalidasRuta salidas={ruta.proximasSalidas} /></div>
     </div>
     <section className="destino-tarjeta destino-cultura"><FotografiaPublicada src={foto?.urlArchivo} alt={foto?.textoAlternativo || ruta.titulo} /><div className="destino-planificador"><h2>Descubre {destino?.localidad ?? ruta.titulo} a tu ritmo</h2><RecorridosDestino idLocalidad={destino?.idLocalidad} idRuta={ruta.idRuta} /></div></section>
-    <p className="destino-nota-favorito" role="status">{aviso}</p>
+    <p className="destino-nota-favorito" role="status">{aviso}{requiereSesion && <> <Link to="/login" state={{ desde }}>Iniciar sesión</Link></>}</p>
   </article>
 }
