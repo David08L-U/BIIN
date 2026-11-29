@@ -1,0 +1,18 @@
+# The deployable site is the Vite + React app in frontend/ (npm, package-lock.json).
+# The .NET API in backend/ is not built or deployed by Netlify.
+[build]
+  base = "frontend"
+  # Install the locked dependencies (incl. devDependencies: tsc, vite) before building,
+  # so the build never depends on a pre-populated node_modules.
+  command = "npm ci --include=dev && npm run build"
+  publish = "dist"
+
+[build.environment]
+  # Vite 8 / Rolldown require Node ^20.19 or >=22.12; the project targets Node 22+.
+  NODE_VERSION = "22"
+
+# Single-page app: serve index.html for client-side routes (react-router BrowserRouter).
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
