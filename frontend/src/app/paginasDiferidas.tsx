@@ -16,3 +16,4 @@ export const ExplorarDetallePage = lazy(() =>
 export const ElegirItinerarioPage = lazy(() => import('../features/explorar/pages/ElegirItinerarioPage'))
 export const AdminPage = lazy(() => import('../features/admin/pages/AdminPage'))
 export const CupoPage = lazy(() => import('../features/cupo/pages/CupoPage'))
+export const MiNegocioPage = lazy(() => import('../features/colaborador/pages/MiNegocioPage'))

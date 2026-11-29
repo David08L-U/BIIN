@@ -136,6 +136,15 @@ export default function Layout() {
           </NavLink>
         )}
 
+        {tieneRol('colaborador') && (
+          <NavLink to="/mi-negocio">
+            <span aria-hidden="true" className="biin-icon">
+              storefront
+            </span>
+            <span>Mi negocio</span>
+          </NavLink>
+        )}
+
         {tieneRol('administrador') && (
           <NavLink to="/admin">
             <span aria-hidden="true" className="biin-icon">
@@ -187,6 +196,10 @@ export default function Layout() {
             <Link to="/cupo">Reportar cupo</Link>
           )}
 
+          {tieneRol('colaborador') && (
+            <Link to="/mi-negocio">Mi negocio</Link>
+          )}
+
           {tieneRol('administrador') && (
             <Link to="/admin">Administración</Link>
           )}
@@ -203,13 +216,21 @@ export default function Layout() {
             Cerrar sesión
           </button>
         ) : (
-          <Link
-            className="biin-menu-sesion"
-            to="/login"
-            onClick={cerrarMenu}
-          >
-            Iniciar sesión
-          </Link>
+          <>
+            <Link
+              className="biin-menu-sesion"
+              to="/login"
+              onClick={cerrarMenu}
+            >
+              Iniciar sesión
+            </Link>
+            <p className="biin-menu-operacion">
+              ¿Eres checador, administrador o negocio afiliado?{' '}
+              <Link to="/login" onClick={cerrarMenu}>
+                Acceso al panel
+              </Link>
+            </p>
+          </>
         )}
       </dialog>
     </div>

@@ -102,14 +102,17 @@ public class NegociosService(IAppDbContext db, IReloj reloj)
             ContenidosMapeo.Categorias(n.Recurso),
             ContenidosMapeo.Fotografias(n.Recurso),
             ContenidosMapeo.Horarios(n.Recurso),
-            ContenidosMapeo.AbiertoAhora(n.Recurso, ahoraLocal),
-            n.Recurso.ActualizadoEn);
+            n.AbiertoHoy ? ContenidosMapeo.AbiertoAhora(n.Recurso, ahoraLocal) : false,
+            n.Recurso.ActualizadoEn,
+            n.AbiertoHoy,
+            ColaboradorNegociosService.ParsearDetallesGiro(n.DetallesGiro));
     }
 
     /// <summary>Solo negocios publicados, con todo lo necesario para armar los DTOs.</summary>
     private IQueryable<Negocio> ConsultaPublicados() =>
         db.Negocios
             .AsNoTracking()
+            .AsSplitQuery()
             .Include(n => n.Recurso).ThenInclude(r => r.Categorias).ThenInclude(rc => rc.Categoria)
             .Include(n => n.Recurso).ThenInclude(r => r.Fotografias)
             .Include(n => n.Recurso).ThenInclude(r => r.HorariosVisita)
@@ -128,7 +131,8 @@ public class NegociosService(IAppDbContext db, IReloj reloj)
         n.PrecioMaximoAprox,
         ContenidosMapeo.NombresCategorias(n.Recurso),
         ContenidosMapeo.FotoPrincipal(n.Recurso),
-        ContenidosMapeo.AbiertoAhora(n.Recurso, ahoraLocal),
+        n.AbiertoHoy ? ContenidosMapeo.AbiertoAhora(n.Recurso, ahoraLocal) : false,
         n.Recurso.ActualizadoEn,
-        distanciaKm);
+        distanciaKm,
+        n.AbiertoHoy);
 }

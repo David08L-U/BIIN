@@ -20,6 +20,7 @@ public interface IAppDbContext
     DbSet<RecursoCategoria> RecursoCategorias { get; }
     DbSet<Fotografia> Fotografias { get; }
     DbSet<ColaboradorRecurso> ColaboradorRecursos { get; }
+    DbSet<ColaboradorNegocio> ColaboradorNegocios { get; }
     DbSet<Negocio> Negocios { get; }
     DbSet<Evento> Eventos { get; }
     DbSet<Lugar> Lugares { get; }

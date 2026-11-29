@@ -11,7 +11,8 @@ public record UsuarioResumenDto(
     bool Activo,
     DateTime FechaRegistro,
     IReadOnlyList<string> Roles,
-    int TotalRutasOperadas);
+    int TotalRutasOperadas,
+    int TotalNegociosColaborados = 0);
 
 public record FiltroUsuariosRequest(
     string? Busqueda = null,
@@ -37,7 +38,8 @@ public record CrearUsuarioAdminRequest(
     [Required(ErrorMessage = "Debe indicar los roles del usuario.")]
     IReadOnlyList<string> Roles,
 
-    IReadOnlyList<int>? IdRutas = null);
+    IReadOnlyList<int>? IdRutas = null,
+    IReadOnlyList<int>? IdNegocios = null);
 
 public record ActualizarRolesRequest(
     [Required(ErrorMessage = "Debe indicar los roles del usuario.")]
@@ -48,3 +50,7 @@ public record CambiarEstadoUsuarioRequest(bool Activo);
 public record ActualizarRutasOperadorRequest(
     [Required(ErrorMessage = "Debe indicar la lista de rutas.")]
     IReadOnlyList<int> IdRutas);
+
+public record ActualizarNegociosColaboradorRequest(
+    [Required(ErrorMessage = "Debe indicar la lista de negocios.")]
+    IReadOnlyList<int> IdNegocios);

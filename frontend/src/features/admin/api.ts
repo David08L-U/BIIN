@@ -9,6 +9,7 @@ import type {
   GenerarSalidasResultado,
   LocalidadCatalogo,
   MunicipioCatalogo,
+  NegocioPendienteRevision,
   PaginaAdmin,
   RecorridoAdminDetalle,
   RecorridoAdminResumen,
@@ -109,6 +110,12 @@ export const adminApi = {
     },
     quitarFoto: (id: number, idFotografia: number) =>
       api.delete<ContenidoAdmin>(`/admin/contenidos/${id}/fotografias/${idFotografia}`),
+    listarPendientesRevision: (signal?: AbortSignal) =>
+      api.get<NegocioPendienteRevision[]>('/admin/contenidos/negocios/pendientes', signal),
+    aprobarNegocio: (id: number) =>
+      api.post<unknown>(`/admin/contenidos/negocios/${id}/aprobar`),
+    rechazarNegocio: (id: number, motivo: string | null) =>
+      api.post<unknown>(`/admin/contenidos/negocios/${id}/rechazar`, { motivo }),
   },
 
   recorridos: {
@@ -144,7 +151,7 @@ export const adminApi = {
     listarRoles: (signal?: AbortSignal) => api.get<RolAdmin[]>('/admin/roles', signal),
     listar: (f?: { busqueda?: string; rol?: string; activo?: string; tamano?: number }, signal?: AbortSignal) =>
       api.get<PaginaAdmin<UsuarioAdmin>>(`/admin/usuarios${qs({ busqueda: f?.busqueda, rol: f?.rol, activo: f?.activo, tamano: f?.tamano ?? 50 })}`, signal),
-    crear: (datos: { nombre: string; correo: string; contrasena: string; roles: string[]; idRutas?: number[] }) =>
+    crear: (datos: { nombre: string; correo: string; contrasena: string; roles: string[]; idRutas?: number[]; idNegocios?: number[] }) =>
       api.post<UsuarioAdmin>('/admin/usuarios', datos),
     actualizarRoles: (idUsuario: number, roles: string[]) =>
       api.put<UsuarioAdmin>(`/admin/usuarios/${idUsuario}/roles`, { roles }),
@@ -152,6 +159,8 @@ export const adminApi = {
       api.patch<UsuarioAdmin>(`/admin/usuarios/${idUsuario}/estado`, { activo }),
     actualizarRutasOperador: (idUsuario: number, idRutas: number[]) =>
       api.put<UsuarioAdmin>(`/admin/usuarios/${idUsuario}/rutas`, { idRutas }),
+    actualizarNegociosColaborador: (idUsuario: number, idNegocios: number[]) =>
+      api.put<UsuarioAdmin>(`/admin/usuarios/${idUsuario}/negocios`, { idNegocios }),
   },
 
   bitacora: {

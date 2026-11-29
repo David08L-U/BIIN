@@ -1,5 +1,38 @@
 /* Estructura base, navegación y pantalla de inicio. */
 
+.inicio-acceso-btn {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--color-primario);
+  color: #ffffff;
+  font-size: 0.88rem;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 4px 14px rgba(35, 21, 14, 0.22);
+}
+
+.inicio-acceso-btn:hover {
+  background: var(--color-primario-oscuro);
+}
+
+.biin-menu-operacion {
+  margin: 0.75rem 0 0;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  color: var(--color-texto-suave);
+  text-align: center;
+}
+
+.biin-menu-operacion a {
+  color: var(--color-secundario-texto);
+  font-weight: 700;
+}
+
 .biin-shell,
 .biin-acceso {
   width: 100%;

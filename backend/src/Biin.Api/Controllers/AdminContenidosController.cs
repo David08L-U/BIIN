@@ -2,6 +2,7 @@ using Biin.Api.Configuration;
 using Biin.Api.Extensions;
 using Biin.Application.DTOs.Admin;
 using Biin.Application.DTOs.Comun;
+using Biin.Application.DTOs.Contenidos;
 using Biin.Application.Services;
 using Biin.Domain.Exceptions;
 using Microsoft.AspNetCore.Authorization;
@@ -15,7 +16,10 @@ namespace Biin.Api.Controllers;
 [Authorize(Policy = PoliticasAutorizacion.RequiereAdministrador)]
 [ProducesResponseType(StatusCodes.Status401Unauthorized)]
 [ProducesResponseType(StatusCodes.Status403Forbidden)]
-public class AdminContenidosController(AdminContenidosService contenidos, IWebHostEnvironment env) : ControllerBase
+public class AdminContenidosController(
+    AdminContenidosService contenidos,
+    ColaboradorNegociosService colaboradores,
+    IWebHostEnvironment env) : ControllerBase
 {
     private const long TamanoMaximoFotoBytes = 5 * 1024 * 1024;
     private static readonly Dictionary<string, string[]> ExtensionesPermitidas = new(StringComparer.OrdinalIgnoreCase)
@@ -189,6 +193,27 @@ public class AdminContenidosController(AdminContenidosService contenidos, IWebHo
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public Task<ContenidoAdminDto> QuitarFotografia(int id, int idFotografia, CancellationToken ct) =>
         contenidos.QuitarFotografiaAsync(User.IdUsuario(), id, idFotografia, ct);
+
+    /// <summary>Cola de negocios con cambios enviados por colaboradores pendientes de revisión.</summary>
+    [HttpGet("negocios/pendientes")]
+    [ProducesResponseType<IReadOnlyList<NegocioPendienteRevisionDto>>(StatusCodes.Status200OK)]
+    public Task<IReadOnlyList<NegocioPendienteRevisionDto>> ListarNegociosPendientes(CancellationToken ct) =>
+        colaboradores.ListarPendientesRevisionAsync(ct);
+
+    /// <summary>Aprueba los cambios propuestos por un colaborador y publica el negocio.</summary>
+    [HttpPost("negocios/{id:int}/aprobar")]
+    [ProducesResponseType<NegocioColaboradorDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public Task<NegocioColaboradorDto> AprobarNegocio(int id, CancellationToken ct) =>
+        colaboradores.AprobarNegocioAsync(User.IdUsuario(), id, ct);
+
+    /// <summary>Rechaza los cambios de un negocio registrando el motivo para el colaborador.</summary>
+    [HttpPost("negocios/{id:int}/rechazar")]
+    [ProducesResponseType<NegocioColaboradorDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public Task<NegocioColaboradorDto> RechazarNegocio(int id, [FromBody] RechazarNegocioRequest req, CancellationToken ct) =>
+        colaboradores.RechazarNegocioAsync(User.IdUsuario(), id, req.Motivo, ct);
 
     private CreatedAtActionResult Creado(ContenidoAdminDto dto) =>
         CreatedAtAction(nameof(Obtener), new { id = dto.IdRecurso }, dto);

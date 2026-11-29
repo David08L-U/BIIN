@@ -84,4 +84,14 @@ public class AdminUsuariosController(AdminUsuariosService adminUsuarios) : Contr
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public Task<PerfilUsuarioDto> ActualizarRutas(int id, ActualizarRutasOperadorRequest req, CancellationToken ct) =>
         adminUsuarios.ActualizarRutasOperadorAsync(User.IdUsuario(), id, req, ct);
+
+    /// <summary>Asigna o actualiza los negocios autorizados en colaborador_negocio para un colaborador.</summary>
+    [HttpPut("usuarios/{id:int}/negocios")]
+    [ProducesResponseType<PerfilUsuarioDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public Task<PerfilUsuarioDto> ActualizarNegocios(int id, ActualizarNegociosColaboradorRequest req, CancellationToken ct) =>
+        adminUsuarios.ActualizarNegociosColaboradorAsync(User.IdUsuario(), id, req, ct);
 }
