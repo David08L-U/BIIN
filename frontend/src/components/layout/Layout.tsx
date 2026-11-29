@@ -136,6 +136,15 @@ export default function Layout() {
           </NavLink>
         )}
 
+        {tieneRol('colaborador') && (
+          <NavLink to="/mi-negocio">
+            <span aria-hidden="true" className="biin-icon">
+              storefront
+            </span>
+            <span>Mi negocio</span>
+          </NavLink>
+        )}
+
         {tieneRol('administrador') && (
           <NavLink to="/admin">
             <span aria-hidden="true" className="biin-icon">
@@ -185,6 +194,10 @@ export default function Layout() {
 
           {tieneRol('operador') && (
             <Link to="/cupo">Reportar cupo</Link>
+          )}
+
+          {tieneRol('colaborador') && (
+            <Link to="/mi-negocio">Mi negocio</Link>
           )}
 
           {tieneRol('administrador') && (

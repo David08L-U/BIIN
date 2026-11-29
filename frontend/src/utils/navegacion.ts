@@ -25,6 +25,7 @@ export function destinoInicialPorRol(roles: readonly string[], destinoExplicito?
   if (retorno && retorno !== '/') return retorno
   if (roles.includes('administrador')) return '/admin'
   if (roles.includes('operador')) return '/cupo'
+  if (roles.includes('colaborador')) return '/mi-negocio'
   return '/'
 }
 

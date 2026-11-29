@@ -19,14 +19,18 @@ export default function InicioPage() {
       ? '/admin'
       : tieneRol('operador')
         ? '/cupo'
-        : '/perfil'
+        : tieneRol('colaborador')
+          ? '/mi-negocio'
+          : '/perfil'
   const etiquetaAcceso = !usuario
     ? 'Entrar'
     : tieneRol('administrador')
       ? 'Admin'
       : tieneRol('operador')
         ? 'Cupo'
-        : usuario.nombre.split(' ')[0]
+        : tieneRol('colaborador')
+          ? 'Mi negocio'
+          : usuario.nombre.split(' ')[0]
 
   const navegar = useNavigate()
 

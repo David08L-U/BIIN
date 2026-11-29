@@ -15,6 +15,7 @@ import {
   ExplorarPage,
   ItinerarioGuardadoPage,
   LoginPage,
+  MiNegocioPage,
   MiViajePage,
   PaginaEnConstruccion,
   PerfilPage,
@@ -99,6 +100,15 @@ export const router = createBrowserRouter([
           {
             path: 'cupo',
             element: conSuspenso(<CupoPage />),
+          },
+        ],
+      },
+      {
+        element: <RutaProtegida roles={['colaborador', 'administrador']} />,
+        children: [
+          {
+            path: 'mi-negocio',
+            element: conSuspenso(<MiNegocioPage />),
           },
         ],
       },
