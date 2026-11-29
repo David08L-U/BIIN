@@ -23,15 +23,35 @@ export default function AdminRecorridosPanel() {
       ])
       setRecorridos(recs.items)
       setLocalidades(locs)
-      if (!idLocalidadBase && locs[0]) setIdLocalidadBase(String(locs[0].idLocalidad))
+      if (locs[0]) setIdLocalidadBase((actual) => actual || String(locs[0].idLocalidad))
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudieron cargar los recorridos sugeridos.')
     }
-  }, [idLocalidadBase])
+  }, [])
 
   useEffect(() => {
-    void cargar()
-  }, [cargar])
+    let cancelado = false
+    Promise.all([
+      adminApi.recorridos.listar({ tamano: 50 }),
+      adminApi.geografia.listarLocalidades(),
+    ])
+      .then(([recs, locs]) => {
+        if (!cancelado) {
+          setError(null)
+          setRecorridos(recs.items)
+          setLocalidades(locs)
+          if (locs[0]) setIdLocalidadBase((actual) => actual || String(locs[0].idLocalidad))
+        }
+      })
+      .catch((e) => {
+        if (!cancelado) {
+          setError(e instanceof Error ? e.message : 'No se pudieron cargar los recorridos sugeridos.')
+        }
+      })
+    return () => {
+      cancelado = true
+    }
+  }, [])
 
   async function crear(e: FormEvent) {
     e.preventDefault()

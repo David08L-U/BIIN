@@ -80,12 +80,21 @@ export const adminApi = {
   contenidos: {
     listar: (f?: { tipo?: TipoRecursoAdmin | ''; estado?: EstadoPublicacion | ''; busqueda?: string; tamano?: number }, signal?: AbortSignal) =>
       api.get<PaginaAdmin<ContenidoAdmin>>(`/admin/contenidos${qs({ tipo: f?.tipo, estado: f?.estado, busqueda: f?.busqueda, tamano: f?.tamano ?? 50 })}`, signal),
+    obtener: (id: number, signal?: AbortSignal) => api.get<ContenidoAdmin>(`/admin/contenidos/${id}`, signal),
     crearNegocio: (datos: { titulo: string; descripcion: string | null; idUbicacion: number; telefono: string | null; precioMinimoAprox: number | null; precioMaximoAprox: number | null; idCategorias: number[] }) =>
       api.post<ContenidoAdmin>('/admin/contenidos/negocios', datos),
+    actualizarNegocio: (id: number, datos: { titulo: string; descripcion: string | null; idUbicacion: number; telefono: string | null; precioMinimoAprox: number | null; precioMaximoAprox: number | null; idCategorias: number[] }) =>
+      api.put<ContenidoAdmin>(`/admin/contenidos/negocios/${id}`, datos),
     crearLugar: (datos: { titulo: string; descripcion: string | null; idUbicacion: number; costoAcceso: number | null; condicionesAcceso: string | null; idCategorias: number[] }) =>
       api.post<ContenidoAdmin>('/admin/contenidos/lugares', datos),
+    actualizarLugar: (id: number, datos: { titulo: string; descripcion: string | null; idUbicacion: number; costoAcceso: number | null; condicionesAcceso: string | null; idCategorias: number[] }) =>
+      api.put<ContenidoAdmin>(`/admin/contenidos/lugares/${id}`, datos),
     crearEvento: (datos: { titulo: string; descripcion: string | null; idUbicacion: number; inicio: string; fin: string; costoEntrada: number | null; contactoOrganizador: string | null; idCategorias: number[] }) =>
       api.post<ContenidoAdmin>('/admin/contenidos/eventos', datos),
+    actualizarEvento: (id: number, datos: { titulo: string; descripcion: string | null; idUbicacion: number; inicio: string; fin: string; costoEntrada: number | null; contactoOrganizador: string | null; idCategorias: number[] }) =>
+      api.put<ContenidoAdmin>(`/admin/contenidos/eventos/${id}`, datos),
+    reemplazarHorarios: (id: number, horarios: Array<{ diaSemana: number; horaApertura: string; horaCierre: string }>) =>
+      api.put<ContenidoAdmin>(`/admin/contenidos/${id}/horarios`, { horarios }),
     cambiarEstadoEvento: (id: number, estadoEvento: EstadoEventoAdmin) =>
       api.patch<ContenidoAdmin>(`/admin/contenidos/eventos/${id}/estado`, { estadoEvento }),
     publicar: (id: number) => api.post<ContenidoAdmin>(`/admin/contenidos/${id}/publicar`),
@@ -98,6 +107,8 @@ export const adminApi = {
       form.append('textoAlternativo', textoAlternativo)
       return api.postForm<ContenidoAdmin>(`/admin/contenidos/${id}/fotografias/archivo`, form)
     },
+    quitarFoto: (id: number, idFotografia: number) =>
+      api.delete<ContenidoAdmin>(`/admin/contenidos/${id}/fotografias/${idFotografia}`),
   },
 
   recorridos: {

@@ -43,8 +43,27 @@ export default function AdminRutasPanel() {
   }, [busqueda])
 
   useEffect(() => {
-    void cargarLista()
-  }, [cargarLista])
+    let cancelado = false
+    adminApi.rutas
+      .listar({ busqueda })
+      .then((res) => {
+        if (!cancelado) {
+          setError(null)
+          setRutas(res.items)
+        }
+      })
+      .catch((e) => {
+        if (!cancelado) {
+          setError(e instanceof Error ? e.message : 'No se pudieron cargar las rutas.')
+        }
+      })
+      .finally(() => {
+        if (!cancelado) setCargando(false)
+      })
+    return () => {
+      cancelado = true
+    }
+  }, [busqueda])
 
   async function abrirDetalle(idRuta: number, conservarMensaje = false) {
     setError(null)

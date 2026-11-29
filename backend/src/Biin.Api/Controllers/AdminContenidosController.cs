@@ -18,12 +18,12 @@ namespace Biin.Api.Controllers;
 public class AdminContenidosController(AdminContenidosService contenidos, IWebHostEnvironment env) : ControllerBase
 {
     private const long TamanoMaximoFotoBytes = 5 * 1024 * 1024;
-    private static readonly Dictionary<string, string> ExtensionesPermitidas = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly Dictionary<string, string[]> ExtensionesPermitidas = new(StringComparer.OrdinalIgnoreCase)
     {
-        [".jpg"] = "image/jpeg",
-        [".jpeg"] = "image/jpeg",
-        [".png"] = "image/png",
-        [".webp"] = "image/webp"
+        [".jpg"] = ["image/jpeg", "image/jpg", "image/pjpeg"],
+        [".jpeg"] = ["image/jpeg", "image/jpg", "image/pjpeg"],
+        [".png"] = ["image/png"],
+        [".webp"] = ["image/webp"]
     };
     /// <summary>Lista contenidos en cualquier estado (pendiente, publicado, archivado).</summary>
     [HttpGet]
@@ -132,8 +132,9 @@ public class AdminContenidosController(AdminContenidosService contenidos, IWebHo
             throw new ReglaNegocioException("La imagen no puede superar los 5 MB.");
 
         var ext = Path.GetExtension(archivo.FileName ?? string.Empty).ToLowerInvariant();
-        if (!ExtensionesPermitidas.TryGetValue(ext, out var mimeEsperado) ||
-            (!string.IsNullOrWhiteSpace(archivo.ContentType) && !string.Equals(archivo.ContentType, mimeEsperado, StringComparison.OrdinalIgnoreCase)))
+        if (!ExtensionesPermitidas.TryGetValue(ext, out var mimesPermitidos) ||
+            (!string.IsNullOrWhiteSpace(archivo.ContentType) &&
+             !mimesPermitidos.Any(m => string.Equals(archivo.ContentType, m, StringComparison.OrdinalIgnoreCase))))
             throw new ReglaNegocioException("Solo se permiten imágenes JPG, PNG o WEBP.");
 
         var firma = new byte[12];

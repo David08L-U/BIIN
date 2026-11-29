@@ -25,8 +25,27 @@ export default function AdminBitacoraPanel() {
   }, [accion, tabla])
 
   useEffect(() => {
-    void cargar()
-  }, [cargar])
+    let cancelado = false
+    adminApi.bitacora
+      .listar({ accion, tabla, tamano: 50 })
+      .then((res) => {
+        if (!cancelado) {
+          setError(null)
+          setEntradas(res.items)
+        }
+      })
+      .catch((e) => {
+        if (!cancelado) {
+          setError(e instanceof Error ? e.message : 'No se pudo cargar la bitácora administrativa.')
+        }
+      })
+      .finally(() => {
+        if (!cancelado) setCargando(false)
+      })
+    return () => {
+      cancelado = true
+    }
+  }, [accion, tabla])
 
   return (
     <section className="admin-card" aria-labelledby="admin-bitacora-titulo">

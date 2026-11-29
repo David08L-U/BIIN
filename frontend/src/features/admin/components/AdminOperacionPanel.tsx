@@ -30,16 +30,41 @@ export default function AdminOperacionPanel() {
       setUnidades(u)
       setSalidas(s.items)
       setRutas(r.items)
-      if (!idRutaGen && r.items[0]) setIdRutaGen(String(r.items[0].idRuta))
-      if (!idUnidadGen && u.find(x => x.activa)) setIdUnidadGen(String(u.find(x => x.activa)!.idUnidad))
+      if (r.items[0]) setIdRutaGen((actual) => actual || String(r.items[0].idRuta))
+      const primeraActiva = u.find(x => x.activa)
+      if (primeraActiva) setIdUnidadGen((actual) => actual || String(primeraActiva.idUnidad))
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudo cargar la operación de transporte.')
     }
-  }, [idRutaGen, idUnidadGen])
+  }, [])
 
   useEffect(() => {
-    void cargar()
-  }, [cargar])
+    let cancelado = false
+    Promise.all([
+      adminApi.operacion.listarUnidades(),
+      adminApi.operacion.listarSalidas({ tamano: 30 }),
+      adminApi.rutas.listar({ tamano: 50 }),
+    ])
+      .then(([u, s, r]) => {
+        if (!cancelado) {
+          setError(null)
+          setUnidades(u)
+          setSalidas(s.items)
+          setRutas(r.items)
+          if (r.items[0]) setIdRutaGen((actual) => actual || String(r.items[0].idRuta))
+          const primeraActiva = u.find(x => x.activa)
+          if (primeraActiva) setIdUnidadGen((actual) => actual || String(primeraActiva.idUnidad))
+        }
+      })
+      .catch((e) => {
+        if (!cancelado) {
+          setError(e instanceof Error ? e.message : 'No se pudo cargar la operación de transporte.')
+        }
+      })
+    return () => {
+      cancelado = true
+    }
+  }, [])
 
   async function crearUnidad(e: FormEvent) {
     e.preventDefault()

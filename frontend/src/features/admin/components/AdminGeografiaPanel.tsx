@@ -27,16 +27,37 @@ export default function AdminGeografiaPanel() {
       ])
       setMunicipios(muns)
       setLocalidades(locs)
-      if (!idMunicipioNuevo && muns[0]) setIdMunicipioNuevo(String(muns[0].idMunicipio))
-      if (!idLocalidadVer && locs[0]) setIdLocalidadVer(String(locs[0].idLocalidad))
+      if (muns[0]) setIdMunicipioNuevo((actual) => actual || String(muns[0].idMunicipio))
+      if (locs[0]) setIdLocalidadVer((actual) => actual || String(locs[0].idLocalidad))
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudo cargar el catálogo geográfico.')
     }
-  }, [idMunicipioNuevo, idLocalidadVer])
+  }, [])
 
   useEffect(() => {
-    void cargarBase()
-  }, [cargarBase])
+    let cancelado = false
+    Promise.all([
+      adminApi.geografia.listarMunicipios(),
+      adminApi.geografia.listarLocalidades(),
+    ])
+      .then(([muns, locs]) => {
+        if (!cancelado) {
+          setError(null)
+          setMunicipios(muns)
+          setLocalidades(locs)
+          if (muns[0]) setIdMunicipioNuevo((actual) => actual || String(muns[0].idMunicipio))
+          if (locs[0]) setIdLocalidadVer((actual) => actual || String(locs[0].idLocalidad))
+        }
+      })
+      .catch((e) => {
+        if (!cancelado) {
+          setError(e instanceof Error ? e.message : 'No se pudo cargar el catálogo geográfico.')
+        }
+      })
+    return () => {
+      cancelado = true
+    }
+  }, [])
 
   const cargarUbicaciones = useCallback(async (idLoc: number) => {
     try {
@@ -47,8 +68,22 @@ export default function AdminGeografiaPanel() {
   }, [])
 
   useEffect(() => {
-    if (idLocalidadVer) void cargarUbicaciones(Number(idLocalidadVer))
-  }, [idLocalidadVer, cargarUbicaciones])
+    if (!idLocalidadVer) return
+    let cancelado = false
+    adminApi.geografia
+      .listarUbicaciones(Number(idLocalidadVer))
+      .then((ubs) => {
+        if (!cancelado) setUbicaciones(ubs)
+      })
+      .catch((e) => {
+        if (!cancelado) {
+          setError(e instanceof Error ? e.message : 'No se pudieron cargar las ubicaciones.')
+        }
+      })
+    return () => {
+      cancelado = true
+    }
+  }, [idLocalidadVer])
 
   async function crearLocalidad(e: FormEvent) {
     e.preventDefault()

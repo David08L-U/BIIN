@@ -31,8 +31,27 @@ export default function AdminUsuariosPanel() {
   }, [busqueda])
 
   useEffect(() => {
-    void cargar()
-  }, [cargar])
+    let cancelado = false
+    Promise.all([
+      adminApi.usuarios.listar({ busqueda, tamano: 50 }),
+      adminApi.usuarios.listarRoles(),
+    ])
+      .then(([us, rs]) => {
+        if (!cancelado) {
+          setError(null)
+          setUsuarios(us.items)
+          setRolesDisponibles(rs)
+        }
+      })
+      .catch((e) => {
+        if (!cancelado) {
+          setError(e instanceof Error ? e.message : 'No se pudieron cargar los usuarios.')
+        }
+      })
+    return () => {
+      cancelado = true
+    }
+  }, [busqueda])
 
   async function crearUsuario(e: FormEvent) {
     e.preventDefault()

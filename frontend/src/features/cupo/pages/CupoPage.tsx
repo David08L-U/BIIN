@@ -84,9 +84,36 @@ export default function CupoPage() {
 
   useEffect(() => {
     const controller = new AbortController()
-    void cargarDatos(rutaSeleccionada, controller.signal)
-    return () => controller.abort()
-  }, [cargarDatos, rutaSeleccionada])
+    let cancelado = false
+    Promise.all([
+      listarRutasOperador(controller.signal),
+      listarSalidasOperador(rutaSeleccionada ? { idRuta: rutaSeleccionada } : undefined, controller.signal),
+    ])
+      .then(([listaRutas, listaSalidas]) => {
+        if (cancelado) return
+        setError(null)
+        setRutas(listaRutas)
+        setSalidas(listaSalidas)
+        setSalidaActivaId((actual) => {
+          if (actual && listaSalidas.some((s) => s.idSalida === actual)) return actual
+          const primeraOperable = listaSalidas.find(
+            (s) => s.estado === 'programada' || s.estado === 'en_curso',
+          )
+          return primeraOperable?.idSalida ?? listaSalidas[0]?.idSalida ?? null
+        })
+      })
+      .catch((err) => {
+        if (cancelado || (err as Error)?.name === 'AbortError') return
+        setError(err instanceof ApiError ? err.message : 'No se pudieron cargar tus salidas.')
+      })
+      .finally(() => {
+        if (!cancelado) setCargando(false)
+      })
+    return () => {
+      cancelado = true
+      controller.abort()
+    }
+  }, [rutaSeleccionada])
 
   const salidasVisibles = useMemo(() => salidas, [salidas])
 

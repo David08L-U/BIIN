@@ -9,6 +9,7 @@ export default function AdminContenidosPanel() {
   const [error, setError] = useState<string | null>(null)
   const [mensaje, setMensaje] = useState<string | null>(null)
 
+  const [editandoId, setEditandoId] = useState<number | null>(null)
   const [tipoNuevo, setTipoNuevo] = useState<'lugar' | 'negocio' | 'evento'>('lugar')
   const [titulo, setTitulo] = useState('')
   const [descripcion, setDescripcion] = useState('')
@@ -17,11 +18,16 @@ export default function AdminContenidosPanel() {
   const [inicioEvento, setInicioEvento] = useState('2026-12-20T18:00:00-06:00')
   const [finEvento, setFinEvento] = useState('2026-12-20T21:00:00-06:00')
 
-  // Subida de fotografía
+  // Subida y eliminación de fotografía
   const [idFotoRecurso, setIdFotoRecurso] = useState<number | null>(null)
   const [fotoUrl, setFotoUrl] = useState('')
   const [fotoArchivo, setFotoArchivo] = useState<File | null>(null)
   const [fotoAlt, setFotoAlt] = useState('')
+  const [idFotoEliminar, setIdFotoEliminar] = useState('')
+
+  // Horarios de visita (negocios / lugares)
+  const [idHorariosRecurso, setIdHorariosRecurso] = useState<number | null>(null)
+  const [horariosTexto, setHorariosTexto] = useState('1,09:00,18:00\n2,09:00,18:00')
 
   const cargar = useCallback(async () => {
     setError(null)
@@ -34,10 +40,44 @@ export default function AdminContenidosPanel() {
   }, [filtroTipo])
 
   useEffect(() => {
-    void cargar()
-  }, [cargar])
+    let cancelado = false
+    adminApi.contenidos
+      .listar({ tipo: filtroTipo, tamano: 50 })
+      .then((res) => {
+        if (!cancelado) {
+          setError(null)
+          setContenidos(res.items)
+        }
+      })
+      .catch((e) => {
+        if (!cancelado) {
+          setError(e instanceof Error ? e.message : 'No se pudieron cargar los contenidos.')
+        }
+      })
+    return () => {
+      cancelado = true
+    }
+  }, [filtroTipo])
 
-  async function crearContenido(e: FormEvent) {
+  function iniciarEdicion(c: ContenidoAdmin) {
+    if (c.tipo !== 'lugar' && c.tipo !== 'negocio' && c.tipo !== 'evento') return
+    setEditandoId(c.idRecurso)
+    setTipoNuevo(c.tipo)
+    setTitulo(c.titulo)
+    setDescripcion(c.descripcion ?? '')
+    setCosto('')
+    setError(null)
+    setMensaje(null)
+  }
+
+  function cancelarEdicion() {
+    setEditandoId(null)
+    setTitulo('')
+    setDescripcion('')
+    setCosto('')
+  }
+
+  async function guardarContenido(e: FormEvent) {
     e.preventDefault()
     setError(null)
     setMensaje(null)
@@ -45,27 +85,74 @@ export default function AdminContenidosPanel() {
       const idUb = Number(idUbicacion)
       const desc = descripcion.trim() || null
       const monto = costo.trim() ? Number(costo) : null
-      let creado: ContenidoAdmin
+      let guardado: ContenidoAdmin
       if (tipoNuevo === 'lugar') {
-        creado = await adminApi.contenidos.crearLugar({
-          titulo, descripcion: desc, idUbicacion: idUb, costoAcceso: monto, condicionesAcceso: null, idCategorias: [],
-        })
+        const datos = { titulo, descripcion: desc, idUbicacion: idUb, costoAcceso: monto, condicionesAcceso: null, idCategorias: [] }
+        guardado = editandoId
+          ? await adminApi.contenidos.actualizarLugar(editandoId, datos)
+          : await adminApi.contenidos.crearLugar(datos)
       } else if (tipoNuevo === 'negocio') {
-        creado = await adminApi.contenidos.crearNegocio({
-          titulo, descripcion: desc, idUbicacion: idUb, telefono: null, precioMinimoAprox: monto, precioMaximoAprox: monto, idCategorias: [],
-        })
+        const datos = { titulo, descripcion: desc, idUbicacion: idUb, telefono: null, precioMinimoAprox: monto, precioMaximoAprox: monto, idCategorias: [] }
+        guardado = editandoId
+          ? await adminApi.contenidos.actualizarNegocio(editandoId, datos)
+          : await adminApi.contenidos.crearNegocio(datos)
       } else {
-        creado = await adminApi.contenidos.crearEvento({
-          titulo, descripcion: desc, idUbicacion: idUb, inicio: inicioEvento, fin: finEvento, costoEntrada: monto, contactoOrganizador: null, idCategorias: [],
-        })
+        const datos = { titulo, descripcion: desc, idUbicacion: idUb, inicio: inicioEvento, fin: finEvento, costoEntrada: monto, contactoOrganizador: null, idCategorias: [] }
+        guardado = editandoId
+          ? await adminApi.contenidos.actualizarEvento(editandoId, datos)
+          : await adminApi.contenidos.crearEvento(datos)
       }
-      setTitulo('')
-      setDescripcion('')
-      setCosto('')
-      setMensaje(`Contenido «${creado.titulo}» creado como pendiente.`)
+      setMensaje(
+        editandoId
+          ? `Contenido «${guardado.titulo}» actualizado.`
+          : `Contenido «${guardado.titulo}» creado como pendiente.`,
+      )
+      cancelarEdicion()
       await cargar()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo crear el contenido.')
+      setError(err instanceof Error ? err.message : 'No se pudo guardar el contenido.')
+    }
+  }
+
+  async function guardarHorarios(e: FormEvent) {
+    e.preventDefault()
+    if (!idHorariosRecurso) return
+    setError(null)
+    setMensaje(null)
+    try {
+      const horarios = horariosTexto
+        .split(/\r?\n/)
+        .map(l => l.trim())
+        .filter(Boolean)
+        .map(linea => {
+          const [diaStr, apertura, cierre] = linea.split(',').map(s => s.trim())
+          return {
+            diaSemana: Number(diaStr),
+            horaApertura: apertura.length === 5 ? `${apertura}:00` : apertura,
+            horaCierre: cierre.length === 5 ? `${cierre}:00` : cierre,
+          }
+        })
+      await adminApi.contenidos.reemplazarHorarios(idHorariosRecurso, horarios)
+      setMensaje(`Horarios de visita actualizados para el recurso #${idHorariosRecurso}.`)
+      setIdHorariosRecurso(null)
+      await cargar()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudieron actualizar los horarios.')
+    }
+  }
+
+  async function quitarFotoPorId(e: FormEvent) {
+    e.preventDefault()
+    if (!idFotoRecurso || !idFotoEliminar.trim()) return
+    setError(null)
+    setMensaje(null)
+    try {
+      await adminApi.contenidos.quitarFoto(idFotoRecurso, Number(idFotoEliminar))
+      setIdFotoEliminar('')
+      setMensaje(`Fotografía #${idFotoEliminar} eliminada del recurso #${idFotoRecurso}.`)
+      await cargar()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo eliminar la fotografía.')
     }
   }
 
@@ -138,8 +225,18 @@ export default function AdminContenidosPanel() {
                     Archivar
                   </button>
                 )}
+                {(c.tipo === 'lugar' || c.tipo === 'negocio' || c.tipo === 'evento') && (
+                  <button type="button" className="admin-btn" onClick={() => iniciarEdicion(c)}>
+                    Editar
+                  </button>
+                )}
+                {(c.tipo === 'lugar' || c.tipo === 'negocio') && (
+                  <button type="button" className="admin-btn" onClick={() => setIdHorariosRecurso(c.idRecurso)}>
+                    Horarios
+                  </button>
+                )}
                 <button type="button" className="admin-btn" onClick={() => setIdFotoRecurso(c.idRecurso)}>
-                  Agregar foto
+                  Fotos
                 </button>
                 {c.tipo === 'evento' && (
                   <button type="button" className="admin-btn" onClick={() => void accionar(() => adminApi.contenidos.cambiarEstadoEvento(c.idRecurso, 'cancelado' as EstadoEventoAdmin), `Evento «${c.titulo}» cancelado.`)}>
@@ -153,11 +250,17 @@ export default function AdminContenidosPanel() {
       </section>
 
       <section className="admin-card" aria-labelledby="admin-contenidos-alta">
-        <h2 id="admin-contenidos-alta">Nuevo contenido</h2>
-        <form className="admin-form admin-form--cols" onSubmit={crearContenido}>
+        <h2 id="admin-contenidos-alta">
+          {editandoId ? `Editar contenido #${editandoId}` : 'Nuevo contenido'}
+        </h2>
+        <form className="admin-form admin-form--cols" onSubmit={guardarContenido}>
           <label>
             Tipo
-            <select value={tipoNuevo} onChange={e => setTipoNuevo(e.target.value as 'lugar' | 'negocio' | 'evento')}>
+            <select
+              value={tipoNuevo}
+              disabled={editandoId !== null}
+              onChange={e => setTipoNuevo(e.target.value as 'lugar' | 'negocio' | 'evento')}
+            >
               <option value="lugar">Lugar turístico</option>
               <option value="negocio">Negocio gastronómico</option>
               <option value="evento">Evento cultural</option>
@@ -192,30 +295,69 @@ export default function AdminContenidosPanel() {
             </>
           )}
           <div className="admin-actions" style={{ gridColumn: '1 / -1' }}>
-            <button type="submit" className="admin-btn admin-btn--primario">Crear contenido</button>
+            <button type="submit" className="admin-btn admin-btn--primario">
+              {editandoId ? 'Guardar cambios' : 'Crear contenido'}
+            </button>
+            {editandoId && (
+              <button type="button" className="admin-btn" onClick={cancelarEdicion}>
+                Cancelar edición
+              </button>
+            )}
           </div>
         </form>
 
-        {idFotoRecurso && (
-          <form className="admin-form" onSubmit={subirFoto}>
-            <h3>Agregar fotografía al recurso #{idFotoRecurso}</h3>
+        {idHorariosRecurso && (
+          <form className="admin-form" onSubmit={guardarHorarios}>
+            <h3>Horarios de visita del recurso #{idHorariosRecurso}</h3>
             <label>
-              Subir imagen (JPG, PNG o WEBP, máx. 5 MB)
-              <input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => setFotoArchivo(e.target.files?.[0] ?? null)} />
-            </label>
-            <label>
-              O indicar URL de fotografía
-              <input value={fotoUrl} onChange={e => setFotoUrl(e.target.value)} placeholder="/uploads/contenidos/... o https://..." disabled={fotoArchivo !== null} />
-            </label>
-            <label>
-              Texto alternativo (obligatorio, RNF06)
-              <input required minLength={3} value={fotoAlt} onChange={e => setFotoAlt(e.target.value)} placeholder="Describe lo que se ve en la fotografía" />
+              Una línea por horario: diaSemana(1-7),HH:mm,HH:mm
+              <textarea
+                rows={4}
+                value={horariosTexto}
+                onChange={e => setHorariosTexto(e.target.value)}
+                placeholder="1,09:00,18:00"
+              />
             </label>
             <div className="admin-actions">
-              <button type="submit" className="admin-btn admin-btn--secundario">Guardar fotografía</button>
-              <button type="button" className="admin-btn" onClick={() => setIdFotoRecurso(null)}>Cancelar</button>
+              <button type="submit" className="admin-btn admin-btn--secundario">Guardar horarios</button>
+              <button type="button" className="admin-btn" onClick={() => setIdHorariosRecurso(null)}>Cancelar</button>
             </div>
           </form>
+        )}
+
+        {idFotoRecurso && (
+          <>
+            <form className="admin-form" onSubmit={subirFoto}>
+              <h3>Agregar fotografía al recurso #{idFotoRecurso}</h3>
+              <label>
+                Subir imagen (JPG, PNG o WEBP, máx. 5 MB)
+                <input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => setFotoArchivo(e.target.files?.[0] ?? null)} />
+              </label>
+              <label>
+                O indicar URL de fotografía
+                <input value={fotoUrl} onChange={e => setFotoUrl(e.target.value)} placeholder="/uploads/contenidos/... o https://..." disabled={fotoArchivo !== null} />
+              </label>
+              <label>
+                Texto alternativo (obligatorio, RNF06)
+                <input required minLength={3} value={fotoAlt} onChange={e => setFotoAlt(e.target.value)} placeholder="Describe lo que se ve en la fotografía" />
+              </label>
+              <div className="admin-actions">
+                <button type="submit" className="admin-btn admin-btn--secundario">Guardar fotografía</button>
+                <button type="button" className="admin-btn" onClick={() => setIdFotoRecurso(null)}>Cerrar</button>
+              </div>
+            </form>
+
+            <form className="admin-form" onSubmit={quitarFotoPorId}>
+              <h3>Quitar fotografía del recurso #{idFotoRecurso}</h3>
+              <label>
+                ID de fotografía a eliminar
+                <input type="number" min={1} required value={idFotoEliminar} onChange={e => setIdFotoEliminar(e.target.value)} placeholder="Ej. 12" />
+              </label>
+              <div className="admin-actions">
+                <button type="submit" className="admin-btn">Quitar fotografía</button>
+              </div>
+            </form>
+          </>
         )}
       </section>
     </div>
