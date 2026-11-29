@@ -2,6 +2,7 @@ import { useRef } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { useAuth } from '../../features/auth/useAuth'
 import { useScrollAlNavegar } from '../../hooks/useScrollAlNavegar'
+import { IndicadorOffline } from '../../offline'
 import LogoBiin from '../ui/LogoBiin'
 import '../../styles/layout-inicio.css'
 
@@ -50,6 +51,8 @@ export default function Layout() {
       <a className="saltar" href="#contenido">
         Saltar al contenido
       </a>
+
+      <IndicadorOffline />
 
       {pathname !== '/' &&
         pathname !== '/rutas' &&
