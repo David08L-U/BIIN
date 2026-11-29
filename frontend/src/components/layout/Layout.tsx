@@ -203,13 +203,21 @@ export default function Layout() {
             Cerrar sesión
           </button>
         ) : (
-          <Link
-            className="biin-menu-sesion"
-            to="/login"
-            onClick={cerrarMenu}
-          >
-            Iniciar sesión
-          </Link>
+          <>
+            <Link
+              className="biin-menu-sesion"
+              to="/login"
+              onClick={cerrarMenu}
+            >
+              Iniciar sesión
+            </Link>
+            <p className="biin-menu-operacion">
+              ¿Eres checador, administrador o negocio afiliado?{' '}
+              <Link to="/login" onClick={cerrarMenu}>
+                Acceso al panel
+              </Link>
+            </p>
+          </>
         )}
       </dialog>
     </div>

@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useOutletContext } from 'react-router'
+import { useAuth } from '../../auth/useAuth'
 import MapaInicio from '../components/MapaInicio'
 
 import EstadoConsulta from '../../../components/ui/EstadoConsulta'
@@ -10,6 +11,22 @@ export default function InicioPage() {
   const contexto = useOutletContext<{
     abrirMenu: () => void
   }>()
+  const { usuario, tieneRol } = useAuth()
+
+  const destinoAcceso = !usuario
+    ? '/login'
+    : tieneRol('administrador')
+      ? '/admin'
+      : tieneRol('operador')
+        ? '/cupo'
+        : '/perfil'
+  const etiquetaAcceso = !usuario
+    ? 'Entrar'
+    : tieneRol('administrador')
+      ? 'Admin'
+      : tieneRol('operador')
+        ? 'Cupo'
+        : usuario.nombre.split(' ')[0]
 
   const navegar = useNavigate()
 
@@ -76,6 +93,10 @@ export default function InicioPage() {
               <i />
             </button>
           </label>
+
+          <Link className="inicio-acceso-btn" to={destinoAcceso}>
+            {etiquetaAcceso}
+          </Link>
         </form>
 
       </div>
