@@ -34,12 +34,12 @@ export default function InicioPage() {
   }
 
   return (
-    <section className="melanie-inicio">
-      <div className="melanie-mapa" role="region" aria-label="Mapa de Inicio">
+    <section className="inicio-pagina">
+      <div className="inicio-mapa" role="region" aria-label="Mapa de Inicio">
         <MapaInicio />
 
         <form
-          className="melanie-buscador"
+          className="inicio-buscador"
           onSubmit={buscar}
         >
           <button
@@ -53,7 +53,7 @@ export default function InicioPage() {
             </span>
           </button>
 
-          <label className="melanie-busqueda">
+          <label className="inicio-busqueda">
             <span aria-hidden="true" className="biin-icon">
               search
             </span>
@@ -68,7 +68,7 @@ export default function InicioPage() {
             />
 
             <button
-              className="melanie-marca-badge"
+              className="inicio-marca-badge"
               type="submit"
               aria-label="Buscar destino"
             >
@@ -80,18 +80,18 @@ export default function InicioPage() {
 
       </div>
 
-      <aside className="melanie-panel">
-        <div className="melanie-tirador" />
+      <aside className="inicio-panel">
+        <div className="inicio-tirador" />
 
         <h1>¿A dónde viajaremos hoy?</h1>
         <p>
           Explora las rutas y encuentra tu próxima parada
         </p>
 
-        <div className="melanie-acciones">
+        <div className="inicio-acciones">
           <Link
             to="/rutas"
-            className="melanie-accion-principal"
+            className="inicio-accion-principal"
           >
             <span aria-hidden="true" className="biin-icon">
               alt_route
@@ -101,7 +101,7 @@ export default function InicioPage() {
 
           <Link
             to="/recorridos"
-            className="melanie-accion-secundaria"
+            className="inicio-accion-secundaria"
           >
             <span aria-hidden="true" className="biin-icon">
               calendar_month
@@ -111,8 +111,8 @@ export default function InicioPage() {
         </div>
       </aside>
 
-      <section className="melanie-rutas-inicio">
-        <div className="melanie-rutas-titulo">
+      <section className="inicio-rutas">
+        <div className="inicio-rutas-titulo">
           <h2>Rutas publicadas</h2>
           <Link to="/rutas">Ver todas</Link>
         </div>
@@ -123,7 +123,7 @@ export default function InicioPage() {
         </p>
 
         <div
-          className="melanie-filtros"
+          className="inicio-filtros"
           aria-label="Filtrar rutas"
         >
           {(['todas', 'directos', 'cenotes'] as const).map(
@@ -146,20 +146,20 @@ export default function InicioPage() {
           )}
         </div>
 
-        <p className="melanie-datos-aviso">
+        <p className="inicio-datos-aviso">
           Información publicada. Confirma horarios y tarifas antes de viajar.
         </p>
 
         <EstadoConsulta consulta={consulta} />
-        <div className="melanie-lista-rutas">
+        <div className="inicio-lista-rutas">
           {lista.map(destino => (
             <Link
               key={destino.id}
               to={`/rutas/${destino.id}`}
               aria-label={`Ver ruta a ${destino.nombre}`}
-              className="melanie-ruta-card"
+              className="inicio-ruta-card"
             >
-              <span className="melanie-ruta-icono">
+              <span className="inicio-ruta-icono">
                 <span
                   aria-hidden="true"
                   className="biin-icon"
@@ -168,11 +168,11 @@ export default function InicioPage() {
                 </span>
               </span>
 
-              <span className="melanie-ruta-info">
+              <span className="inicio-ruta-info">
                 <strong>{destino.nombre}</strong>
                 <small>{destino.descripcion}</small>
 
-                <span className="melanie-ruta-meta">
+                <span className="inicio-ruta-meta">
                   ◷ {destino.tiempo}
                   <b>Desde {destino.precio}</b>
                 </span>
@@ -180,7 +180,7 @@ export default function InicioPage() {
 
               <span
                 aria-hidden="true"
-                className="biin-icon melanie-ruta-ver"
+                className="biin-icon inicio-ruta-ver"
               >
                 chevron_right
               </span>
@@ -189,7 +189,7 @@ export default function InicioPage() {
         </div>
 
         {consulta.datos?.length === 0 && (
-          <p className="melanie-sin-rutas" role="status">
+          <p className="inicio-sin-rutas" role="status">
             No hay rutas para esta búsqueda y filtro.
           </p>
         )}

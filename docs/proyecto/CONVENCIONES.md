@@ -1,3 +1,6 @@
+# Convenciones de desarrollo
+
+## 1. Arquitectura y código
 
 **Backend (C# / ASP.NET Core)**
 
@@ -14,7 +17,7 @@
 - Accesibilidad: todo usable con teclado, etiquetas en controles, contraste ≥ 4.5:1.
 - Todo dato que pueda venir de la copia offline o de un reporte vencido debe mostrar su **fecha** y su estado (actualizado / guardado / no confirmado).
 
-## . Pruebas
+## 2. Pruebas
 
 | Nivel | Herramienta | Mínimo esperado |
 |---|---|---|
@@ -24,7 +27,7 @@
 | PWA | Lighthouse | Antes de H12 y en la auditoría 16.2.4 |
 | Usabilidad | Pruebas con usuarios | 4 de 5 completan las tareas principales |
 
-## . Checklist antes de cerrar una tarea
+## 3. Checklist antes de cerrar una tarea
 
 - [ ] Cumple el RF y el CU indicados (revisar `REQUERIMIENTOS.md`).
 - [ ] Pruebas escritas y pasando.
@@ -35,11 +38,11 @@
 - [ ] Tarea actualizada en Notion.
 - [ ] Documentación actualizada si cambió la arquitectura, el modelo de BD o una convención.
 
-## . Para asistentes de IA
+## 4. Para asistentes de IA
 
 Si eres una IA ayudando en este proyecto, sigue estas reglas:
 
-1. **Lee primero** `README.md`, `docs/ARQUITECTURA.md` y `docs/REQUERIMIENTOS.md`. Ubica la tarea en `docs/PLAN_Y_SPRINTS.md`.
+1. **Lee primero** `README.md`, `docs/proyecto/ARQUITECTURA.md` y `docs/proyecto/REQUERIMIENTOS.md`. Ubica la tarea en `docs/proyecto/PLAN_Y_SPRINTS.md`.
 2. **Respeta el stack**: C# + ASP.NET Core Web API, PostgreSQL con EF Core + Npgsql, React + TypeScript, Leaflet + OpenStreetMap. No propongas otros frameworks, bases de datos o librerías de mapas sin que el equipo lo pida.
 3. **Respeta el modelo de datos** (27 tablas en 3FN). Si una tarea parece requerir una tabla o columna nueva, propónla y explica por qué; no la agregues en silencio.
 4. **No inventes datos de transporte**: rutas, paradas, horarios, tarifas o recorridos. Para pruebas usa datos claramente marcados como ficticios en `database/seed/`.

@@ -3,7 +3,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { useAuth } from '../../features/auth/useAuth'
 import { useScrollAlNavegar } from '../../hooks/useScrollAlNavegar'
 import LogoBiin from '../ui/LogoBiin'
-import '../../styles/melanie.css'
+import '../../styles/layout-inicio.css'
 
 export default function Layout() {
   useScrollAlNavegar()

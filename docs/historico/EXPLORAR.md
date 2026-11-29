@@ -1,6 +1,6 @@
 # Explorar: datos y futura integración
 
-> Documento histórico del prototipo anterior. La implementación vigente en `feature/aaron-mejoras` se describe en [FRONTEND_DINAMICO_API.md](FRONTEND_DINAMICO_API.md); sus catálogos locales y páginas por pueblo ya no se utilizan.
+> Documento histórico del prototipo anterior. La implementación vigente en `feature/aaron-mejoras` se describe en [FRONTEND_DINAMICO_API.md](../proyecto/FRONTEND_DINAMICO_API.md); sus catálogos locales y páginas por pueblo ya no se utilizan.
 
 La pantalla actual usa como datos demostrativos los mismos catálogos de lugares que alimentan los planificadores locales de Izamal, Valladolid, Tekit, Homún y Ticul. Los textos y tiempos de esos prototipos no acreditan horarios, precios, apertura ni disponibilidad. Las imágenes solo se muestran cuando existe un recurso local registrado para ese lugar.
 

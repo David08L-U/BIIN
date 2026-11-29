@@ -57,6 +57,8 @@ Cada carpeta tiene un `.gitkeep` con una línea que explica qué va ahí. Se pue
 BIIN/
 ├── README.md
 ├── docs/                          Documentación del proyecto
+│   ├── proyecto/                  Documentación vigente (arquitectura, requerimientos, guías y API)
+│   └── historico/                 Notas históricas del prototipo anterior
 ├── .github/workflows/             Compilar y ejecutar pruebas en cada push
 ├── postman/                       Colecciones y entornos de Postman
 ├── database/

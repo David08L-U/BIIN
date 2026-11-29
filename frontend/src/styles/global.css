@@ -1,7 +1,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Lato:wght@400;700&display=swap');
 @import './datos-publicados.css';
 
-/* Base visual tomada del HTML de Melanie. RNF01 / RNF02. */
+/* Base visual de la aplicación BIIN. RNF01 / RNF02. */
 
 :root {
   --fuente-aplicacion: 'Lato', sans-serif;

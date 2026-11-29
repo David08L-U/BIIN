@@ -2,7 +2,7 @@ import { Link, useOutletContext, useSearchParams } from 'react-router'
 import EstadoConsulta from '../../../components/ui/EstadoConsulta'
 import { fechaHora, moneda } from '../../../utils/formatoDatos'
 import { useCatalogoRutasApi } from '../hooks/useCatalogoRutasApi'
-import '../../../styles/rutas-melanie.css'
+import '../../../styles/rutas.css'
 
 export default function RutasPage() {
   const contexto = useOutletContext<{ abrirMenu: () => void } | undefined>()
@@ -17,7 +17,7 @@ export default function RutasPage() {
     if (clave === 'q') nuevos.delete('destino')
     setParametros(nuevos, { replace: true })
   }
-  return <section className="rutas-melanie">
+  return <section className="rutas-pagina">
     <header className="rutas-barra"><button type="button" className="rutas-menu" onClick={contexto?.abrirMenu} aria-label="Abrir menú"><span className="biin-icon" aria-hidden="true">menu</span></button>
       <div className="rutas-buscador"><span className="biin-icon" aria-hidden="true">search</span><input type="search" aria-label="Buscar rutas o destinos" placeholder="Buscar rutas o destinos…" value={busqueda} onChange={e => cambiar('q', e.target.value)} />{(busqueda || destino) && <button type="button" aria-label="Limpiar búsqueda" onClick={() => cambiar('q', '')}>×</button>}</div>
     </header>

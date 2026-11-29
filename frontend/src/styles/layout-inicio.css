@@ -1,6 +1,6 @@
 @import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block');
 
-/* Estructura y proporciones del prototipo de Melanie. */
+/* Estructura base, navegación y pantalla de inicio. */
 
 .biin-shell,
 .biin-acceso {
@@ -186,12 +186,12 @@
 
 /* Mapa original */
 
-.melanie-inicio button,
-.melanie-inicio input {
+.inicio-pagina button,
+.inicio-pagina input {
   font: inherit;
 }
 
-.melanie-mapa {
+.inicio-mapa {
   position: relative;
   height: min(64dvh, 580px);
   min-height: 390px;
@@ -199,21 +199,21 @@
   background: #fbf8f3;
 }
 
-.melanie-mapa .leaflet-container {
+.inicio-mapa .leaflet-container {
   font-family: var(--fuente-aplicacion);
   z-index: 0;
 }
 
-.melanie-mapa .leaflet-map-pane {
+.inicio-mapa .leaflet-map-pane {
   z-index: 0;
 }
 
-.melanie-mapa button:focus-visible {
+.inicio-mapa button:focus-visible {
   outline: 3px solid var(--color-secundario);
   outline-offset: -3px;
 }
 
-.melanie-mapa .melanie-ubicacion-marquesita {
+.inicio-mapa .inicio-ubicacion-marcador {
   border: 3px solid var(--color-primario);
   border-radius: 50%;
   background: var(--color-superficie);
@@ -221,7 +221,7 @@
   object-fit: cover;
 }
 
-.melanie-mapa .melanie-ubicacion-etiqueta {
+.inicio-mapa .inicio-ubicacion-etiqueta {
   border: 1px solid #fdae3f66;
   border-radius: 99px;
   background: var(--color-primario);
@@ -231,13 +231,13 @@
   font-weight: 700;
 }
 
-.melanie-mapa .melanie-ubicacion-etiqueta::before {
+.inicio-mapa .inicio-ubicacion-etiqueta::before {
   border-top-color: var(--color-primario);
 }
 
 /* Buscador flotante */
 
-.melanie-buscador {
+.inicio-buscador {
   position: absolute;
   z-index: 20;
   top: 14px;
@@ -247,12 +247,12 @@
   gap: 10px;
 }
 
-.melanie-buscador > .biin-icon-button {
+.inicio-buscador > .biin-icon-button {
   width: 48px;
   height: 48px;
 }
 
-.melanie-busqueda {
+.inicio-busqueda {
   min-width: 0;
   flex: 1;
   height: 48px;
@@ -266,12 +266,12 @@
   box-shadow: 0 2px 7px #2b18100a;
 }
 
-.melanie-busqueda > .biin-icon {
+.inicio-busqueda > .biin-icon {
   color: var(--color-texto-suave);
   font-size: 20px;
 }
 
-.melanie-busqueda input {
+.inicio-busqueda input {
   min-width: 0;
   width: 100%;
   padding: 0;
@@ -281,16 +281,16 @@
   font-size: 14px;
 }
 
-.melanie-busqueda input::placeholder {
+.inicio-busqueda input::placeholder {
   color: var(--color-texto-suave);
 }
 
-.melanie-busqueda input:focus-visible {
+.inicio-busqueda input:focus-visible {
   outline: 2px solid var(--color-secundario);
   outline-offset: 4px;
 }
 
-.melanie-marca-badge {
+.inicio-marca-badge {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -306,8 +306,8 @@
   cursor: pointer;
 }
 
-.melanie-marca-badge i,
-.melanie-origen-badge i {
+.inicio-marca-badge i,
+.inicio-origen-badge i {
   width: 6px;
   height: 6px;
   border-radius: 50%;
@@ -318,7 +318,7 @@
 
 /* Controles del mapa */
 
-.melanie-controles {
+.inicio-controles {
   position: absolute;
   right: 16px;
   bottom: 26px;
@@ -329,7 +329,7 @@
   gap: 8px;
 }
 
-.melanie-zoom {
+.inicio-zoom {
   display: flex;
   flex-direction: column;
   border: 1px solid var(--color-borde);
@@ -339,7 +339,7 @@
   box-shadow: 0 2px 7px #2b18100a;
 }
 
-.melanie-zoom button {
+.inicio-zoom button {
   width: 44px;
   height: 40px;
   padding: 0;
@@ -350,16 +350,16 @@
   cursor: pointer;
 }
 
-.melanie-zoom button + button {
+.inicio-zoom button + button {
   border-top: 1px solid var(--color-borde);
 }
 
-.melanie-zoom button:disabled {
+.inicio-zoom button:disabled {
   opacity: 0.45;
   cursor: default;
 }
 
-.melanie-mapa-nota {
+.inicio-mapa-nota {
   position: absolute;
   bottom: 22px;
   left: 8px;
@@ -375,7 +375,7 @@
 
 /* Panel inferior del mapa */
 
-.melanie-panel {
+.inicio-panel {
   position: relative;
   z-index: 25;
   margin-top: -1px;
@@ -386,7 +386,7 @@
   box-shadow: 0 -4px 22px #2b181006;
 }
 
-.melanie-tirador {
+.inicio-tirador {
   width: 40px;
   height: 4px;
   margin: 0 auto 10px;
@@ -394,7 +394,7 @@
   background: #e8e1da99;
 }
 
-.melanie-panel h1 {
+.inicio-panel h1 {
   margin: 0;
   font-size: 18px;
   font-weight: 700;
@@ -402,21 +402,21 @@
   letter-spacing: -0.02em;
 }
 
-.melanie-panel > p {
+.inicio-panel > p {
   margin: 2px 0 0;
   font-size: 14px;
   color: var(--color-texto-suave);
   line-height: 20px;
 }
 
-.melanie-acciones {
+.inicio-acciones {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
   margin-top: 14px;
 }
 
-.melanie-acciones a {
+.inicio-acciones a {
   min-height: 48px;
   display: flex;
   align-items: center;
@@ -428,51 +428,51 @@
   text-decoration: none;
 }
 
-.melanie-accion-principal {
+.inicio-accion-principal {
   background: var(--color-primario);
   color: var(--color-fondo);
   box-shadow: 0 1px 3px #2b181015;
 }
 
-.melanie-accion-principal .biin-icon {
+.inicio-accion-principal .biin-icon {
   color: var(--color-acento);
   font-size: 20px;
 }
 
-.melanie-accion-secundaria {
+.inicio-accion-secundaria {
   background: var(--color-superficie-suave);
   color: var(--color-texto);
   border: 1px solid #e8e1dab3;
   box-shadow: 0 1px 3px #2b181015;
 }
 
-.melanie-accion-secundaria .biin-icon {
+.inicio-accion-secundaria .biin-icon {
   color: var(--color-acento-texto);
   font-size: 20px;
 }
 
 /* Rutas desde Mérida */
 
-.melanie-rutas-inicio {
+.inicio-rutas {
   padding: 22px 14px 28px;
   background: var(--color-fondo);
   color: var(--color-primario);
 }
 
-.melanie-rutas-titulo {
+.inicio-rutas-titulo {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
 }
 
-.melanie-rutas-titulo h2 {
+.inicio-rutas-titulo h2 {
   margin: 0;
   font-size: 21px;
   line-height: 28px;
 }
 
-.melanie-rutas-titulo a {
+.inicio-rutas-titulo a {
   font-size: 12px;
   font-weight: 700;
   color: var(--color-acento-texto);
@@ -480,20 +480,20 @@
   white-space: nowrap;
 }
 
-.melanie-rutas-inicio > p {
+.inicio-rutas > p {
   margin: 4px 0 15px;
   font-size: 12px;
   color: var(--color-texto-suave);
 }
 
-.melanie-filtros {
+.inicio-filtros {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 14px;
 }
 
-.melanie-filtros button {
+.inicio-filtros button {
   border-radius: 50px;
   background: var(--color-superficie);
   border: 1px solid #eae6df;
@@ -504,23 +504,23 @@
   cursor: pointer;
 }
 
-.melanie-filtros button.activo {
+.inicio-filtros button.activo {
   background: var(--color-secundario);
   color: var(--color-superficie);
 }
 
-.melanie-rutas-inicio .melanie-datos-aviso {
+.inicio-rutas .inicio-datos-aviso {
   font-size: 10px;
   color: var(--color-acento-texto);
   margin: 0 0 10px;
 }
 
-.melanie-lista-rutas {
+.inicio-lista-rutas {
   display: grid;
   gap: 9px;
 }
 
-.melanie-ruta-card {
+.inicio-ruta-card {
   display: flex;
   align-items: center;
   gap: 11px;
@@ -534,7 +534,7 @@
   box-shadow: var(--sombra-tarjeta);
 }
 
-.melanie-ruta-icono {
+.inicio-ruta-icono {
   height: 40px;
   width: 40px;
   flex-shrink: 0;
@@ -544,11 +544,11 @@
   background: var(--color-superficie-suave);
 }
 
-.melanie-ruta-icono .biin-icon {
+.inicio-ruta-icono .biin-icon {
   font-size: 23px;
 }
 
-.melanie-ruta-info {
+.inicio-ruta-info {
   display: flex;
   flex: 1;
   min-width: 0;
@@ -556,18 +556,18 @@
   gap: 4px;
 }
 
-.melanie-ruta-info strong {
+.inicio-ruta-info strong {
   font-size: 14px;
   font-weight: 700;
 }
 
-.melanie-ruta-info small {
+.inicio-ruta-info small {
   font-size: 11px;
   color: var(--color-texto-suave);
   line-height: 1.35;
 }
 
-.melanie-ruta-meta {
+.inicio-ruta-meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -577,12 +577,12 @@
   margin-top: 3px;
 }
 
-.melanie-ruta-meta b {
+.inicio-ruta-meta b {
   color: var(--color-primario);
   font-size: 12px;
 }
 
-.melanie-ruta-ver {
+.inicio-ruta-ver {
   background: var(--color-superficie-suave);
   border-radius: 50%;
   padding: 7px;
@@ -590,7 +590,7 @@
   box-sizing: content-box;
 }
 
-.melanie-sin-rutas {
+.inicio-sin-rutas {
   padding: 20px;
   text-align: center;
 }
@@ -604,12 +604,12 @@
     padding-inline: var(--espacio);
   }
 
-  .melanie-panel,
-  .melanie-rutas-inicio {
+  .inicio-panel,
+  .inicio-rutas {
     padding-inline: var(--espacio);
   }
 
-  .melanie-lista-rutas {
+  .inicio-lista-rutas {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px;
   }
@@ -654,7 +654,7 @@
     grid-row: 3;
   }
 
-  .melanie-inicio {
+  .inicio-pagina {
     display: grid;
     grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
     grid-template-rows: auto 1fr;
@@ -663,7 +663,7 @@
     padding: 24px var(--espacio);
   }
 
-  .melanie-mapa {
+  .inicio-mapa {
     grid-row: 1 / 3;
     position: sticky;
     top: calc(var(--alto-navegacion) + 24px);
@@ -674,24 +674,24 @@
     border-radius: 16px;
   }
 
-  .melanie-panel {
+  .inicio-panel {
     margin: 0;
     border: 1px solid var(--color-borde);
     border-radius: 16px;
     padding: 20px;
   }
 
-  .melanie-tirador {
+  .inicio-tirador {
     display: none;
   }
 
-  .melanie-rutas-inicio {
+  .inicio-rutas {
     grid-column: 2;
     min-width: 0;
     padding: 24px 0 0;
   }
 
-  .melanie-lista-rutas {
+  .inicio-lista-rutas {
     grid-template-columns: minmax(0, 1fr);
   }
 }
