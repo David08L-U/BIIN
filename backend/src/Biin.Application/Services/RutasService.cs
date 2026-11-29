@@ -31,6 +31,7 @@ public class RutasService(IAppDbContext db, IReloj reloj)
 
         var rutasActivas = await db.Rutas
             .AsNoTracking()
+            .AsSplitQuery()
             .Include(r => r.Recurso)
                 .ThenInclude(rec => rec.Fotografias)
             .Include(r => r.Paradas)
@@ -151,6 +152,7 @@ public class RutasService(IAppDbContext db, IReloj reloj)
         var idsRutas = mejorParadaPorRuta.Select(x => x.Parada.IdRuta).ToList();
         var rutas = await db.Rutas
             .AsNoTracking()
+            .AsSplitQuery()
             .Include(r => r.Recurso)
             .Include(r => r.Paradas)
                 .ThenInclude(p => p.Ubicacion)
@@ -200,6 +202,7 @@ public class RutasService(IAppDbContext db, IReloj reloj)
 
         var ruta = await db.Rutas
             .AsNoTracking()
+            .AsSplitQuery()
             .Include(r => r.Recurso)
                 .ThenInclude(rec => rec.Fotografias)
             .Include(r => r.Paradas)
@@ -302,6 +305,7 @@ public class RutasService(IAppDbContext db, IReloj reloj)
 
         var ruta = await db.Rutas
             .AsNoTracking()
+            .AsSplitQuery()
             .Include(r => r.Recurso)
             .SingleOrDefaultAsync(r =>
                 r.IdRecurso == idRuta &&

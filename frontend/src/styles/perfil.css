@@ -32,8 +32,7 @@
   gap: 8px;
   min-height: 64px;
   padding: 8px 20px;
-  background: #fafaf8f2;
-  backdrop-filter: blur(12px);
+  background: var(--color-fondo, #fafaf8);
   box-shadow: 0 1px 8px #0000000a;
 }
 
@@ -643,7 +642,6 @@
     padding: 0 144px 0 0;
     background: transparent;
     box-shadow: none;
-    backdrop-filter: none;
   }
 
   .perfil .perfil-cabecera h1 {

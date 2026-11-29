@@ -23,10 +23,6 @@ public class AdminRutasService(IAppDbContext db, IReloj reloj, IBitacoraAdmin bi
         var (pagina, tamano) = Paginacion.Normalizar(filtro.Pagina, filtro.Tamano);
         var consulta = db.Rutas
             .AsNoTracking()
-            .Include(r => r.Recurso)
-            .Include(r => r.Paradas)
-            .Include(r => r.Puntos)
-            .Include(r => r.Horarios)
             .AsQueryable();
 
         if (filtro.Estado.HasValue)
@@ -42,24 +38,23 @@ public class AdminRutasService(IAppDbContext db, IReloj reloj, IBitacoraAdmin bi
                 FuncionesBd.Normalizar(r.Codigo).Contains(texto));
 
         var total = await consulta.CountAsync(ct);
-        var filas = await consulta
+        var items = await consulta
             .OrderBy(r => r.Codigo)
             .ThenBy(r => r.IdRecurso)
             .Skip(Paginacion.Saltar(pagina, tamano))
             .Take(tamano)
+            .Select(r => new RutaAdminResumenDto(
+                r.IdRecurso,
+                r.Codigo,
+                r.Recurso.Titulo,
+                r.Recurso.Descripcion,
+                r.Recurso.EstadoPublicacion,
+                r.Activa,
+                r.Paradas.Count,
+                r.Puntos.Count,
+                r.Horarios.Count,
+                r.Recurso.ActualizadoEn))
             .ToListAsync(ct);
-
-        var items = filas.Select(r => new RutaAdminResumenDto(
-            r.IdRecurso,
-            r.Codigo,
-            r.Recurso.Titulo,
-            r.Recurso.Descripcion,
-            r.Recurso.EstadoPublicacion,
-            r.Activa,
-            r.Paradas.Count,
-            r.Puntos.Count,
-            r.Horarios.Count,
-            r.Recurso.ActualizadoEn)).ToList();
 
         return new PaginaResultado<RutaAdminResumenDto>(items, total, pagina, tamano);
     }
@@ -359,6 +354,7 @@ public class AdminRutasService(IAppDbContext db, IReloj reloj, IBitacoraAdmin bi
             throw new ReglaNegocioException("El identificador de la ruta debe ser mayor a cero.");
 
         var consulta = db.Rutas
+            .AsSplitQuery()
             .Include(r => r.Recurso)
             .Include(r => r.Paradas).ThenInclude(p => p.Ubicacion).ThenInclude(u => u.Localidad).ThenInclude(l => l.Municipio)
             .Include(r => r.Puntos)
