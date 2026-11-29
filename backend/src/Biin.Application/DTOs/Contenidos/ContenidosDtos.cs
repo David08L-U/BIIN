@@ -51,7 +51,8 @@ public record NegocioResumenDto(
     string? FotoPrincipal,
     bool? AbiertoAhora,
     DateTime ActualizadoEn,
-    double? DistanciaKm = null);
+    double? DistanciaKm = null,
+    bool AbiertoHoy = true);
 
 public record NegocioDetalleDto(
     int IdRecurso,
@@ -65,7 +66,9 @@ public record NegocioDetalleDto(
     IReadOnlyList<FotografiaDto> Fotografias,
     IReadOnlyList<HorarioVisitaDto> Horarios,
     bool? AbiertoAhora,
-    DateTime ActualizadoEn);
+    DateTime ActualizadoEn,
+    bool AbiertoHoy = true,
+    DetallesGiroDto? DetallesGiro = null);
 
 // Eventos (RF06, CU-06)
 

@@ -28,8 +28,10 @@ public class AdminUsuariosService(IAppDbContext db, IHashContrasena hash, IBitac
 
         var consulta = db.Usuarios
             .AsNoTracking()
+            .AsSplitQuery()
             .Include(u => u.Roles).ThenInclude(ur => ur.Rol)
             .Include(u => u.RutasOperadas)
+            .Include(u => u.NegociosColaborados)
             .AsQueryable();
 
         if (filtro.Activo.HasValue)
@@ -64,7 +66,8 @@ public class AdminUsuariosService(IAppDbContext db, IHashContrasena hash, IBitac
                 u.Activo,
                 u.FechaRegistro,
                 u.Roles.Select(r => r.Rol.Nombre).OrderBy(n => n).ToList(),
-                u.RutasOperadas.Count))
+                u.RutasOperadas.Count,
+                u.NegociosColaborados.Count))
             .ToList();
 
         return new PaginaResultado<UsuarioResumenDto>(items, total, pagina, tamano);
@@ -102,6 +105,16 @@ public class AdminUsuariosService(IAppDbContext db, IHashContrasena hash, IBitac
             rutasEntidades = await ResolverRutasAsync(idRutas, ct);
         }
 
+        var idNegocios = (req.IdNegocios ?? []).Distinct().ToList();
+        List<Negocio> negociosEntidades = [];
+        if (idNegocios.Count > 0)
+        {
+            if (!rolesSolicitados.Contains(Roles.Colaborador))
+                throw new ReglaNegocioException("Solo se pueden asignar negocios a usuarios con rol 'colaborador'.");
+
+            negociosEntidades = await ResolverNegociosAsync(idNegocios, ct);
+        }
+
         var usuario = new Usuario
         {
             Nombre = nombre,
@@ -116,6 +129,16 @@ public class AdminUsuariosService(IAppDbContext db, IHashContrasena hash, IBitac
 
         foreach (var ruta in rutasEntidades)
             usuario.RutasOperadas.Add(new OperadorRuta { Usuario = usuario, Ruta = ruta, IdRuta = ruta.IdRecurso });
+
+        foreach (var negocio in negociosEntidades)
+            usuario.NegociosColaborados.Add(new ColaboradorNegocio
+            {
+                Usuario = usuario,
+                Negocio = negocio,
+                IdNegocio = negocio.IdRecurso,
+                AsignadoPor = idAdminActual,
+                CreadoEn = DateTime.UtcNow
+            });
 
         db.Usuarios.Add(usuario);
         await db.SaveChangesAsync(ct);
@@ -277,10 +300,65 @@ public class AdminUsuariosService(IAppDbContext db, IHashContrasena hash, IBitac
         return UsuariosService.MapearPerfil(usuario);
     }
 
+    public async Task<PerfilUsuarioDto> ActualizarNegociosColaboradorAsync(
+        int idAdminActual,
+        int idUsuario,
+        ActualizarNegociosColaboradorRequest req,
+        CancellationToken ct = default)
+    {
+        var usuario = await CargarUsuarioCompletoAsync(idUsuario, ct)
+            ?? throw new NoEncontradoException("Usuario no encontrado.");
+
+        if (!usuario.Roles.Any(r => r.Rol.Nombre == Roles.Colaborador))
+            throw new ReglaNegocioException("El usuario debe tener el rol 'colaborador' para asignarle negocios.");
+
+        var idNegociosNuevos = req.IdNegocios.Distinct().OrderBy(id => id).ToList();
+        var negociosEntidades = idNegociosNuevos.Count > 0
+            ? await ResolverNegociosAsync(idNegociosNuevos, ct)
+            : [];
+
+        var negociosAnteriores = usuario.NegociosColaborados.Select(n => n.IdNegocio).OrderBy(id => id).ToList();
+
+        var conjuntoNuevos = new HashSet<int>(idNegociosNuevos);
+        foreach (var quitar in usuario.NegociosColaborados.Where(n => !conjuntoNuevos.Contains(n.IdNegocio)).ToList())
+        {
+            usuario.NegociosColaborados.Remove(quitar);
+            db.ColaboradorNegocios.Remove(quitar);
+        }
+
+        var conjuntoActuales = new HashSet<int>(usuario.NegociosColaborados.Select(n => n.IdNegocio));
+        foreach (var negocio in negociosEntidades.Where(n => !conjuntoActuales.Contains(n.IdRecurso)))
+        {
+            var enlace = new ColaboradorNegocio
+            {
+                IdUsuario = usuario.IdUsuario,
+                IdNegocio = negocio.IdRecurso,
+                AsignadoPor = idAdminActual,
+                CreadoEn = DateTime.UtcNow,
+                Usuario = usuario,
+                Negocio = negocio
+            };
+            usuario.NegociosColaborados.Add(enlace);
+            db.ColaboradorNegocios.Add(enlace);
+        }
+
+        bitacora.Registrar(
+            idAdminActual,
+            AccionesBitacora.Editar,
+            "colaborador_negocio",
+            idUsuario.ToString(),
+            new { negociosAnteriores, negociosNuevos = idNegociosNuevos });
+
+        await db.SaveChangesAsync(ct);
+        return UsuariosService.MapearPerfil(usuario);
+    }
+
     private Task<Usuario?> CargarUsuarioCompletoAsync(int idUsuario, CancellationToken ct) =>
         db.Usuarios
+            .AsSplitQuery()
             .Include(u => u.Roles).ThenInclude(ur => ur.Rol)
             .Include(u => u.RutasOperadas).ThenInclude(or => or.Ruta).ThenInclude(r => r.Recurso)
+            .Include(u => u.NegociosColaborados).ThenInclude(cn => cn.Negocio).ThenInclude(n => n.Recurso)
             .SingleOrDefaultAsync(u => u.IdUsuario == idUsuario, ct);
 
     private static List<string> NormalizarRolesConViajero(IEnumerable<string> roles)
@@ -321,6 +399,21 @@ public class AdminUsuariosService(IAppDbContext db, IHashContrasena hash, IBitac
             throw new ReglaNegocioException($"No existen las rutas: {string.Join(", ", faltantes)}.");
 
         return rutas;
+    }
+
+    private async Task<List<Negocio>> ResolverNegociosAsync(IReadOnlyCollection<int> idNegocios, CancellationToken ct)
+    {
+        var negocios = await db.Negocios
+            .Include(n => n.Recurso)
+            .Where(n => idNegocios.Contains(n.IdRecurso))
+            .ToListAsync(ct);
+
+        var encontrados = negocios.Select(n => n.IdRecurso).ToHashSet();
+        var faltantes = idNegocios.Where(id => !encontrados.Contains(id)).ToList();
+        if (faltantes.Count > 0)
+            throw new ReglaNegocioException($"No existen los negocios: {string.Join(", ", faltantes)}.");
+
+        return negocios;
     }
 
     private async Task AsegurarOtroAdministradorActivoAsync(int idUsuarioExcluido, CancellationToken ct)
