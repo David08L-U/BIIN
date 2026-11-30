@@ -4,11 +4,19 @@ using Biin.Api.Extensions;
 using Biin.Api.Middleware;
 using Biin.Application;
 using Biin.Infrastructure;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.FileProviders;
 
 var builder = WebApplication.CreateBuilder(args);
 
 const string PoliticaFrontend = "frontend";
+
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+});
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
@@ -29,6 +37,7 @@ builder.Services.AddCors(o => o.AddPolicy(PoliticaFrontend, p => p
 
 var app = builder.Build();
 
+app.UseForwardedHeaders();
 app.UseMiddleware<ManejoErroresMiddleware>();
 app.UseMiddleware<HeadersSeguridadCacheMiddleware>();
 
@@ -41,7 +50,10 @@ var carpetaWebRoot = app.Environment.WebRootPath ?? Path.Combine(app.Environment
 var carpetaUploads = Path.Combine(carpetaWebRoot, "uploads");
 Directory.CreateDirectory(carpetaUploads);
 
-app.UseHttpsRedirection();
+if (app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+}
 app.UseStaticFiles();
 app.UseStaticFiles(new StaticFileOptions
 {

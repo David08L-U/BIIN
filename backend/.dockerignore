@@ -1,0 +1,12 @@
+**/bin/
+**/obj/
+**/out/
+.vs/
+.vscode/
+.git/
+tests/
+src/Biin.Api/appsettings.Development.json
+src/Biin.Api/wwwroot/uploads/*
+*.user
+*.suo
+*.log

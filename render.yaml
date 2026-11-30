@@ -1,0 +1,29 @@
+services:
+  - type: web
+    name: biin-api
+    runtime: docker
+    plan: free
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/salud/vivo
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: Jwt__Clave
+        generateValue: true
+      - key: ConnectionStrings__Biin
+        sync: false
+      - key: Cors__Origenes__0
+        sync: false
+      - key: Correo__Servidor
+        sync: false
+      - key: Correo__Puerto
+        value: "587"
+      - key: Correo__Usuario
+        sync: false
+      - key: Correo__Contrasena
+        sync: false
+      - key: Correo__Remitente
+        sync: false
+      - key: Correo__UsarSsl
+        value: "true"

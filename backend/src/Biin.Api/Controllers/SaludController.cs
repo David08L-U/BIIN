@@ -20,4 +20,8 @@ public class SaludController(BiinDbContext db) : ControllerBase
         var cuerpo = new { api = "ok", baseDeDatos = bdConectada ? "ok" : "sin conexión", roles };
         return bdConectada ? Ok(cuerpo) : StatusCode(StatusCodes.Status503ServiceUnavailable, cuerpo);
     }
+
+    /// <summary>Liveness check para Render: responde 200 aunque PostgreSQL aún no esté conectado.</summary>
+    [HttpGet("vivo")]
+    public IActionResult Vivo() => Ok(new { api = "ok" });
 }
