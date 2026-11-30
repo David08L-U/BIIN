@@ -13,9 +13,13 @@
 
   --color-fondo: #faf8f5;
   --color-superficie: #ffffff;
+  --color-superficie-suave: #f4ede5;
+  --color-superficie-acentuada: #eee7df;
   --color-texto: #302b27;
   --color-texto-suave: #5a5552;
   --color-borde: #d0c6bc;
+  --color-secundario-suave: #f4ede5;
+  --color-acento-suave: #fdae3f33;
   --color-borde-tarjeta: rgba(45, 27, 12, 0.1);
   --sombra-tarjeta: 0 4px 12px rgba(0, 0, 0, 0.04);
   --sombra-tarjeta-hover: 0 8px 25px rgba(0, 0, 0, 0.06);
@@ -50,7 +54,7 @@ h6 {
 /* Mejoras de párrafos */
 p {
   line-height: 1.8;
-  margin-bottom: var(--espacio/2);
+  margin-bottom: calc(var(--espacio) / 2);
 }
 
 /* Contenedor principal */
@@ -119,7 +123,7 @@ p {
 /* Botones mejorados */
 .btn {
   display: inline-block;
-  padding: calc(var(--espacio/2) var(--espacio));
+  padding: calc(var(--espacio) / 2) var(--espacio);
   border-radius: var(--radio);
   font: inherit;
   font-weight: 700;
@@ -144,7 +148,7 @@ p {
 .btn--secundario {
   background: transparent;
   color: var(--color-primario);
-  padding: calc(var(--espacio/2) var(--espacio));
+  padding: calc(var(--espacio) / 2) var(--espacio);
   border: 2px solid var(--color-primario);
 }
 
@@ -180,7 +184,7 @@ p {
 
 .campo-form label {
   display: block;
-  margin-bottom: calc(var(--espacio/4));
+  margin-bottom: calc(var(--espacio) / 4);
   font-weight: 600;
   font-size: 0.875rem;
 }
@@ -189,7 +193,7 @@ p {
 .campo-form select,
 .campo-form textarea {
   width: 100%;
-  padding: calc(var(--espacio/2) var(--espacio));
+  padding: calc(var(--espacio) / 2) var(--espacio);
   border-radius: var(--radio);
   border: 1px solid var(--color-borde);
   background: var(--color-superficie);
@@ -237,7 +241,6 @@ img {
 .text-acento { color: var(--color-acento); }
 .bg-primary { background: var(--color-primario); }
 .bg-acento { background: var(--color-acento); }
-}
 
 /* Responsive */
 @media (max-width: 768px) {
@@ -246,7 +249,7 @@ img {
   }
   
   .contenedor {
-    padding: 0 var(--espacio/2);
+    padding: 0 calc(var(--espacio) / 2);
   }
   
   .tarjeta {
@@ -254,7 +257,7 @@ img {
   }
   
   .btn {
-    padding: calc(var(--espacio/2) var(--espacio));
+    padding: calc(var(--espacio) / 2) var(--espacio);
     font-size: 0.875rem;
   }
 }

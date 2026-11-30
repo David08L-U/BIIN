@@ -51,7 +51,7 @@
   align-items: center;
   min-width: 0;
   min-height: 56px;
-  gap: var(--espacio / 3);
+  gap: calc(var(--espacio) / 3);
   padding: 0 calc(var(--espacio) / 4);
   border: 1px solid var(--color-borde);
   border-radius: var(--radio);
@@ -72,7 +72,7 @@
 .auth-page .campo-control input {
   width: 100%;
   min-width: 0;
-  padding: calc(var(--espacio / 2) - 4px) 0;
+  padding: calc(var(--espacio) / 2 - 4px) 0;
   border: 0;
   border-radius: 0;
   outline: 0;
@@ -99,7 +99,7 @@
 .auth-enlace {
   align-self: flex-end;
   min-height: 48px;
-  padding: calc(var(--espacio / 2) 0 calc(var(--espacio) / 2));
+  padding: calc(var(--espacio) / 2) 0;
   border: 0;
   background: transparent;
   color: var(--color-secundario-texto);
@@ -112,7 +112,7 @@
 
 .auth-page .boton {
   min-height: 56px;
-  padding: calc(var(--espacio / 2)) calc(var(--espacio) * 2);
+  padding: calc(var(--espacio) / 2) calc(var(--espacio) * 2);
   border-radius: var(--radio);
   font: inherit;
   font-weight: 700;
@@ -142,14 +142,15 @@
   min-height: 56px;
   align-items: center;
   justify-content: center;
-  gap: var(--espacio / 3);
+  gap: calc(var(--espacio) / 3);
   border: 1px solid var(--color-borde-tarjeta);
   border-radius: var(--radio);
   background: var(--color-superficie);
   color: var(--color-primario);
   font: inherit;
   font-weight: 700;
-  cursor: padding: var(--espacio / 4);
+  padding: calc(var(--espacio) / 4);
+  cursor: pointer;
   transition: border-color 0.2s ease, background 0.2s ease;
 }
 
@@ -167,7 +168,7 @@
 
 .auth-aviso {
   margin: calc(var(--espacio) / 4) 0 0;
-  padding: calc(var(--espacio / 2));
+  padding: calc(var(--espacio) / 2);
   border-radius: var(--radio);
   background: var(--color-superficie-suave);
   color: var(--color-texto);
