@@ -82,48 +82,48 @@ export default function Layout() {
             <Outlet context={{ abrirMenu }} />
           </main>
         </div>
+
+        <nav className="biin-nav" aria-label="Navegación principal">
+          <NavLink to="/" end>
+            <span aria-hidden="true" className="biin-icon">
+              home
+            </span>
+            <span>Inicio</span>
+          </NavLink>
+
+          <Link
+            to="/rutas"
+            className={pathname === '/recorridos' || /^\/rutas(?:\/|$)/.test(pathname) ? 'active' : undefined}
+            aria-current={pathname === '/recorridos' || /^\/rutas(?:\/|$)/.test(pathname) ? 'page' : undefined}
+          >
+            <span aria-hidden="true" className="biin-icon">
+              route
+            </span>
+            <span>Rutas</span>
+          </Link>
+
+          <NavLink to="/explorar" state={borradorFuente ? { borradorFuente } : undefined}>
+            <span aria-hidden="true" className="biin-icon">
+              explore
+            </span>
+            <span>Explorar</span>
+          </NavLink>
+
+          <NavLink to="/mi-viaje">
+            <span aria-hidden="true" className="biin-icon">
+              event_note
+            </span>
+            <span>Mi viaje</span>
+          </NavLink>
+
+          <NavLink to={esVistaPreviaPerfil ? '/vista-previa/perfil' : '/perfil'}>
+            <span aria-hidden="true" className="biin-icon">
+              person
+            </span>
+            <span>Perfil</span>
+          </NavLink>
+        </nav>
       </div>
-
-      <nav className="biin-nav" aria-label="Navegación principal">
-        <NavLink to="/" end>
-          <span aria-hidden="true" className="biin-icon">
-            home
-          </span>
-          <span>Inicio</span>
-        </NavLink>
-
-        <Link
-          to="/rutas"
-          className={pathname === '/recorridos' || /^\/rutas(?:\/|$)/.test(pathname) ? 'active' : undefined}
-          aria-current={pathname === '/recorridos' || /^\/rutas(?:\/|$)/.test(pathname) ? 'page' : undefined}
-        >
-          <span aria-hidden="true" className="biin-icon">
-            route
-          </span>
-          <span>Rutas</span>
-        </Link>
-
-        <NavLink to="/explorar" state={borradorFuente ? { borradorFuente } : undefined}>
-          <span aria-hidden="true" className="biin-icon">
-            explore
-          </span>
-          <span>Explorar</span>
-        </NavLink>
-
-        <NavLink to="/mi-viaje">
-          <span aria-hidden="true" className="biin-icon">
-            event_note
-          </span>
-          <span>Mi viaje</span>
-        </NavLink>
-
-        <NavLink to={esVistaPreviaPerfil ? '/vista-previa/perfil' : '/perfil'}>
-          <span aria-hidden="true" className="biin-icon">
-            person
-          </span>
-          <span>Perfil</span>
-        </NavLink>
-      </nav>
-    </div>
+    </section>
   )
 }
