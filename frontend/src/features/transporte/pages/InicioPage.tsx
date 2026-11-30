@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useOutletContext } from 'react-router'
 import MapaInicio from '../components/MapaInicio'
 
-// Valores del prototipo, pendientes de validar con operadores.
+// Datos de destinos del prototipo BIIN
 const destinos = [
   {
     id: 'izamal',
@@ -71,9 +71,7 @@ export default function InicioPage() {
   const navegar = useNavigate()
 
   const [busqueda, setBusqueda] = useState('')
-  const [filtro, setFiltro] = useState<
-    'todas' | 'directos' | 'cenotes'
-  >('todas')
+  const [filtro, setFiltro] = useState<'todas' | 'directos' | 'cenotes'>('todas')
 
   const lista = destinos.filter(
     destino =>
@@ -97,166 +95,160 @@ export default function InicioPage() {
   }
 
   return (
-    <section className="melanie-inicio">
-      <div className="melanie-mapa" role="region" aria-label="Mapa de Inicio">
-        <MapaInicio />
+    <section className="pagina">
+      <div className="biin-acceso" role="region" aria-label="Página de inicio">
+        <div className="biin-shell">
+          <MapaInicio />
 
-        <form
-          className="melanie-buscador"
-          onSubmit={buscar}
-        >
-          <button
-            className="biin-icon-button"
-            type="button"
-            onClick={abrirMenu}
-            aria-label="Abrir menú"
-          >
-            <span aria-hidden="true" className="biin-icon">
-              menu
-            </span>
-          </button>
-
-          <label className="melanie-busqueda">
-            <span aria-hidden="true" className="biin-icon">
-              search
-            </span>
-
-            <input
-              aria-label="Buscar rutas o destinos"
-              placeholder="Buscar rutas o destinos"
-              value={busqueda}
-              onChange={evento =>
-                setBusqueda(evento.target.value)
-              }
-            />
-
+          <form className="biin-buscador" onSubmit={buscar}>
             <button
-              className="melanie-marca-badge"
-              type="submit"
-              aria-label="Buscar destino"
+              className="biin-icon-button"
+              type="button"
+              onClick={abrirMenu}
+              aria-label="Abrir menú"
             >
-              BIIN
-              <i />
+              <span aria-hidden="true" className="biin-icon">
+                menu
+              </span>
             </button>
-          </label>
-        </form>
 
-      </div>
+            <label className="biin-busqueda">
+              <span aria-hidden="true" className="biin-icon">
+                search
+              </span>
 
-      <aside className="melanie-panel">
-        <div className="melanie-tirador" />
-
-        <h1>¿A dónde viajaremos hoy?</h1>
-        <p>
-          Explora las rutas y encuentra tu próxima parada
-        </p>
-
-        <div className="melanie-acciones">
-          <Link
-            to="/rutas"
-            className="melanie-accion-principal"
-          >
-            <span aria-hidden="true" className="biin-icon">
-              alt_route
-            </span>
-            Rutas
-          </Link>
-
-          <Link
-            to="/recorridos"
-            className="melanie-accion-secundaria"
-          >
-            <span aria-hidden="true" className="biin-icon">
-              calendar_month
-            </span>
-            Itinerario
-          </Link>
-        </div>
-      </aside>
-
-      <section className="melanie-rutas-inicio">
-        <div className="melanie-rutas-titulo">
-          <h2>Rutas desde Mérida</h2>
-          <Link to="/rutas">Ver todas</Link>
-        </div>
-
-        <p>
-          Elige un destino para consultar su recorrido y
-          planear tu viaje.
-        </p>
-
-        <div
-          className="melanie-filtros"
-          aria-label="Filtrar rutas"
-        >
-          {(['todas', 'directos', 'cenotes'] as const).map(
-            opcion => (
-              <button
-                key={opcion}
-                className={
-                  filtro === opcion ? 'activo' : ''
+              <input
+                aria-label="Buscar rutas o destinos"
+                placeholder="Buscar rutas o destinos"
+                value={busqueda}
+                onChange={evento =>
+                  setBusqueda(evento.target.value)
                 }
-                aria-pressed={filtro === opcion}
-                onClick={() => setFiltro(opcion)}
+              />
+
+              <button
+                className="boton boton--primario"
+                type="submit"
+                aria-label="Buscar destino"
               >
-                {opcion === 'todas'
-                  ? 'Todas'
-                  : opcion === 'directos'
-                    ? 'Directos'
-                    : 'Cenotes'}
+                BIIN
               </button>
-            ),
-          )}
+            </label>
+          </form>
         </div>
 
-        <p className="melanie-datos-aviso">
-          Tarifas y tiempos del prototipo, pendientes de
-          validar.
-        </p>
+        <aside>
+          <div className="tarjeta" aria-label="Panel de acciones">
+            <h1>¿A dónde viajaremos hoy?</h1>
+            <p>
+              Explora las rutas y encuentra tu próxima parada
+            </p>
 
-        <div className="melanie-lista-rutas">
-          {lista.map(destino => (
-            <Link
-              key={destino.id}
-              to={`/rutas?destino=${destino.id}`}
-              aria-label={`Ver ruta a ${destino.nombre}`}
-              className="melanie-ruta-card"
-            >
-              <span className="melanie-ruta-icono">
+            <div className="biin-acciones">
+              <Link
+                to="/rutas"
+                className="boton boton--secundario"
+              >
+                <span aria-hidden="true" className="biin-icon">
+                  alt_route
+                </span>
+                Rutas
+              </Link>
+
+              <Link
+                to="/recorridos"
+                className="boton boton--secundario"
+              >
+                <span aria-hidden="true" className="biin-icon">
+                  calendar_month
+                </span>
+                Itinerario
+              </Link>
+            </div>
+          </div>
+        </aside>
+
+        <section className="grid-catalogo" aria-label="Rutas disponibles">
+          <div className="biin-rutas-titulo">
+            <h2>Rutas desde Mérida</h2>
+            <Link to="/rutas">Ver todas</Link>
+          </div>
+
+          <p>
+            Elige un destino para consultar su recorrido y
+            planear tu viaje.
+          </p>
+
+          <div className="biin-filtros" aria-label="Filtrar rutas">
+            {(['todas', 'directos', 'cenotes'] as const).map(
+              opcion => (
+                <button
+                  key={opcion}
+                  className={
+                    filtro === opcion ? 'activo' : ''
+                  }
+                  aria-pressed={filtro === opcion}
+                  onClick={() => setFiltro(opcion)}
+                >
+                  {opcion === 'todas'
+                    ? 'Todas'
+                    : opcion === 'directos'
+                      ? 'Directos'
+                      : 'Cenotes'}
+                </button>
+              ),
+            )}
+          </div>
+
+          <p className="estado">
+            Tarifas y tiempos del prototipo, pendientes de
+            validar.
+          </p>
+
+          <div className="melanie-lista-rutas">
+            {lista.map(destino => (
+              <Link
+                key={destino.id}
+                to={`/rutas?destino=${destino.id}`}
+                aria-label={`Ver ruta a ${destino.nombre}`}
+                className="tarjeta tarjeta-catalogo"
+              >
+                <span className="biin-icono-ruta">
+                  <span
+                    aria-hidden="true"
+                    className="biin-icon"
+                  >
+                    {destino.icono}
+                  </span>
+                </span>
+
+                <span className="biin-ruta-info">
+                  <strong>{destino.nombre}</strong>
+                  <small>{destino.descripcion}</small>
+
+                  <span className="biin-ruta-meta">
+                    ◷ {destino.tiempo}
+                    <b>Desde {destino.precio}</b>
+                  </span>
+                </span>
+
                 <span
                   aria-hidden="true"
-                  className="biin-icon"
+                  className="biin-icon ruta-ver"
                 >
-                  {destino.icono}
+                  chevron_right
                 </span>
-              </span>
+              </Link>
+            ))}
+          </div>
 
-              <span className="melanie-ruta-info">
-                <strong>{destino.nombre}</strong>
-                <small>{destino.descripcion}</small>
-
-                <span className="melanie-ruta-meta">
-                  ◷ {destino.tiempo}
-                  <b>Desde {destino.precio}</b>
-                </span>
-              </span>
-
-              <span
-                aria-hidden="true"
-                className="biin-icon melanie-ruta-ver"
-              >
-                chevron_right
-              </span>
-            </Link>
-          ))}
-        </div>
-
-        {!lista.length && (
-          <p className="melanie-sin-rutas" role="status">
-            No hay rutas para esta búsqueda y filtro.
-          </p>
-        )}
-      </section>
+          {!lista.length && (
+            <p className="mensaje-error" role="status">
+              No hay rutas para esta búsqueda y filtro.
+            </p>
+          )}
+        </section>
+      </div>
     </section>
   )
 }

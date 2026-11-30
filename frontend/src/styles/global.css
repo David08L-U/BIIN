@@ -1,196 +1,83 @@
-@import url('https://fonts.googleapis.com/css2?family=Lato:wght@400;700&display=swap');
-
-/* Base visual tomada del HTML de Melanie. RNF01 / RNF02. */
+/* Prototipo BIIN - diseño unificado web y escritorio */
 
 :root {
-  --fuente-aplicacion: 'Lato', sans-serif;
+  --fuente-aplicacion: 'Lato', 'Lato', sans-serif;
+  --fuente-titulos: 'Lora', serif;
 
-  --color-primario: #352219;
-  --color-primario-oscuro: #23150e;
-  --color-fondo: #fafaf8;
+  --color-primario: #2d1b0c;
+  --color-primario-oscuro: #1a0e05;
+  --color-fondo: #f5f0e8;
   --color-superficie: #ffffff;
-  --color-texto: var(--color-primario);
-  --color-texto-suave: #66554b;
-  --color-borde: #e8ddd2;
-  --color-borde-tarjeta: rgba(0, 0, 0, 0.65);
-  --sombra-tarjeta: 0 1px 3px rgba(0, 0, 0, 0.08);
-  --color-secundario: #b94d32;
-  --color-secundario-texto: #983d26;
-  --color-secundario-suave: #f7e4da;
-  --color-acento: #d99520;
-  --color-acento-texto: #805010;
-  --color-acento-suave: #f9e3b8;
-  --color-superficie-suave: #faf2e9;
-  --color-superficie-acentuada: #f3e9de;
-  --color-error: #ba1a1a;
-  --color-error-texto: #93000a;
-  --color-error-fondo: #fff0ed;
+  --color-texto: #302b27;
+  --color-texto-suave: #5a5552;
+  --color-borde: #d0c6bc;
+  --color-borde-tarjeta: rgba(45, 27, 12, 0.15);
+  --sombra-tarjeta: 0 4px 12px rgba(0, 0, 0, 0.05);
+  --color-secundario: #6b4f36;
+  --color-secundario-texto: #4a3b2f;
+  --color-secundario-suave: #e8e2dc;
+  --color-acento: #c9a862;
+  --color-acento-texto: #6b5835;
+  --color-acento-suave: #f2e8dc;
+  --color-superficie-suave: #f8f4f0;
+  --color-superficie-acentuada: #efe5dc;
+  --color-error: #b82d2d;
+  --color-error-texto: #7a0a0a;
+  --color-error-fondo: #ffe9e7;
 
-  --radio: 8px;
-  --espacio: 16px;
+  --radio: 10px;
+  --espacio: 20px;
 
   font-family: var(--fuente-aplicacion);
-  line-height: 1.5;
+  line-height: 1.6;
   color: var(--color-texto);
   background: var(--color-fondo);
 }
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
-
-body {
-  margin: 0;
-  min-width: 320px;
-}
-
+/* Mejoras de tipografía para encabezados */
 h1,
 h2,
 h3,
 h4,
 h5,
-h6,
-.marca {
-  font-family: var(--fuente-aplicacion);
-}
-
-h1 {
+h6 {
+  font-family: var(--fuente-titulos, 'Lora', serif);
   font-weight: 700;
+  line-height: 1.3;
 }
 
-/* Encabezados de las pantallas de rutas conservan la familia global aunque sus hojas
-   específicas definan tamaños y composición propios. */
+/* Encabezados en tarjetas y detalles */
 :is(.izamal-detalle, .valladolid-detalle, .tekit-detalle, .homun-detalle, .ticul-detalle,
   .iz-plan, .va-plan, .tk-plan, .hm-plan, .ti-plan) :is(h1, h2, h3, h4, h5, h6) {
-  font-family: var(--fuente-aplicacion);
+  font-family: var(--fuente-titulos, 'Lora', serif);
   font-weight: 700;
 }
 
-:is(.izamal-detalle, .valladolid-detalle, .tekit-detalle, .homun-detalle, .ticul-detalle,
-  .iz-plan, .va-plan, .tk-plan, .hm-plan, .ti-plan) h1 {
-  font-weight: 700;
-}
-
-:where(button, input, select, textarea) {
-  font-family: var(--fuente-aplicacion);
-}
-
-a {
-  color: var(--color-primario);
-}
-
-:focus-visible {
-  outline: 3px solid var(--color-secundario);
-  outline-offset: 2px;
-}
-
-.saltar {
-  position: absolute;
-  left: -999px;
-}
-
-.saltar:focus {
-  left: var(--espacio);
-  top: var(--espacio);
-  background: var(--color-superficie);
-  padding: 8px;
-  z-index: 1000;
-}
-
-.encabezado {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 16px;
-  padding: 12px var(--espacio);
-  background: var(--color-primario);
-  color: var(--color-superficie);
-}
-
-.encabezado a,
-.encabezado .enlace {
-  color: var(--color-superficie);
-}
-
-.marca {
-  font-weight: 700;
-  font-size: 1.25rem;
-  text-decoration: none;
-}
-
-.encabezado nav {
-  display: flex;
-  gap: 12px;
-  overflow-x: auto;
-  flex: 1 1 100%;
-  order: 3;
-}
-
-.encabezado nav a {
-  text-decoration: none;
-  white-space: nowrap;
-  padding: 4px 0;
-}
-
-.encabezado nav a.active {
-  border-bottom: 2px solid var(--color-superficie);
-}
-
-.sesion {
-  margin-left: auto;
-  display: flex;
-  gap: 12px;
-  align-items: center;
-}
-
-.enlace {
-  background: none;
-  border: none;
-  font: inherit;
-  cursor: pointer;
-  text-decoration: underline;
-  padding: 0;
-}
-
-.pagina {
-  padding: var(--espacio);
-  max-width: 1100px;
-  margin: 0 auto;
-}
-
-.pagina--angosta {
-  max-width: 420px;
-}
-
-.campo {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-bottom: 12px;
-}
-
-.campo input {
-  font: inherit;
-  padding: 10px 12px;
-  border: 1px solid var(--color-borde);
+/* Estados de tarjetas mejorados */
+.tarjeta {
   border-radius: var(--radio);
   background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  box-shadow: var(--sombra-tarjeta);
+  padding: var(--espacio);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
-.campo small {
-  color: var(--color-texto-suave);
+.tarjeta:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
 }
 
+/* Mejoras de botones */
 .boton {
   font: inherit;
   font-weight: 700;
-  padding: 10px 16px;
+  padding: var(--espacio/2) calc(var(--espacio) * 2);
   border-radius: var(--radio);
   border: 2px solid var(--color-primario);
   cursor: pointer;
   width: 100%;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 .boton--primario {
@@ -207,26 +94,137 @@ a {
   color: var(--color-primario);
 }
 
+.boton--secundario:hover {
+  background: var(--color-superficie-suave);
+}
+
 .boton:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
 
+/* Mejoras de mensajes de error */
 .mensaje-error {
   color: var(--color-error);
+  background: var(--color-error-fondo);
+  padding: var(--espacio/2) var(--espacio);
+  border-radius: var(--radio);
+  border: 1px solid var(--color-borde);
 }
 
+/* Mejoras de estados */
 .estado {
   padding: var(--espacio);
+  background: var(--color-superficie-suave);
+  border-radius: var(--radio);
+  margin: var(--espacio) 0;
+}
+
+/* Contenedor principal */
+.pagina {
+  padding: var(--espacio);
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.pagina--angosta {
+  max-width: 480px;
+}
+
+/* Navegación mejorada */
+.encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+  padding: var(--espacio) calc(var(--espacio) * 1.5);
+  background: var(--color-primario);
+  color: var(--color-superficie);
+}
+
+.encabezado a,
+.encabezado .enlace {
+  color: var(--color-superficie);
+}
+
+.marca {
+  font-weight: 700;
+  font-size: 1.5rem;
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Menú de sesión */
+.sesion {
+  margin-left: auto;
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+
+/* Enfoque visible */
+:focus-visible {
+  outline: 3px solid var(--color-secundario);
+  outline-offset: 2px;
+  border-radius: var(--radio);
+}
+
+/* Esconder saltar */
+.saltar {
+  position: absolute;
+  left: -999px;
+}
+
+.saltar:focus {
+  left: var(--espacio);
+  top: var(--espacio);
+  background: var(--color-superficie);
+  padding: var(--espacio);
+  z-index: 1000;
+}
+
+/* Mejoras para enlaces */
+a {
+  color: var(--color-primario);
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+a:hover {
+  color: var(--color-acento);
+}
+
+/* Mejoras de grid y layout para tarjetas de catálogo */
+.grid-catalogo {
+  display: grid;
+  gap: var(--espacio);
+  margin-top: var(--espacio);
+}
+
+@media (min-width: 576px) {
+  .grid-catalogo { grid-template-columns: repeat(2, 1fr); }
 }
 
 @media (min-width: 768px) {
-  .encabezado nav {
-    flex: 1 1 auto;
-    order: 0;
-  }
+  .grid-catalogo { grid-template-columns: repeat(3, 1fr); }
+}
 
-  .boton {
-    width: auto;
-  }
+@media (min-width: 1024px) {
+  .grid-catalogo { grid-template-columns: repeat(4, 1fr); }
+}
+
+/* Tarjeta de catálogo */
+.tarjeta-catalogo {
+  border-radius: var(--radio);
+  padding: var(--espacio);
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.tarjeta-catalogo:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
 }

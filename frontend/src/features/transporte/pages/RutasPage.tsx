@@ -5,7 +5,6 @@ import {
 } from 'react-router'
 
 import { rutasPrototipo } from '../data/rutasPrototipo'
-import '../../../styles/rutas-melanie.css'
 
 const normalizar = (texto: string) =>
   texto
@@ -37,7 +36,8 @@ export default function RutasPage() {
     seleccionInicial?.nombre ??
     ''
 
-  const tipo = parametros.get('tipo')
+  const tipo =
+    parametros.get('tipo')
 
   const filtro =
     tipo === 'directos' || tipo === 'cenotes'
@@ -82,223 +82,225 @@ export default function RutasPage() {
   }
 
   return (
-    <section className="rutas-melanie">
-      <header className="rutas-barra">
-        <button
-          type="button"
-          className="rutas-menu"
-          onClick={abrirMenu}
-          aria-label="Abrir menú"
-        >
-          <span aria-hidden="true" className="biin-icon">
-            menu
-          </span>
-        </button>
+    <section className="pagina">
+      <div className="biin-acceso">
+        <div className="biin-shell">
+          <header className="encabezado">
+            <button
+              type="button"
+              className="biin-icon-button"
+              onClick={abrirMenu}
+              aria-label="Abrir menú"
+            >
+              <span aria-hidden="true" className="biin-icon">
+                menu
+              </span>
+            </button>
 
-        <div className="rutas-buscador">
-          <span aria-hidden="true" className="biin-icon">
-            search
-          </span>
+            <Link className="marca" to="/">
+              BIIN
+            </Link>
+          </header>
 
-          <input
-            type="search"
-            aria-label="Buscar rutas o destinos"
-            placeholder="Buscar rutas o destinos..."
-            value={busqueda}
-            onChange={evento =>
-              cambiarBusqueda(evento.target.value)
-            }
-          />
+          <div className="sesion">
+            <form className="biin-buscador" onSubmit={e => e.preventDefault()}>
+              <span aria-hidden="true" className="biin-icon">
+                search
+              </span>
 
+              <input
+                type="search"
+                aria-label="Buscar rutas o destinos..."
+                placeholder="Buscar rutas o destinos..."
+                value={busqueda}
+                onChange={evento => cambiarBusqueda(evento.target.value)}
+              />
+
+              {busqueda && (
+                <button
+                  type="button"
+                  className="boton--secundario"
+                  aria-label="Limpiar búsqueda"
+                  onClick={() => cambiarBusqueda('')}
+                >
+                  <span aria-hidden="true" className="biin-icon">
+                    close
+                  </span>
+                </button>
+              )}
+            </form>
+          </div>
+        </div>
+
+        <div className="pagina--angosta">
+          <div className="biin-cabecera-simple">
+            <h1>¿A dónde viajaremos hoy?</h1>
+            <p>
+              Salidas frecuentes y combis colectivas desde
+              Mérida
+            </p>
+          </div>
+        </div>
+
+        <div className="grid-catalogo" aria-label="Filtrar rutas">
+          {( [
+            ['todas', 'alt_route', 'Todas las rutas'],
+            ['directos', 'directions_bus', 'Directos'],
+            ['cenotes', 'pool', 'Ruta Cenotes'],
+          ] as const).map(([id, icono, titulo]) => (
+            <button
+              type="button"
+              key={id}
+              className={
+                filtro === id ? 'activo' : ''
+              }
+              aria-pressed={filtro === id}
+              onClick={() => cambiarFiltro(id)}
+            >
+              <span aria-hidden="true" className="biin-icon">
+                {icono}
+              </span>
+              {titulo}
+            </button>
+          ))}
+
+          {/* Mostrar solo cuando hay texto de búsqueda */}
           {busqueda && (
             <button
               type="button"
-              className="rutas-limpiar"
+              className="boton--secundario"
               aria-label="Limpiar búsqueda"
               onClick={() => cambiarBusqueda('')}
             >
-              <span
-                aria-hidden="true"
-                className="biin-icon"
-              >
+              <span aria-hidden="true" className="biin-icon">
                 close
               </span>
             </button>
           )}
         </div>
-      </header>
 
-      <div className="rutas-saludo">
-        <h1>¿A dónde viajaremos hoy?</h1>
-        <p>
-          Salidas frecuentes y combis colectivas desde
-          Mérida
+        <p className="estado">
+          Datos del prototipo: tarifas y tiempos pendientes
+          de validar.
         </p>
-      </div>
 
-      <div
-        className="rutas-chips"
-        aria-label="Filtrar rutas"
-      >
-        {(
-          [
-            ['todas', 'alt_route', 'Todas las rutas'],
-            ['directos', 'directions_bus', 'Directos'],
-            ['cenotes', 'pool', 'Ruta Cenotes'],
-          ] as const
-        ).map(([id, icono, titulo]) => (
-          <button
-            type="button"
-            key={id}
-            className={filtro === id ? 'activo' : ''}
-            aria-pressed={filtro === id}
-            onClick={() => cambiarFiltro(id)}
-          >
-            <span aria-hidden="true" className="biin-icon">
-              {icono}
-            </span>
-            {titulo}
-          </button>
-        ))}
-      </div>
+        <p className="biin-conteo" aria-live="polite">
+          {lista.length}{' '}
+          {lista.length === 1
+            ? 'ruta encontrada'
+            : 'rutas encontradas'}
+        </p>
 
-      <p className="rutas-nota">
-        Datos del prototipo: tarifas y tiempos pendientes
-        de validar.
-      </p>
-
-      <p className="rutas-conteo" aria-live="polite">
-        {lista.length}{' '}
-        {lista.length === 1
-          ? 'ruta encontrada'
-          : 'rutas encontradas'}
-      </p>
-
-      <div className="rutas-catalogo">
-        {lista.map(ruta => (
-          <Link
-            key={ruta.id}
-            to={`/rutas/${ruta.id}`}
-            className="rutas-tarjeta"
-            aria-label={`Ver ruta a ${ruta.nombre}`}
-          >
-            <div className="rutas-tarjeta-cuerpo">
-              <span
-                className={`rutas-icono-destino ${
-                  ruta.id === 'izamal' ? 'relleno' : ''
-                }`}
-              >
+        <div className="grid-catalogo">
+          {lista.map(ruta => (
+            <Link
+              key={ruta.id}
+              to={`/rutas/${ruta.id}`}
+              aria-label={`Ver ruta a ${ruta.nombre}`}
+              className="tarjeta tarjeta-catalogo"
+            >
+              <div className="biin-ruta-cuerpo">
                 <span
-                  aria-hidden="true"
-                  className="biin-icon"
-                >
-                  {ruta.icono}
+                  className={`biin-icono-destino ${ruta.id === 'izamal' ? 'relleno' : ''}`}>
+                  <span
+                    aria-hidden="true"
+                    className="biin-icon"
+                  >
+                    {ruta.icono}
+                  </span>
                 </span>
-              </span>
 
-              <div className="rutas-destino-textos">
-                <div className="rutas-destino-titulo">
-                  <h2>{ruta.nombre}</h2>
+                <div className="biin-destino-textos">
+                  <div className="biin-destino-titulo">
+                    <h2>{ruta.nombre}</h2>
 
-                  {ruta.etiqueta && (
-                    <span
-                      className={`rutas-etiqueta ${
-                        ruta.id === 'izamal'
-                          ? 'popular'
-                          : ''
-                      }`}
-                    >
-                      {ruta.etiqueta}
-                    </span>
-                  )}
+                    {ruta.etiqueta && (
+                      <span
+                        className={`biin-etiqueta ${ruta.id === 'izamal' ? 'popular' : ''}`}>
+                        {ruta.etiqueta}
+                      </span>
+                    )}
+                  </div>
+
+                  <p>{ruta.descripcion}</p>
                 </div>
 
-                <p>{ruta.descripcion}</p>
-              </div>
-
-              <span className="rutas-ver">
-                <span
-                  aria-hidden="true"
-                  className="biin-icon"
-                >
-                  arrow_forward
-                </span>
-              </span>
-            </div>
-
-            <div className="rutas-tarjeta-pie">
-              <div className="rutas-metadata">
-                <span>
+                <span className="biin-ver">
                   <span
                     aria-hidden="true"
                     className="biin-icon"
                   >
-                    schedule
+                    arrow_forward
                   </span>
-                  {ruta.tiempo}
-                </span>
-
-                <span>
-                  <span
-                    aria-hidden="true"
-                    className="biin-icon"
-                  >
-                    sync
-                  </span>
-                  c/ {ruta.frecuencia} min
                 </span>
               </div>
 
-              <span className="rutas-precio">
-                Desde
-                <strong>{moneda(ruta.precio)}</strong>
-              </span>
-            </div>
-          </Link>
-        ))}
+              <div className="biin-ruta-pie">
+                <div className="biin-metadata">
+                  <span>
+                    <span aria-hidden="true" className="biin-icon">
+                      schedule
+                    </span>
+                    {ruta.tiempo}
+                  </span>
+
+                  <span>
+                    <span aria-hidden="true" className="biin-icon">
+                      sync
+                    </span>
+                    c/ {ruta.frecuencia} min
+                  </span>
+                </div>
+
+                <span className="biin-precio">
+                  Desde
+                  <strong>{moneda(ruta.precio)}</strong>
+                </span>
+              </div>
+            </Link>
+          ))}
+        </div>
+
+        {!lista.length && (
+          <div className="estado" role="status">
+            <span aria-hidden="true" className="biin-icon">
+              search_off
+            </span>
+
+            <h2>No encontramos rutas</h2>
+
+            <p>
+              Prueba otro destino o cambia el filtro
+              seleccionado.
+            </p>
+
+            <button
+              type="button"
+              onClick={() => setParametros({}, { replace: true })}
+            >
+              Restablecer búsqueda
+            </button>
+          </div>
+        )}
+
+        <aside className="biin-terminales">
+          <span className="biin-terminal-icono">
+            <span aria-hidden="true" className="biin-icon">
+              pin_drop
+            </span>
+          </span>
+
+          <div>
+            <strong>
+              Salidas principales: Parque San Juan y Noreste
+            </strong>
+            <p>
+              Consulta el paradero exacto al seleccionar tu
+              destino.
+            </p>
+          </div>
+        </aside>
       </div>
-
-      {!lista.length && (
-        <div className="rutas-vacio" role="status">
-          <span aria-hidden="true" className="biin-icon">
-            search_off
-          </span>
-
-          <h2>No encontramos rutas</h2>
-
-          <p>
-            Prueba otro destino o cambia el filtro
-            seleccionado.
-          </p>
-
-          <button
-            type="button"
-            onClick={() =>
-              setParametros({}, { replace: true })
-            }
-          >
-            Restablecer búsqueda
-          </button>
-        </div>
-      )}
-
-      <aside className="rutas-terminales">
-        <span className="rutas-terminal-icono">
-          <span aria-hidden="true" className="biin-icon">
-            pin_drop
-          </span>
-        </span>
-
-        <div>
-          <strong>
-            Salidas principales: Parque San Juan y Noreste
-          </strong>
-          <p>
-            Consulta el paradero exacto al seleccionar tu
-            destino.
-          </p>
-        </div>
-      </aside>
     </section>
   )
 }
