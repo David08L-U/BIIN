@@ -51,3 +51,14 @@ public interface IAlmacenRecuperacionContrasena
     Task GuardarAsync(RecuperacionPendiente pendiente, CancellationToken ct = default);
     Task EliminarAsync(string correoNormalizado, CancellationToken ct = default);
 }
+
+/// <summary>Identidad validada por Google OAuth / OpenID Connect.</summary>
+public record IdentidadGoogle(string Correo, string Nombre, bool CorreoVerificado);
+
+/// <summary>Valida tokens emitidos por Google para iniciar sesión en BIIN (CU-01, RF01).</summary>
+public interface IValidadorTokenGoogle
+{
+    bool Habilitado { get; }
+    string? ClientId { get; }
+    Task<IdentidadGoogle> ValidarAsync(string token, CancellationToken ct = default);
+}

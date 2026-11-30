@@ -28,10 +28,13 @@ public static class DependencyInjection
         services.AddScoped<IAppDbContext>(sp => sp.GetRequiredService<BiinDbContext>());
 
         services.Configure<JwtOptions>(config.GetSection(JwtOptions.Seccion));
+        services.Configure<GoogleAuthOptions>(config.GetSection(GoogleAuthOptions.Seccion));
         services.AddMemoryCache();
         services.AddDistributedMemoryCache();
+        services.AddHttpClient("GoogleAuth", c => c.Timeout = TimeSpan.FromSeconds(10));
         services.AddSingleton<IHashContrasena, BcryptHashContrasena>();
         services.AddSingleton<IGeneradorToken, JwtGeneradorToken>();
+        services.AddSingleton<IValidadorTokenGoogle, GoogleValidadorToken>();
         services.AddSingleton<IRevocacionToken, DistribuidaRevocacionToken>();
         services.AddSingleton<IAlmacenRecuperacionContrasena, DistribuidaAlmacenRecuperacionContrasena>();
         services.AddSingleton<IReloj, RelojSistema>();

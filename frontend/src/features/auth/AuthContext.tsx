@@ -69,6 +69,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       errorRestauracion,
       reintentarRestauracion,
       iniciarSesion: async (datos) => aplicar(await authApi.login(datos)),
+      iniciarSesionConGoogle: async (token) => aplicar(await authApi.loginGoogle(token)),
       registrarse: (datos) => authApi.registro(datos),
       verificarRegistro: async (datos) => { aplicar(await authApi.verificarRegistro(datos)) },
       reenviarCodigo: (correo) => authApi.reenviarCodigo(correo),

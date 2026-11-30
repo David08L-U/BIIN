@@ -64,8 +64,13 @@ describe('LoginPage', () => {
     expect(screen.getByLabelText('Contraseña')).toHaveAttribute('type', 'password')
   })
 
-  it('muestra estado pendiente de Google y abre el flujo real de recuperación de contraseña', async () => {
+  it('muestra aviso cuando Google no está configurado y abre el flujo real de recuperación de contraseña', async () => {
     const solicitar = vi.fn().mockImplementation(async (url: string) => {
+      if (url === '/api/auth/google/config') {
+        return new Response(JSON.stringify({ habilitado: false, clientId: null }), {
+          status: 200, headers: { 'Content-Type': 'application/json' },
+        })
+      }
       if (url === '/api/auth/recuperar-contrasena') {
         return new Response(JSON.stringify({ correo: 'ana@ejemplo.com', mensaje: 'Si el correo está registrado, enviamos un código.' }), {
           status: 202, headers: { 'Content-Type': 'application/json' },
@@ -81,9 +86,8 @@ describe('LoginPage', () => {
     const usuario = userEvent.setup()
 
     await usuario.click(screen.getByRole('button', { name: /Google/ }))
-    expect(screen.getByRole('status')).toHaveTextContent('pendiente de integración')
+    expect(await screen.findByRole('status')).toHaveTextContent('no está configurado')
     expect(screen.queryByRole('button', { name: /Apple/ })).not.toBeInTheDocument()
-    expect(solicitar).not.toHaveBeenCalled()
 
     await usuario.click(screen.getByRole('button', { name: /Olvidaste tu contraseña/ }))
     expect(screen.getByRole('heading', { name: 'Recuperar contraseña' })).toBeInTheDocument()
@@ -99,6 +103,50 @@ describe('LoginPage', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('Tu contraseña se actualizó correctamente')
     expect(solicitar).toHaveBeenCalledWith('/api/auth/recuperar-contrasena', expect.objectContaining({ method: 'POST' }))
     expect(solicitar).toHaveBeenCalledWith('/api/auth/recuperar-contrasena/confirmar', expect.objectContaining({ method: 'POST' }))
+  })
+
+  it('inicia sesión con Google cuando está habilitado y redirige al destino', async () => {
+    const solicitar = vi.fn().mockImplementation(async (url: string) => {
+      if (url === '/api/auth/google/config') {
+        return new Response(JSON.stringify({ habilitado: true, clientId: 'test-client.apps.googleusercontent.com' }), {
+          status: 200, headers: { 'Content-Type': 'application/json' },
+        })
+      }
+      if (url === '/api/auth/google') {
+        return new Response(JSON.stringify({
+          token: 'jwt-google',
+          expiraEn: '2026-12-31T23:59:59Z',
+          usuario: { idUsuario: 12, nombre: 'Carlos Google', correo: 'carlos@gmail.com', roles: ['viajero'] },
+        }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+      }
+      return respuestaNoAutorizada()
+    })
+    vi.stubGlobal('fetch', solicitar)
+    vi.stubGlobal('google', {
+      accounts: {
+        oauth2: {
+          initTokenClient: ({ callback }: { callback: (r: { access_token: string }) => void }) => ({
+            requestAccessToken: () => callback({ access_token: 'google-access-token-123' }),
+          }),
+        },
+      },
+    })
+
+    const router = createMemoryRouter([
+      { path: '/login', element: <LoginPage /> },
+      { path: '/', element: <h1>Inicio Viajero</h1> },
+    ], { initialEntries: ['/login'] })
+
+    render(<AuthProvider><RouterProvider router={router} /></AuthProvider>)
+    const usuario = userEvent.setup()
+
+    await usuario.click(screen.getByRole('button', { name: /Google/ }))
+
+    expect(await screen.findByRole('heading', { name: 'Inicio Viajero' })).toBeInTheDocument()
+    expect(solicitar).toHaveBeenCalledWith('/api/auth/google', expect.objectContaining({
+      method: 'POST',
+      body: JSON.stringify({ token: 'google-access-token-123' }),
+    }))
   })
 
   it('pide el correo y evita enviar el formulario vacío', async () => {
