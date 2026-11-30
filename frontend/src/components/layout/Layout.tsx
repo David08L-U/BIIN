@@ -3,7 +3,6 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { useAuth } from '../../features/auth/useAuth'
 import { useScrollAlNavegar } from '../../hooks/useScrollAlNavegar'
 import LogoBiin from '../ui/LogoBiin'
-import '../../styles/melanie.css'
 
 export default function Layout() {
   useScrollAlNavegar()
@@ -39,50 +38,51 @@ export default function Layout() {
 
   if (esAcceso) {
     return (
-      <main id="contenido" className="biin-acceso">
-        <Outlet />
-      </main>
+      <section className="pagina">
+        <div className="biin-acceso">
+          <main id="contenido" className="biin-contenido">
+            <Outlet />
+          </main>
+        </div>
+      </section>
     )
   }
 
   return (
-    <div className="biin-shell">
-      <a className="saltar" href="#contenido">
-        Saltar al contenido
-      </a>
+    <section className="pagina">
+      <div className="biin-acceso">
+        <div className="biin-shell">
+          {pathname !== '/' &&
+            pathname !== '/rutas' &&
+            !esFlujoIzamal &&
+            !esDetalleValladolid &&
+            !esDetalleTekit &&
+            !esDetalleHomun &&
+            !esDetalleTicul &&
+            !esPerfil && (
+              <header className="encabezado">
+                <button
+                  className="biin-icon-button"
+                  onClick={abrirMenu}
+                  aria-label="Abrir menú"
+                >
+                  <span aria-hidden="true" className="biin-icon">
+                    menu
+                  </span>
+                </button>
 
-      {pathname !== '/' &&
-        pathname !== '/rutas' &&
-        !esFlujoIzamal &&
-        !esDetalleValladolid &&
-        !esDetalleTekit &&
-        !esDetalleHomun &&
-        !esDetalleTicul &&
-        !esPerfil && (
-          <header className="biin-cabecera-simple">
-            <button
-              className="biin-icon-button"
-              onClick={abrirMenu}
-              aria-label="Abrir menú"
-            >
-              <span aria-hidden="true" className="biin-icon">
-                menu
-              </span>
-            </button>
+                <Link className="marca" to="/">
+                  <LogoBiin tamaño="compacto" />
+                  BIIN
+                </Link>
+              </header>
+            )}
 
-            <Link className="marca-logo" to="/">
-              <LogoBiin tamaño="compacto" />
-            </Link>
-
-            <Link to={usuario ? '/perfil' : '/login'}>
-              {usuario ? usuario.nombre : 'Entrar'}
-            </Link>
-          </header>
-        )}
-
-      <main id="contenido" className="biin-contenido">
-        <Outlet context={{ abrirMenu }} />
-      </main>
+          <main id="contenido" className="biin-contenido">
+            <Outlet context={{ abrirMenu }} />
+          </main>
+        </div>
+      </div>
 
       <nav className="biin-nav" aria-label="Navegación principal">
         <NavLink to="/" end>
@@ -124,73 +124,6 @@ export default function Layout() {
           <span>Perfil</span>
         </NavLink>
       </nav>
-
-      <dialog
-        ref={menu}
-        className="biin-menu"
-        aria-label="Menú BIIN"
-        onClick={e => {
-          if (e.target === e.currentTarget) cerrarMenu()
-        }}
-      >
-        <div className="biin-menu-top">
-          <LogoBiin tamaño="compacto" />
-
-          <button
-            className="biin-icon-button"
-            onClick={cerrarMenu}
-            aria-label="Cerrar menú"
-          >
-            <span aria-hidden="true" className="biin-icon">
-              close
-            </span>
-          </button>
-        </div>
-
-        <p className="biin-menu-saludo">
-          {usuario
-            ? `Hola, ${usuario.nombre}`
-            : 'Tu guía para viajar por Yucatán'}
-        </p>
-
-        <nav aria-label="Menú lateral" onClick={cerrarMenu}>
-          <Link to="/">Inicio / mapa</Link>
-          <Link to="/rutas">Explorar rutas</Link>
-          <Link to="/explorar">Explorar Yucatán</Link>
-          <Link to="/recorridos">Recorridos sugeridos</Link>
-          <Link to="/mi-viaje">Mi viaje</Link>
-          <Link to="/perfil">Mi perfil</Link>
-          <Link to="/asistente">Asistente BIIN</Link>
-
-          {tieneRol('operador') && (
-            <Link to="/cupo">Reportar cupo</Link>
-          )}
-
-          {tieneRol('administrador') && (
-            <Link to="/admin">Administración</Link>
-          )}
-        </nav>
-
-        {usuario ? (
-          <button
-            className="biin-menu-sesion"
-            onClick={() => {
-              cerrarSesion()
-              cerrarMenu()
-            }}
-          >
-            Cerrar sesión
-          </button>
-        ) : (
-          <Link
-            className="biin-menu-sesion"
-            to="/login"
-            onClick={cerrarMenu}
-          >
-            Iniciar sesión
-          </Link>
-        )}
-      </dialog>
     </div>
   )
 }
