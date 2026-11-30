@@ -82,7 +82,7 @@ export default function RutasPage() {
   }
 
   return (
-    <section className="pagina">
+    <section className="pagina rutas-page">
       <div className="biin-acceso">
         <div className="biin-shell">
           <header className="encabezado">
@@ -110,7 +110,7 @@ export default function RutasPage() {
 
               <input
                 type="search"
-                aria-label="Buscar rutas o destinos..."
+                aria-label="Buscar rutas o destinos"
                 placeholder="Buscar rutas o destinos..."
                 value={busqueda}
                 onChange={evento => cambiarBusqueda(evento.target.value)}
@@ -142,7 +142,7 @@ export default function RutasPage() {
           </div>
         </div>
 
-        <div className="grid-catalogo" aria-label="Filtrar rutas">
+        <div className="grid-catalogo grid-filtros" aria-label="Filtrar rutas">
           {( [
             ['todas', 'alt_route', 'Todas las rutas'],
             ['directos', 'directions_bus', 'Directos'],
@@ -164,19 +164,6 @@ export default function RutasPage() {
             </button>
           ))}
 
-          {/* Mostrar solo cuando hay texto de búsqueda */}
-          {busqueda && (
-            <button
-              type="button"
-              className="boton--secundario"
-              aria-label="Limpiar búsqueda"
-              onClick={() => cambiarBusqueda('')}
-            >
-              <span aria-hidden="true" className="biin-icon">
-                close
-              </span>
-            </button>
-          )}
         </div>
 
         <p className="estado">
@@ -191,7 +178,7 @@ export default function RutasPage() {
             : 'rutas encontradas'}
         </p>
 
-        <div className="grid-catalogo">
+        <div className="grid-catalogo grid-rutas">
           {lista.map(ruta => (
             <Link
               key={ruta.id}

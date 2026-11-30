@@ -64,11 +64,15 @@ function ContenidoMapa({ fallo }: { fallo: boolean }) {
 export default function MapaInicio() {
   const [fallo, setFallo] = useState(false)
   const falloEnCarga = useRef(false)
-  return <MapaBase alto="100%" zoom={13} saltoZoom={0.1} controlZoom={false} eventosTeselas={{
-    loading: () => { falloEnCarga.current = false },
-    tileerror: () => { falloEnCarga.current = true; setFallo(true) },
-    load: () => setFallo(falloEnCarga.current),
-  }}>
-    <ContenidoMapa fallo={fallo} />
-  </MapaBase>
+  return (
+    <div className="melanie-mapa">
+      <MapaBase alto="100%" zoom={13} saltoZoom={0.1} controlZoom={false} eventosTeselas={{
+        loading: () => { falloEnCarga.current = false },
+        tileerror: () => { falloEnCarga.current = true; setFallo(true) },
+        load: () => setFallo(falloEnCarga.current),
+      }}>
+        <ContenidoMapa fallo={fallo} />
+      </MapaBase>
+    </div>
+  )
 }

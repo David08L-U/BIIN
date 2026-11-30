@@ -56,6 +56,14 @@ const destinos = [
   },
 ]
 
+const categorias = [
+  { titulo: 'Cenotes', detalle: 'Homún y alrededores', icono: 'water_drop', destino: '/rutas?tipo=cenotes' },
+  { titulo: 'Pueblos y cultura', detalle: 'Izamal, Valladolid, Tekit', icono: 'temple_buddhist', destino: '/rutas?q=Izamal' },
+  { titulo: 'Gastronomía', detalle: 'Cocina local y mercados', icono: 'restaurant', destino: '/explorar' },
+  { titulo: 'Hospedaje', detalle: 'Hoteles y posadas', icono: 'hotel', destino: '/explorar' },
+  { titulo: 'Todas las rutas', detalle: 'Horarios y tarifas', icono: 'directions_bus', destino: '/rutas' },
+]
+
 const normalizar = (texto: string) =>
   texto
     .normalize('NFD')
@@ -64,8 +72,9 @@ const normalizar = (texto: string) =>
     .trim()
 
 export default function InicioPage() {
-  const { abrirMenu } = useOutletContext<{
+  const { abrirMenu, usuario } = useOutletContext<{
     abrirMenu: () => void
+    usuario?: { nombre: string } | null
   }>()
 
   const navegar = useNavigate()
@@ -95,9 +104,48 @@ export default function InicioPage() {
   }
 
   return (
-    <section className="pagina">
-      <div className="biin-acceso" role="region" aria-label="Página de inicio">
-        <div className="biin-shell">
+    <section className="pagina pagina-inicio">
+      <div className="biin-acceso inicio-acceso" role="region" aria-label="Página de inicio">
+        <div className="inicio-escritorio">
+          <section className="inicio-hero" aria-labelledby="inicio-titulo-escritorio">
+            <p className="inicio-eyebrow">BIIN · RUTAS Y TRANSPORTE PÚBLICO EN YUCATÁN</p>
+            <h1 id="inicio-titulo-escritorio">¿A dónde quieres ir?</h1>
+            <p className="inicio-descripcion">
+              Consulta combis, horarios publicados y destinos de Yucatán sin necesidad de auto.
+            </p>
+            <form className="inicio-busqueda-escritorio" onSubmit={buscar}>
+              <label>
+                <span>Origen</span>
+                <input aria-label="Origen" value="Mérida (Centro, San Juan...)" readOnly />
+              </label>
+              <label>
+                <span>Destino</span>
+                <input
+                  aria-label="Destino"
+                  placeholder="Homún, Izamal, Valladolid, Tekit..."
+                  value={busqueda}
+                  onChange={evento => setBusqueda(evento.target.value)}
+                />
+              </label>
+              <button type="submit">
+                <span aria-hidden="true" className="biin-icon">search</span>
+                Buscar rutas
+              </button>
+            </form>
+          </section>
+
+          <nav className="inicio-categorias" aria-label="Explorar por categoría">
+            {categorias.map(categoria => (
+              <Link key={categoria.titulo} to={categoria.destino}>
+                <span aria-hidden="true" className="biin-icon">{categoria.icono}</span>
+                <strong>{categoria.titulo}</strong>
+                <small>{categoria.detalle}</small>
+              </Link>
+            ))}
+          </nav>
+        </div>
+
+        <div className="biin-shell inicio-mapa-movil">
           <MapaInicio />
 
           <form className="biin-buscador" onSubmit={buscar}>
@@ -112,7 +160,7 @@ export default function InicioPage() {
               </span>
             </button>
 
-            <label className="biin-busqueda">
+            <div className="biin-busqueda">
               <span aria-hidden="true" className="biin-icon">
                 search
               </span>
@@ -131,13 +179,16 @@ export default function InicioPage() {
                 type="submit"
                 aria-label="Buscar destino"
               >
-                BIIN
+                <span aria-hidden="true" className="biin-icon">arrow_forward</span>
               </button>
-            </label>
+            </div>
+            <Link className="inicio-entrar" to={usuario ? '/perfil' : '/login'}>
+              {usuario ? 'Mi cuenta' : 'Entrar'}
+            </Link>
           </form>
         </div>
 
-        <aside>
+        <aside className="inicio-acciones-movil">
           <div className="tarjeta" aria-label="Panel de acciones">
             <h1>¿A dónde viajaremos hoy?</h1>
             <p>
@@ -168,15 +219,17 @@ export default function InicioPage() {
           </div>
         </aside>
 
-        <section className="grid-catalogo" aria-label="Rutas disponibles">
+        <section className="grid-catalogo grid-inicio" aria-label="Rutas disponibles">
           <div className="biin-rutas-titulo">
-            <h2>Rutas desde Mérida</h2>
+            <h2>
+              <span className="inicio-titulo-movil">Rutas publicadas</span>
+              <span className="inicio-titulo-escritorio">Recomendados para tu viaje en Yucatán</span>
+            </h2>
             <Link to="/rutas">Ver todas</Link>
           </div>
 
           <p>
-            Elige un destino para consultar su recorrido y
-            planear tu viaje.
+            Elige un destino y confirma horarios y tarifas antes de abordar.
           </p>
 
           <div className="biin-filtros" aria-label="Filtrar rutas">

@@ -91,6 +91,22 @@ describe('Inicio basado en el prototipo de Melanie', () => {
     expect(router.state.location.search).toBe('?q=Izamal')
   })
 
+  it('busca destinos desde el formulario de escritorio', async () => {
+    const router = montar()
+    const user = userEvent.setup()
+
+    await user.type(
+      screen.getByRole('textbox', { name: 'Destino' }),
+      'Valladolid',
+    )
+    await user.click(
+      screen.getByRole('button', { name: 'Buscar rutas' }),
+    )
+
+    expect(router.state.location.pathname).toBe('/rutas')
+    expect(router.state.location.search).toBe('?q=Valladolid')
+  })
+
   it('abre el mapa geográfico con atribución, desplazamiento y zoom', async () => {
     montar()
     const mapa = document.querySelector('.leaflet-container')
