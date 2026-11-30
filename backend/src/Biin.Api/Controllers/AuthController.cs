@@ -66,6 +66,25 @@ public class AuthController(AuthService auth) : ControllerBase
     public Task<AuthResponse> IniciarSesion(LoginRequest req, CancellationToken ct) =>
         auth.IniciarSesionAsync(req, ct);
 
+    /// <summary>Indica si el inicio de sesión con Google está habilitado y devuelve el Client ID público.</summary>
+    [AllowAnonymous]
+    [HttpGet("google/config")]
+    [ProducesResponseType<GoogleAuthConfigResponse>(StatusCodes.Status200OK)]
+    public GoogleAuthConfigResponse ConfiguracionGoogle() =>
+        auth.ObtenerConfiguracionGoogle();
+
+    /// <summary>Inicia sesión (o crea cuenta de viajero) validando un token de Google (CU-01, RF01).</summary>
+    [AllowAnonymous]
+    [HttpPost("google")]
+    [EnableRateLimiting(PoliticasRateLimit.Autenticacion)]
+    [ProducesResponseType<AuthResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
+    [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
+    public Task<AuthResponse> IniciarSesionGoogle(LoginGoogleRequest req, CancellationToken ct) =>
+        auth.IniciarSesionConGoogleAsync(req, ct);
+
     /// <summary>Datos completos del usuario dueño del token, incluyendo roles y rutas operadas.</summary>
     [Authorize]
     [HttpGet("yo")]

@@ -80,3 +80,8 @@ export interface RecuperacionIniciadaResponse {
   mensaje: string
   minutosVigencia: number
 }
+
+export interface GoogleAuthConfig {
+  habilitado: boolean
+  clientId: string | null
+}

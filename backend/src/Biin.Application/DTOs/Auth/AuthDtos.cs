@@ -75,3 +75,9 @@ public record RegistroPendienteResponse(string Correo, DateTime ExpiraEn, DateTi
 public record UsuarioDto(int IdUsuario, string Nombre, string Correo, IReadOnlyList<string> Roles);
 
 public record AuthResponse(string Token, DateTime ExpiraEn, UsuarioDto Usuario);
+
+public record GoogleAuthConfigResponse(bool Habilitado, string? ClientId);
+
+public record LoginGoogleRequest(
+    [Required(ErrorMessage = "El token de Google es obligatorio.")]
+    string Token);

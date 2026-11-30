@@ -3,6 +3,7 @@ import type {
   AuthResponse,
   CambiarContrasenaRequest,
   ConfirmarRecuperacionRequest,
+  GoogleAuthConfig,
   LoginRequest,
   PerfilUsuario,
   RecuperacionIniciadaResponse,
@@ -14,6 +15,8 @@ import type {
 
 export const authApi = {
   login: (datos: LoginRequest) => api.post<AuthResponse>('/auth/login', datos),
+  googleConfig: () => api.get<GoogleAuthConfig>('/auth/google/config'),
+  loginGoogle: (token: string) => api.post<AuthResponse>('/auth/google', { token }),
   /** Paso 1: manda el código al correo; la cuenta se crea al verificarlo. */
   registro: (datos: RegistroRequest) => api.post<RegistroPendiente>('/auth/registro', datos),
   /** Paso 2: confirma el código, crea la cuenta de viajero e inicia sesión. */

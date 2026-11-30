@@ -19,6 +19,7 @@ public class AuthServiceTests
     private readonly RelojFijo _reloj = new();
     private readonly CorreoFalso _correo = new();
     private readonly ValidadorDominioFalso _dominios = new();
+    private readonly ValidadorGoogleFalso _google = new();
     private readonly VerificacionCorreoOptions _opciones = new();
     private readonly AuthService _servicio;
 
@@ -31,7 +32,7 @@ public class AuthServiceTests
             new Rol { IdRol = 3, Nombre = Roles.Administrador }
         ]);
         _servicio = new AuthService(_db, _hash, _tokens, _revocacion, _recuperacion, _reloj, _correo, _dominios,
-            Options.Create(_opciones));
+            Options.Create(_opciones), _google);
     }
 
     [Fact]
@@ -493,6 +494,52 @@ public class AuthServiceTests
         Assert.Empty(_recuperacion.Registros);
     }
 
+    [Fact]
+    public async Task Google_crea_viajero_nuevo_e_inicia_sesion_cuando_correo_es_verificado()
+    {
+        _google.Identidad = new IdentidadGoogle("  Nuevo.Viajero@gmail.com ", "Carlos Pech", true);
+
+        var resp = await _servicio.IniciarSesionConGoogleAsync(new LoginGoogleRequest("token-google-valido"));
+
+        Assert.Equal("nuevo.viajero@gmail.com", resp.Usuario.Correo);
+        Assert.Equal("Carlos Pech", resp.Usuario.Nombre);
+        Assert.Equal([Roles.Viajero], resp.Usuario.Roles);
+        Assert.Single(_db.UsuariosSet.Items);
+        Assert.NotEmpty(resp.Token);
+    }
+
+    [Fact]
+    public async Task Google_inicia_sesion_con_usuario_existente_y_conserva_sus_roles()
+    {
+        AgregarUsuario(7, "Admin BIIN", "admin@gmail.com", "ClaveActual1", true, Roles.Administrador);
+        _google.Identidad = new IdentidadGoogle("ADMIN@gmail.com", "Otro Nombre", true);
+
+        var resp = await _servicio.IniciarSesionConGoogleAsync(new LoginGoogleRequest("token-google-admin"));
+
+        Assert.Equal(7, resp.Usuario.IdUsuario);
+        Assert.Equal("Admin BIIN", resp.Usuario.Nombre);
+        Assert.Equal([Roles.Administrador], resp.Usuario.Roles);
+        Assert.Single(_db.UsuariosSet.Items);
+    }
+
+    [Fact]
+    public async Task Google_rechaza_cuenta_desactivada_correo_no_verificado_o_sin_configurar()
+    {
+        AgregarUsuario(8, "Inactivo", "inactivo@gmail.com", "ClaveActual1", false, Roles.Viajero);
+        _google.Identidad = new IdentidadGoogle("inactivo@gmail.com", "Inactivo", true);
+        await Assert.ThrowsAsync<NoAutenticadoException>(() =>
+            _servicio.IniciarSesionConGoogleAsync(new LoginGoogleRequest("token-1")));
+
+        _google.Identidad = new IdentidadGoogle("sinverificar@gmail.com", "Sin Verificar", false);
+        await Assert.ThrowsAsync<NoAutenticadoException>(() =>
+            _servicio.IniciarSesionConGoogleAsync(new LoginGoogleRequest("token-2")));
+
+        _google.Habilitado = false;
+        Assert.False(_servicio.ObtenerConfiguracionGoogle().Habilitado);
+        await Assert.ThrowsAsync<ServicioNoDisponibleException>(() =>
+            _servicio.IniciarSesionConGoogleAsync(new LoginGoogleRequest("token-3")));
+    }
+
     private async Task<string> RegistrarYLeerCodigoAsync(string nombre, string correo, string contrasena)
     {
         await _servicio.RegistrarAsync(new RegistroRequest(nombre, correo, contrasena));
@@ -525,5 +572,15 @@ public class AuthServiceTests
     {
         public (string Token, DateTime ExpiraEn) Generar(Usuario usuario, IEnumerable<string> roles) =>
             ($"jwt-usuario-{usuario.IdUsuario}", DateTime.UtcNow.AddHours(2));
+    }
+
+    private sealed class ValidadorGoogleFalso : IValidadorTokenGoogle
+    {
+        public bool Habilitado { get; set; } = true;
+        public string? ClientId { get; set; } = "client-id-prueba.apps.googleusercontent.com";
+        public IdentidadGoogle Identidad { get; set; } = new("viajero@gmail.com", "Viajero Prueba", true);
+
+        public Task<IdentidadGoogle> ValidarAsync(string token, CancellationToken ct = default) =>
+            Task.FromResult(Identidad);
     }
 }

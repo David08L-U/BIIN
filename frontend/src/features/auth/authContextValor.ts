@@ -14,6 +14,7 @@ export interface AuthContextValor {
   errorRestauracion: string | null
   reintentarRestauracion: () => Promise<void>
   iniciarSesion: (datos: LoginRequest) => Promise<Usuario>
+  iniciarSesionConGoogle?: (token: string) => Promise<Usuario>
   /** Paso 1 del registro de viajero: manda el código al correo, todavía no inicia sesión. */
   registrarse: (datos: RegistroRequest) => Promise<RegistroPendiente>
   /** Paso 2: confirma el código, crea la cuenta e inicia sesión. */

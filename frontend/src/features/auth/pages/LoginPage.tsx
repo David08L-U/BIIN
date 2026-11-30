@@ -4,14 +4,16 @@ import Boton from '../../../components/ui/Boton'
 import Campo from '../../../components/ui/Campo'
 import LogoBiin from '../../../components/ui/LogoBiin'
 import { destinoInicialPorRol, destinoTrasAcceso } from '../../../utils/navegacion'
+import { authApi } from '../api'
 import RecuperacionContrasena from '../components/RecuperacionContrasena'
+import { solicitarTokenGoogle } from '../googleAuth'
 import { useAuth } from '../useAuth'
 import '../../../styles/auth.css'
 
 type CampoAcceso = 'correo' | 'contrasena'
 
 export default function LoginPage() {
-  const { iniciarSesion } = useAuth()
+  const { iniciarSesion, iniciarSesionConGoogle } = useAuth()
   const navegar = useNavigate()
   const ubicacion = useLocation()
 
@@ -24,9 +26,44 @@ export default function LoginPage() {
   const [campoConError, setCampoConError] =
     useState<CampoAcceso | null>(null)
   const [enviando, setEnviando] = useState(false)
+  const [enviandoGoogle, setEnviandoGoogle] = useState(false)
   const [mostrarContrasena, setMostrarContrasena] = useState(false)
   const [avisoIntegracion, setAvisoIntegracion] = useState<string | null>(null)
   const [modoRecuperacion, setModoRecuperacion] = useState(false)
+
+  async function continuarConGoogle() {
+    if (enviando || enviandoGoogle || !iniciarSesionConGoogle) return
+
+    setError(null)
+    setAvisoIntegracion(null)
+    setCampoConError(null)
+    setEnviandoGoogle(true)
+
+    try {
+      let clientId = (import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined)?.trim() || ''
+      if (!clientId) {
+        const config = await authApi.googleConfig()
+        if (!config.habilitado || !config.clientId) {
+          setAvisoIntegracion('El acceso con Google aún no está configurado en el servidor.')
+          return
+        }
+        clientId = config.clientId
+      }
+
+      const tokenGoogle = await solicitarTokenGoogle(clientId)
+      const usuarioAutenticado = await iniciarSesionConGoogle(tokenGoogle)
+      const destinoFinal = destinoInicialPorRol(usuarioAutenticado?.roles ?? [], desdeEstado)
+      navegar(destinoFinal, { replace: true })
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'No se pudo iniciar sesión con Google.',
+      )
+    } finally {
+      setEnviandoGoogle(false)
+    }
+  }
 
   async function enviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -171,8 +208,14 @@ export default function LoginPage() {
             </Boton>
 
             <div className="auth-separador" aria-hidden="true"><span>O continúa con</span></div>
-            <button type="button" className="auth-google" onClick={() => setAvisoIntegracion('El acceso con Google está pendiente de integración.')}>
-              <span className="auth-google-icon" aria-hidden="true">G</span> Google
+            <button
+              type="button"
+              className="auth-google"
+              disabled={enviando || enviandoGoogle}
+              onClick={() => void continuarConGoogle()}
+            >
+              <span className="auth-google-icon" aria-hidden="true">G</span>{' '}
+              {enviandoGoogle ? 'Conectando con Google…' : 'Google'}
             </button>
           </form>
 

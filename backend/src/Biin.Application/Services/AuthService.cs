@@ -21,7 +21,8 @@ public class AuthService(
     IReloj reloj,
     IEnvioCorreo envioCorreo,
     IValidadorDominioCorreo validadorDominio,
-    IOptions<VerificacionCorreoOptions> opcionesVerificacion)
+    IOptions<VerificacionCorreoOptions> opcionesVerificacion,
+    IValidadorTokenGoogle? validadorGoogle = null)
 {
     private readonly VerificacionCorreoOptions _verificacion = opcionesVerificacion.Value;
 
@@ -170,6 +171,88 @@ public class AuthService(
 
         var roles = usuario.Roles.Select(r => r.Rol.Nombre).OrderBy(n => n).ToList();
         return CrearRespuesta(usuario, roles);
+    }
+
+    /// <summary>Indica si el inicio de sesión con Google está habilitado y devuelve el Client ID público.</summary>
+    public GoogleAuthConfigResponse ObtenerConfiguracionGoogle()
+    {
+        var habilitado = validadorGoogle?.Habilitado == true;
+        return new GoogleAuthConfigResponse(habilitado, habilitado ? validadorGoogle!.ClientId : null);
+    }
+
+    /// <summary>
+    /// Inicia sesión o registra automáticamente como viajero a partir de una cuenta verificada de Google (CU-01, RF01).
+    /// </summary>
+    public async Task<AuthResponse> IniciarSesionConGoogleAsync(LoginGoogleRequest req, CancellationToken ct = default)
+    {
+        if (validadorGoogle is null || !validadorGoogle.Habilitado)
+            throw new ServicioNoDisponibleException(
+                "El inicio de sesión con Google aún no está configurado en el servidor.");
+
+        var identidad = await validadorGoogle.ValidarAsync(req.Token, ct);
+        if (!identidad.CorreoVerificado)
+            throw new NoAutenticadoException("Tu cuenta de Google debe tener el correo verificado.");
+
+        var correo = ValidacionUsuario.NormalizarCorreo(identidad.Correo);
+        var usuario = await db.Usuarios
+            .Include(u => u.Roles).ThenInclude(ur => ur.Rol)
+            .SingleOrDefaultAsync(u => u.Correo.ToLower() == correo, ct);
+
+        if (usuario is not null)
+        {
+            if (!usuario.Activo)
+                throw new NoAutenticadoException("La cuenta está desactivada.");
+
+            var pendienteExistente = await BuscarPendienteAsync(correo, ct);
+            if (pendienteExistente is not null)
+            {
+                db.RegistrosPendientes.Remove(pendienteExistente);
+                await db.SaveChangesAsync(ct);
+            }
+
+            var rolesExistentes = usuario.Roles.Select(r => r.Rol.Nombre).OrderBy(n => n).ToList();
+            return CrearRespuesta(usuario, rolesExistentes);
+        }
+
+        var rolViajero = await db.Roles.SingleOrDefaultAsync(r => r.Nombre == Roles.Viajero, ct)
+            ?? throw new ReglaNegocioException("Falta el rol 'viajero'. Ejecuta database/seed/001_catalogos.sql.");
+
+        var nombre = NormalizarNombreGoogle(identidad.Nombre, correo);
+        var secretoAleatorio = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+        var nuevoUsuario = new Usuario
+        {
+            Nombre = nombre,
+            Correo = correo,
+            HashContrasena = hash.Generar(secretoAleatorio),
+            Activo = true,
+            FechaRegistro = reloj.AhoraUtc
+        };
+        nuevoUsuario.Roles.Add(new UsuarioRol { Usuario = nuevoUsuario, Rol = rolViajero, IdRol = rolViajero.IdRol });
+
+        db.Usuarios.Add(nuevoUsuario);
+
+        var pendiente = await BuscarPendienteAsync(correo, ct);
+        if (pendiente is not null)
+            db.RegistrosPendientes.Remove(pendiente);
+
+        await db.SaveChangesAsync(ct);
+
+        return CrearRespuesta(nuevoUsuario, [Roles.Viajero]);
+    }
+
+    private static string NormalizarNombreGoogle(string? nombreGoogle, string correo)
+    {
+        var candidato = (nombreGoogle ?? string.Empty).Trim();
+        if (candidato.Length < 2)
+        {
+            var arroba = correo.IndexOf('@');
+            candidato = arroba > 0 ? correo[..arroba] : "Viajero BIIN";
+        }
+        if (candidato.Length < 2)
+            candidato = "Viajero BIIN";
+        if (candidato.Length > 120)
+            candidato = candidato[..120].TrimEnd();
+        return candidato;
     }
 
     public async Task<PerfilUsuarioDto> ObtenerActualAsync(int idUsuario, CancellationToken ct = default)
