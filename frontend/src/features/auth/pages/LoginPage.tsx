@@ -227,6 +227,9 @@ export default function LoginPage() {
               Crear cuenta
             </Link>
           </p>
+          <p className="auth-cambiar">
+            <Link to="/privacidad">Política de privacidad</Link>
+          </p>
         </>
       )}
     </section>

@@ -20,6 +20,7 @@ import {
   PaginaEnConstruccion,
   PerfilPage,
   PlanificadorPage,
+  PrivacidadPage,
   RegistroPage,
   VistaPreviaPerfilPage,
 } from './paginasDiferidas'
@@ -63,6 +64,10 @@ export const router = createBrowserRouter([
       {
         path: 'registro',
         element: conSuspenso(<RegistroPage />),
+      },
+      {
+        path: 'privacidad',
+        element: conSuspenso(<PrivacidadPage />),
       },
       { path: 'explorar/:tipo/:id', element: conSuspenso(<ExplorarDetallePage />) },
       { path: 'explorar/lugares/:destino/:id', element: conSuspenso(<ExplorarDetallePage />) },
