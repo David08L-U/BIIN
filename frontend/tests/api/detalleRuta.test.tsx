@@ -24,6 +24,14 @@ describe('un detalle para todos los destinos', () => {
     expect(screen.getByRole('heading', { name: 'Paradas publicadas' })).toBeInTheDocument()
     expect(screen.getByText('Mapa de prueba')).toBeInTheDocument()
   })
+  it('identifica como estimado el trayecto sobre carreteras', async () => {
+    const datos = ruta()
+    datos.descripcion = 'Trayecto estimado sobre carreteras (OpenStreetMap).'
+    datos.puntosRecorrido = [{ orden: 1, latitud: 20.9, longitud: -89.6 }, { orden: 2, latitud: 20.8, longitud: -89.5 }]
+    simularApi(url => url.pathname === '/api/rutas/901' ? datos : pagina([]))
+    montar(<DetalleRutaPage />, '/rutas/:id', '/rutas/901')
+    expect(await screen.findByText('Trayecto estimado sobre carreteras (OpenStreetMap). No es el recorrido confirmado del transportista.')).toBeInTheDocument()
+  })
   it('actualiza el contenido cuando cambia el id de URL y sincroniza favoritos por API', async () => {
     const guardados = new Set<number>()
     simularApi((url, init) => {
