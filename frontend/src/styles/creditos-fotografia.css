@@ -1,0 +1,34 @@
+.creditos-fotografia {
+  min-width: 0;
+  padding: 4px 0;
+  color: var(--color-texto-suave);
+  font-size: 12px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+
+.creditos-fotografia summary {
+  min-height: 44px;
+  padding: 12px 0;
+  cursor: pointer;
+}
+
+.creditos-fotografia summary span,
+.creditos-fotografia a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  color: inherit;
+}
+
+.creditos-fotografia :is(summary, a):focus-visible {
+  outline: 3px solid var(--color-secundario);
+  outline-offset: 3px;
+}
+
+.creditos-fotografia p {
+  margin: 0 0 12px;
+}
+
+.destino-cultura > .creditos-fotografia {
+  padding-inline: 16px;
+}

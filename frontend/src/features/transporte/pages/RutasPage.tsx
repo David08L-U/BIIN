@@ -1,6 +1,7 @@
 import { Link, useOutletContext, useSearchParams } from 'react-router'
 import EstadoConsulta from '../../../components/ui/EstadoConsulta'
 import { fechaHora, moneda } from '../../../utils/formatoDatos'
+import { resumirDescripcionPublicada } from '../../../utils/descripcionPublicada'
 import { useCatalogoRutasApi } from '../hooks/useCatalogoRutasApi'
 import '../../../styles/rutas.css'
 
@@ -27,7 +28,7 @@ export default function RutasPage() {
     <EstadoConsulta consulta={consulta} />
     {consulta.datos && <p className="rutas-conteo" role="status">{consulta.datos.length} {consulta.datos.length === 1 ? 'ruta encontrada' : 'rutas encontradas'}</p>}
     <div className="rutas-catalogo">{consulta.datos?.map(r => <Link key={r.idRuta} to={`/rutas/${r.idRuta}`} className="rutas-tarjeta" aria-label={`Ver ruta a ${r.destino}`}>
-      <div className="rutas-tarjeta-cuerpo"><span className="rutas-icono-destino"><span className="biin-icon" aria-hidden="true">directions_bus</span></span><div className="rutas-destino-textos"><div className="rutas-destino-titulo"><h2><span className="rutas-origen-escritorio">{r.origen} → </span>{r.destino}</h2><span className="rutas-etiqueta">{r.codigo}</span></div><p>{r.titulo}</p><p>{r.descripcion}</p></div><span className="rutas-ver" aria-hidden="true">→</span></div>
+      <div className="rutas-tarjeta-cuerpo"><span className="rutas-icono-destino"><span className="biin-icon" aria-hidden="true">directions_bus</span></span><div className="rutas-destino-textos"><div className="rutas-destino-titulo"><h2><span className="rutas-origen-escritorio">{r.origen} → </span>{r.destino}</h2><span className="rutas-etiqueta">{r.codigo}</span></div><p>{r.titulo}</p><p className="rutas-resumen">{resumirDescripcionPublicada(r.descripcion)}</p></div><span className="rutas-ver" aria-hidden="true">→</span></div>
       <div className="rutas-tarjeta-pie"><div className="rutas-metadata"><span>{r.origen} → {r.destino}</span><span>{r.totalParadas} paradas</span></div><span className="rutas-precio">Tarifa aproximada<strong>{moneda(r.tarifaAproximada)}</strong></span></div><p className="rutas-nota">Actualizada: {fechaHora(r.actualizadoEn)}</p>
     </Link>)}</div>
     {consulta.datos?.length === 0 && <div className="rutas-vacio" role="status"><h2>No encontramos rutas</h2><p>Prueba otro destino o cambia el filtro.</p><button type="button" onClick={() => setParametros({}, { replace: true })}>Restablecer búsqueda</button></div>}
