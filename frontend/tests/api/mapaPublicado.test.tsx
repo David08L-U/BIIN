@@ -23,10 +23,10 @@ describe('mapas y vigencia en la interfaz', () => {
     expect(mapa.fitBounds).not.toHaveBeenCalled()
   })
   it('usa coordenadas publicadas válidas sin unir etapas con un trazo inventado', () => {
-    render(<MapaRecorrido paradas={[{ latitud: 20.9, longitud: -89.6, nombre: 'Punto ficticio' }, { latitud: NaN, longitud: 300 }]} />)
-    expect(screen.getAllByTestId('marcador')).toHaveLength(1)
+    render(<MapaRecorrido paradas={[{ latitud: 20.9, longitud: -89.6, nombre: 'Origen de prueba' }, { latitud: 21, longitud: -89.5, nombre: 'Destino de prueba' }, { latitud: NaN, longitud: 300 }]} />)
+    expect(screen.getAllByTestId('marcador')).toHaveLength(2)
     expect(screen.queryByTestId('trazo')).not.toBeInTheDocument()
-    expect(mapa.fitBounds).toHaveBeenCalledWith([[20.9, -89.6]], expect.anything())
+    expect(mapa.fitBounds).toHaveBeenCalledWith([[20.9, -89.6], [21, -89.5]], expect.anything())
   })
   it('dibuja el trazo únicamente cuando lo recibe como dato', () => {
     render(<MapaRecorrido paradas={[]} trazo={[{ latitud: 20.9, longitud: -89.6 }, { latitud: 21, longitud: -89.5 }]} />)

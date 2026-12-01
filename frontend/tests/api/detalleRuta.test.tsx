@@ -15,6 +15,15 @@ describe('un detalle para todos los destinos', () => {
     expect(await screen.findByRole('link', { name: 'Personalizar mi itinerario' })).toHaveAttribute('href', '/rutas/901/personalizar?recorrido=551')
     expect(screen.getByText('Sin tarifas vigentes publicadas.')).toBeInTheDocument()
   })
+  it('explica la ausencia de trazo aunque haya paradas publicadas', async () => {
+    const datos = ruta()
+    datos.puntosRecorrido = []
+    simularApi(url => url.pathname === '/api/rutas/901' ? datos : pagina([]))
+    montar(<DetalleRutaPage />, '/rutas/:id', '/rutas/901')
+    expect(await screen.findByText('No hay un recorrido por carretera publicado. El mapa muestra únicamente las paradas registradas.')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Paradas publicadas' })).toBeInTheDocument()
+    expect(screen.getByText('Mapa de prueba')).toBeInTheDocument()
+  })
   it('actualiza el contenido cuando cambia el id de URL y sincroniza favoritos por API', async () => {
     const guardados = new Set<number>()
     simularApi((url, init) => {
