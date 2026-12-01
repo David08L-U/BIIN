@@ -10,7 +10,7 @@ vi.mock('react-leaflet', () => ({
   useMap: () => mapa,
   MapContainer: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   TileLayer: () => null,
-  CircleMarker: ({ children }: { children: ReactNode }) => <span data-testid="marcador">{children}</span>,
+    CircleMarker: ({ children, pathOptions }: { children: ReactNode; pathOptions: { fillColor: string } }) => <span data-testid="marcador" data-color={pathOptions.fillColor}>{children}</span>,
   Popup: ({ children }: { children: ReactNode }) => <span>{children}</span>,
   Polyline: ({ positions }: { positions: number[][] }) => <span data-testid="trazo">{JSON.stringify(positions)}</span>,
 }))
@@ -47,3 +47,12 @@ describe('mapas y vigencia en la interfaz', () => {
     expect(screen.getByRole('img', { name: 'Lugar ficticio' })).toHaveAttribute('src', '/nueva.jpg')
   })
 })
+  it('identifica abordaje café y descenso amarillo según la API, también en el regreso', () => {
+    render(<MapaRecorrido paradas={[{ latitud: 20.7, longitud: -88.2, nombre: 'Valladolid', permiteAbordar: true, permiteDescender: false }, { latitud: 20.9, longitud: -89.6, nombre: 'Mérida', permiteAbordar: false, permiteDescender: true }]} />)
+    expect(screen.getAllByTestId('marcador')[0]).toHaveAttribute('data-color', '#352219')
+    expect(screen.getAllByTestId('marcador')[1]).toHaveAttribute('data-color', '#d99520')
+    expect(screen.getByText('1. Valladolid · Abordaje')).toBeInTheDocument()
+    expect(screen.getByText('2. Mérida · Descenso')).toBeInTheDocument()
+    expect(screen.getByText(/Café: abordar/)).toBeInTheDocument()
+    expect(screen.getByText(/Amarillo: descender/)).toBeInTheDocument()
+  })
