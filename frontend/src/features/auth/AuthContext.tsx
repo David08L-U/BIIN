@@ -75,6 +75,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       reenviarCodigo: (correo) => authApi.reenviarCodigo(correo),
       actualizarUsuario: (nuevo) => setUsuario(nuevo),
       cerrarSesion: () => {
+        if (tokenAlmacenado.leer()) {
+          // Revoca el JWT en el backend (RNF04 / CU-01) antes de limpiar el almacenamiento local.
+          void authApi.logout().catch(() => {})
+        }
         tokenAlmacenado.borrar()
         setUsuario(null)
         setErrorRestauracion(null)

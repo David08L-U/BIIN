@@ -92,9 +92,12 @@ describe('restauración de sesión', () => {
     expect(router.state.location.state).toEqual({ desde: destino })
   })
 
-  it('bloquea el contenido protegido después de cerrar sesión', async () => {
+  it('bloquea el contenido protegido y revoca el JWT en backend después de cerrar sesión', async () => {
     localStorage.setItem('biin.token', tokenValido)
-    vi.mocked(fetch).mockResolvedValue(respuestaUsuario())
+    vi.mocked(fetch).mockImplementation(async (url) => {
+      if (url === '/api/auth/logout') return new Response(null, { status: 204 })
+      return respuestaUsuario()
+    })
     const router = renderizar()
 
     await screen.findByRole('heading', { name: 'Perfil de Melanie Baas Aguilar' })
@@ -103,6 +106,10 @@ describe('restauración de sesión', () => {
     expect(await screen.findByRole('heading', { name: 'Acceso' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Perfil de Melanie Baas Aguilar' })).not.toBeInTheDocument()
     expect(localStorage.getItem('biin.token')).toBeNull()
+    expect(fetch).toHaveBeenCalledWith('/api/auth/logout', expect.objectContaining({
+      method: 'POST',
+      headers: expect.objectContaining({ Authorization: `Bearer ${tokenValido}` }),
+    }))
     expect(router.state.location.state).toEqual({ desde: destino })
   })
 
