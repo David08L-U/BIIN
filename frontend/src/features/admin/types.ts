@@ -231,3 +231,22 @@ export interface BitacoraEntrada {
   detalle: string | null
   fecha: string
 }
+
+// Diagnóstico de correo SMTP
+export interface EstadoCorreoAdmin {
+  configurado: boolean
+  modo: string
+  servidor: string | null
+  puerto: number
+  usarSsl: boolean
+  remitente: string | null
+  timeoutSegundos: number
+  configuracionValida: boolean
+}
+
+export interface PruebaCorreoResultadoAdmin {
+  correoDestino: string
+  servidor: string
+  puerto: number
+  enviadoEnUtc: string
+}

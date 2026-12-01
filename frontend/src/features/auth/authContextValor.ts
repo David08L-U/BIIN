@@ -10,6 +10,7 @@ import type {
 
 export interface AuthContextValor {
   usuario: Usuario | null
+  accesoGoogle?: boolean
   cargando: boolean
   errorRestauracion: string | null
   reintentarRestauracion: () => Promise<void>

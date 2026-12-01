@@ -8,6 +8,7 @@ import AdminRecorridosPanel from '../components/AdminRecorridosPanel'
 import AdminGeografiaPanel from '../components/AdminGeografiaPanel'
 import AdminUsuariosPanel from '../components/AdminUsuariosPanel'
 import AdminBitacoraPanel from '../components/AdminBitacoraPanel'
+import AdminCorreoPanel from '../components/AdminCorreoPanel'
 import '../../../styles/admin.css'
 
 type PestanaAdmin =
@@ -19,6 +20,7 @@ type PestanaAdmin =
   | 'geografia'
   | 'usuarios'
   | 'bitacora'
+  | 'correo'
 
 const PESTANAS: Array<{ id: PestanaAdmin; etiqueta: string }> = [
   { id: 'resumen', etiqueta: 'Resumen' },
@@ -29,6 +31,7 @@ const PESTANAS: Array<{ id: PestanaAdmin; etiqueta: string }> = [
   { id: 'geografia', etiqueta: 'Geografía' },
   { id: 'usuarios', etiqueta: 'Usuarios y roles' },
   { id: 'bitacora', etiqueta: 'Bitácora' },
+  { id: 'correo', etiqueta: 'Correo SMTP' },
 ]
 
 interface ResumenConteos {
@@ -83,7 +86,7 @@ export default function AdminPage() {
       <header className="admin-header">
         <h1 id="admin-titulo">Panel de administración</h1>
         <p>
-          Sesión de {usuario?.nombre ?? 'administrador'} · Gestión de rutas, operación, contenidos, geografía, usuarios y bitácora (CU-12).
+          Sesión de {usuario?.nombre ?? 'administrador'} · Gestión de rutas, operación, contenidos, geografía, usuarios, bitácora y correo.
         </p>
       </header>
 
@@ -151,6 +154,7 @@ export default function AdminPage() {
       {pestana === 'geografia' && <AdminGeografiaPanel />}
       {pestana === 'usuarios' && <AdminUsuariosPanel />}
       {pestana === 'bitacora' && <AdminBitacoraPanel />}
+      {pestana === 'correo' && <AdminCorreoPanel />}
     </section>
   )
 }
