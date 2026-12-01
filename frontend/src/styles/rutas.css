@@ -283,6 +283,14 @@
   background: var(--color-superficie-suave);
 }
 
+.rutas-destino-textos > .rutas-resumen {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
 .rutas-ver .biin-icon {
   font-size: 18px;
 }
