@@ -29,3 +29,5 @@ services:
         sync: false
       - key: Correo__UsarSsl
         value: "true"
+      - key: Correo__BrevoApiKey
+        sync: false
