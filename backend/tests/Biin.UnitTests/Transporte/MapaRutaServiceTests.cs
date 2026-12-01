@@ -35,14 +35,12 @@ public class MapaRutaServiceTests
     }
 
     [Fact]
-    public async Task ObtenerMapa_usa_paradas_como_fallback_si_no_hay_puntos_recorrido()
+    public async Task ObtenerMapa_conserva_las_paradas_sin_fabricar_un_trazo_si_no_hay_geometria()
     {
         var mapa = await _servicio.ObtenerMapaAsync(51);
 
-        Assert.Equal(2, mapa.Paradas.Count);
-        Assert.Equal(2, mapa.PuntosRecorrido.Count);
-        Assert.Equal(mapa.Paradas[0].Latitud, mapa.PuntosRecorrido[0].Latitud);
-        Assert.Equal(mapa.Paradas[1].Longitud, mapa.PuntosRecorrido[1].Longitud);
+        Assert.Equal(["Izamal", "Mérida"], mapa.Paradas.Select(p => p.Localidad).ToList());
+        Assert.Empty(mapa.PuntosRecorrido);
     }
 
     [Fact]
