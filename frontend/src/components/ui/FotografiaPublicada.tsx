@@ -5,6 +5,6 @@ export default function FotografiaPublicada({ src, alt }: { src: string | null |
 }
 function Imagen({ src, alt }: { src: string | null | undefined; alt: string }) {
   const [fallo, setFallo] = useState(false)
-  return src && !fallo ? <img className="foto-publicada" src={src} alt={alt} loading="lazy" decoding="async" onError={() => setFallo(true)} /> :
+  return src && !fallo ? <figure className="foto-publicada-marco"><img className="foto-publicada" src={src} alt={alt} loading="lazy" decoding="async" onError={() => setFallo(true)} /><figcaption><a className="foto-publicada-ampliar" href={src} target="_blank" rel="noopener noreferrer" aria-label={`Ver foto completa: ${alt} (abre en otra pestaña)`}>Ver foto completa ↗</a></figcaption></figure> :
     <div className="foto-publicada foto-publicada-vacia" role="img" aria-label={alt}>Fotografía no disponible</div>
 }
