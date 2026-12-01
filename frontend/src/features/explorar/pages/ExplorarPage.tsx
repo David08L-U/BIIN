@@ -4,6 +4,8 @@ import { useAuth } from '../../auth/useAuth'
 import { useConsultaApi } from '../../../hooks/useConsultaApi'
 import EstadoConsulta from '../../../components/ui/EstadoConsulta'
 import FotografiaPublicada from '../../../components/ui/FotografiaPublicada'
+import CreditosFotografia from '../../../components/ui/CreditosFotografia'
+import { resumirDescripcionPublicada, separarDescripcionPublicada } from '../../../utils/descripcionPublicada'
 import { idPositivo } from '../../../utils/consultaApi'
 import { diasSemana, fechaHora, moneda } from '../../../utils/formatoDatos'
 import { favoritosApi } from '../../mi-viaje/favoritosApi'
@@ -64,7 +66,8 @@ export function ExplorarDetallePage() {
   const { ids, actualizar } = useIdsFavoritos(valido)
   const contenido = consulta.datos
   const foto = contenido?.fotografias.slice().sort((a, b) => a.orden - b.orden)[0]
-  return <section className="explorar plan"><Link to="/explorar">← Volver a Explorar</Link><EstadoConsulta consulta={consulta} />{contenido && <article className="plan-tarjeta explorar-detalle"><FotografiaPublicada src={foto?.urlArchivo} alt={foto?.textoAlternativo || contenido.titulo} /><p className="explorar-meta">{contenido.ubicacion.localidad} · {contenido.ubicacion.municipio}</p><h1>{contenido.titulo}</h1><p>{contenido.descripcion}</p><p>{contenido.ubicacion.direccionReferencia ?? 'Sin dirección de referencia publicada.'}</p><p>{contenido.categorias.map(c => c.nombre).join(' · ')}</p>
+  const descripcion = separarDescripcionPublicada(contenido?.descripcion)
+  return <section className="explorar plan"><Link to="/explorar">← Volver a Explorar</Link><EstadoConsulta consulta={consulta} />{contenido && <article className="plan-tarjeta explorar-detalle"><FotografiaPublicada src={foto?.urlArchivo} alt={foto?.textoAlternativo || contenido.titulo} /><CreditosFotografia texto={descripcion.creditos} /><p className="explorar-meta">{contenido.ubicacion.localidad}{contenido.ubicacion.municipio !== contenido.ubicacion.localidad && ` · ${contenido.ubicacion.municipio}`}</p><h1>{contenido.titulo}</h1><p>{descripcion.texto}</p><p>{contenido.ubicacion.direccionReferencia ?? 'Sin dirección de referencia publicada.'}</p><p>{contenido.categorias.map(c => c.nombre).join(' · ')}</p>
     {tipo === 'lugar' && <><p>Costo de acceso: {moneda(contenido.costoAcceso)}</p><p>{contenido.condicionesAcceso ?? 'Condiciones de acceso sin confirmar.'}</p></>}
     {tipo === 'negocio' && <>
       {contenido.abiertoHoy === false && <p className="explorar-cerrado" role="status"><strong>Cerrado temporalmente hoy</strong></p>}
@@ -118,7 +121,7 @@ export default function ExplorarPage() {
   return <section className="explorar plan"><header className="explorar-cabecera"><h1>Explorar lugares</h1><p>Descubre lugares, gastronomía, hospedaje y eventos publicados en BIIN.</p></header>
     <div className="explorar-filtros"><label>Buscar contenido<input type="search" value={busqueda} onChange={e => cambiar('q', e.target.value)} /></label><label>Tipo de contenido<select value={filtroTipoRaw} onChange={e => cambiar('tipo', e.target.value)}><option value="">Todos</option><option value="lugar">Lugares</option><option value="negocio">Gastronomía y negocios</option><option value="hospedaje">Hospedaje / Hoteles</option><option value="evento">Eventos</option></select></label><button type="button" onClick={() => setParams({}, { replace: true })}>Limpiar filtros</button></div>
     <EstadoConsulta consulta={consulta} />{consulta.datos && <p role="status">{visibles.length} contenidos encontrados</p>}
-    <div className="explorar-grid">{visibles.map(r => <article className="plan-tarjeta explorar-card" key={r.idRecurso}><div className="explorar-card-top"><p className="explorar-meta">{r.localidad} · {r.tipo}</p><BotonFavorito compacto idRecurso={r.idRecurso} titulo={r.titulo} guardado={ids.includes(r.idRecurso)} onCambiar={actualizar} /></div><h2>{r.titulo}</h2>{r.abiertoHoy === false && <p className="explorar-cerrado">Cerrado temporalmente hoy</p>}<p>{r.descripcion}</p><p>{r.categorias.join(' · ')}</p><p className="explorar-nota">Actualizado: {fechaHora(r.actualizadoEn)}</p><Link to={`/explorar/${r.tipo}/${r.idRecurso}`}>Ver detalle de {r.titulo}</Link></article>)}</div>
+    <div className="explorar-grid">{visibles.map(r => <article className="plan-tarjeta explorar-card" key={r.idRecurso}><div className="explorar-card-top"><p className="explorar-meta">{r.localidad} · {r.tipo}</p><BotonFavorito compacto idRecurso={r.idRecurso} titulo={r.titulo} guardado={ids.includes(r.idRecurso)} onCambiar={actualizar} /></div><h2>{r.titulo}</h2>{r.abiertoHoy === false && <p className="explorar-cerrado">Cerrado temporalmente hoy</p>}<p className="explorar-resumen">{resumirDescripcionPublicada(r.descripcion)}</p><p>{r.categorias.join(' · ')}</p><p className="explorar-nota">Actualizado: {fechaHora(r.actualizadoEn)}</p><Link to={`/explorar/${r.tipo}/${r.idRecurso}`} aria-label={`Ver detalle de ${r.titulo}`}>Ver detalle<span aria-hidden="true"> →</span></Link></article>)}</div>
     {consulta.datos && visibles.length === 0 && <p role="status">No hay contenidos publicados con esos filtros.</p>}
   </section>
 }
