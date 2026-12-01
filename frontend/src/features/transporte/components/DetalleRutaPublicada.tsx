@@ -1,5 +1,7 @@
 import { Link, useLocation } from 'react-router'
 import FotografiaPublicada from '../../../components/ui/FotografiaPublicada'
+import CreditosFotografia from '../../../components/ui/CreditosFotografia'
+import { separarDescripcionPublicada } from '../../../utils/descripcionPublicada'
 import MapaRecorrido from '../../../maps/MapaRecorrido'
 import { BotonGuardarOffline, formatearFechaActualizacionOffline } from '../../../offline'
 import { fechaHora, moneda } from '../../../utils/formatoDatos'
@@ -26,6 +28,7 @@ export default function DetalleRutaPublicada({
   const destino = paradas.at(-1)
   const origen = paradas.find(p => p.permiteAbordar)
   const foto = [...ruta.fotografias].sort((a, b) => a.orden - b.orden)[0]
+  const descripcion = separarDescripcionPublicada(ruta.descripcion)
   const { favorito, ocupado, requiereSesion, alternarFavorito, aviso } = useFavoritoRuta(ruta.idRuta)
   const desde = `${ubicacion.pathname}${ubicacion.search}${ubicacion.hash}`
   return <article className="destino-detalle" aria-labelledby="destino-titulo">
@@ -40,7 +43,7 @@ export default function DetalleRutaPublicada({
         {formatearFechaActualizacionOffline(origenOffline.actualizadoEn)}. El cupo en vivo no está disponible sin internet.
       </div>
     )}
-    <div className="destino-presentacion"><h1 id="destino-titulo">{ruta.titulo}</h1><p>{ruta.descripcion ?? 'Sin descripción publicada.'}</p></div>
+    <div className="destino-presentacion"><h1 id="destino-titulo">{ruta.titulo}</h1><p>{descripcion.texto || 'Sin descripción publicada.'}</p></div>
     <div className="destino-metricas">
       <section className="destino-tarjeta destino-metrica destino-metrica-precio"><h2>Tarifa del recorrido completo</h2><p className="destino-valor"><strong>{moneda(tarifaCompleta(ruta))}</strong></p><p>{ruta.notaTarifa}</p></section>
       <section className="destino-tarjeta destino-metrica"><h2>Paradas publicadas</h2><p className="destino-valor"><strong>{paradas.length}</strong></p><p>{paradas[0]?.localidad} → {destino?.localidad}</p></section>
@@ -56,7 +59,7 @@ export default function DetalleRutaPublicada({
     </section>
     <div className="destino-servicios"><HorariosRuta horarios={ruta.horarios} /><TarifasRuta ruta={ruta} /><SalidasRuta salidas={ruta.proximasSalidas} /></div>
     </div>
-    <section className="destino-tarjeta destino-cultura"><FotografiaPublicada src={foto?.urlArchivo} alt={foto?.textoAlternativo || ruta.titulo} /><div className="destino-planificador"><h2>Descubre {destino?.localidad ?? ruta.titulo} a tu ritmo</h2><RecorridosDestino idLocalidad={destino?.idLocalidad} idRuta={ruta.idRuta} /></div></section>
+    <section className="destino-tarjeta destino-cultura"><FotografiaPublicada src={foto?.urlArchivo} alt={foto?.textoAlternativo || ruta.titulo} /><CreditosFotografia texto={descripcion.creditos} /><div className="destino-planificador"><h2>Descubre {destino?.localidad ?? ruta.titulo} a tu ritmo</h2><RecorridosDestino idLocalidad={destino?.idLocalidad} idRuta={ruta.idRuta} /></div></section>
     <p className="destino-nota-favorito" role="status">{aviso}{requiereSesion && <> <Link to="/login" state={{ desde }}>Iniciar sesión</Link></>}</p>
   </article>
 }
