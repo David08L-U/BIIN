@@ -1,0 +1,48 @@
+name: Validar mapa BIIN
+on:
+  push:
+    branches: [feature/aaron-mapa-recorridos-reales]
+  pull_request:
+    paths:
+      - 'backend/src/Biin.Application/Services/RutasService.cs'
+      - 'backend/src/Biin.Application/Services/MapaRutaService.cs'
+      - 'backend/tests/Biin.UnitTests/Transporte/**'
+      - 'frontend/src/features/transporte/**'
+      - 'frontend/src/maps/**'
+      - 'frontend/tests/api/**'
+      - '.github/workflows/validar-mapa-biin.yml'
+permissions:
+  contents: read
+concurrency:
+  group: biin-mapa-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Pruebas de los contratos de mapa y detalle
+        run: dotnet test backend/tests/Biin.UnitTests/Biin.UnitTests.csproj --configuration Release --filter 'FullyQualifiedName~MapaRutaServiceTests|FullyQualifiedName~RutasServiceTests'
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npm test -- tests/api/mapaPublicado.test.tsx tests/api/detalleRuta.test.tsx
+      - run: npm run lint
+      - run: npm run build
