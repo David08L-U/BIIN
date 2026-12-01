@@ -232,14 +232,12 @@ public class RutasService(IAppDbContext db, IReloj reloj)
             p.PermiteAbordar,
             p.PermiteDescender)).ToList();
 
-        var puntosDto = ruta.Puntos.Count > 0
-            ? ruta.Puntos
-                .OrderBy(pt => pt.Orden)
-                .Select(pt => new PuntoMapaDto(pt.Orden, pt.Latitud, pt.Longitud))
-                .ToList()
-            : paradasDto
-                .Select((p, idx) => new PuntoMapaDto(idx + 1, p.Latitud, p.Longitud))
-                .ToList();
+        // Las paradas son marcadores, no una geometría de carretera.
+        // Una lista vacía permite al frontend informar que no hay trazo publicado.
+        var puntosDto = ruta.Puntos
+            .OrderBy(pt => pt.Orden)
+            .Select(pt => new PuntoMapaDto(pt.Orden, pt.Latitud, pt.Longitud))
+            .ToList();
 
         var horariosDto = ruta.Horarios
             .Where(h => EsHorarioVigente(h, hoyLocal) && (!diaSemana.HasValue || h.DiaSemana == diaSemana.Value))

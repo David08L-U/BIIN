@@ -91,7 +91,7 @@ public class RutasServiceTests
 
         Assert.Equal("DEMO-MER-HOM", detalle.Codigo);
         Assert.Equal(["Mérida", "Acanceh", "Homún"], detalle.Paradas.Select(p => p.Localidad).ToList());
-        Assert.Equal(3, detalle.PuntosRecorrido.Count); // fallback de paradas
+        Assert.Empty(detalle.PuntosRecorrido); // Sin geometría, solo se publican los marcadores.
         Assert.Single(detalle.Horarios);
         Assert.Equal(2, detalle.Tarifas.Count);
 
@@ -116,6 +116,21 @@ public class RutasServiceTests
         await Assert.ThrowsAsync<NoEncontradoException>(() => _servicio.ObtenerDetalleAsync(4));
         await Assert.ThrowsAsync<NoEncontradoException>(() => _servicio.ObtenerDetalleAsync(5));
         await Assert.ThrowsAsync<ReglaNegocioException>(() => _servicio.ObtenerDetalleAsync(1, diaSemana: 9));
+    }
+
+    [Fact]
+    public async Task ObtenerDetalle_conserva_la_geometria_publicada_en_orden_sin_sustituirla_por_paradas()
+    {
+        var ruta = _db.RutasSet.Items.Single(r => r.IdRecurso == 1);
+        ruta.Puntos.Add(new PuntoRecorrido { IdRuta = 1, Orden = 2, Latitud = 20.81m, Longitud = -89.45m, Ruta = ruta });
+        ruta.Puntos.Add(new PuntoRecorrido { IdRuta = 1, Orden = 1, Latitud = 20.96m, Longitud = -89.62m, Ruta = ruta });
+
+        var detalle = await _servicio.ObtenerDetalleAsync(1);
+
+        Assert.Equal(3, detalle.Paradas.Count);
+        Assert.Collection(detalle.PuntosRecorrido,
+            punto => { Assert.Equal(1, punto.Orden); Assert.Equal(20.96m, punto.Latitud); },
+            punto => { Assert.Equal(2, punto.Orden); Assert.Equal(-89.45m, punto.Longitud); });
     }
 
     [Fact]
