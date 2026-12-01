@@ -51,7 +51,7 @@ export default function DetalleRutaPublicada({
     <div className="destino-distribucion">
     <section className="destino-tarjeta destino-recorrido"><header className="destino-recorrido-cabecera"><h2>Mapeo de ruta y paradas</h2></header>
       <MapaRecorrido paradas={paradas.map(p => ({ ...p, nombre: p.localidad }))} trazo={[...ruta.puntosRecorrido].sort((a, b) => a.orden - b.orden)} />
-      {!ruta.puntosRecorrido.length && <p className="destino-nota-recorrido">No hay trazo publicado. El mapa muestra las ubicaciones registradas.</p>}
+      {ruta.puntosRecorrido.length < 2 && <p className="destino-nota-recorrido">No hay un recorrido por carretera publicado. El mapa muestra únicamente las paradas registradas.</p>}
       {paradas.length ? <ol className="destino-paradas">{paradas.map((p, indice) => <li key={p.orden} className={`destino-parada destino-parada-${indice === 0 ? 'origen' : indice === paradas.length - 1 ? 'destino' : 'intermedia'}`}><span className="destino-marcador" aria-hidden="true" /><div><strong>{p.localidad}</strong><p>{p.direccionReferencia ?? 'Sin referencia publicada.'}</p><small>{[p.permiteAbordar && 'Permite abordar', p.permiteDescender && 'Permite descender'].filter(Boolean).join(' · ') || 'Parada de referencia'}</small></div></li>)}</ol> : <p>Sin paradas publicadas.</p>}
     </section>
     <div className="destino-servicios"><HorariosRuta horarios={ruta.horarios} /><TarifasRuta ruta={ruta} /><SalidasRuta salidas={ruta.proximasSalidas} /></div>
