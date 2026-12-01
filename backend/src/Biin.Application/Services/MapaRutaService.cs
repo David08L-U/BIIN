@@ -44,14 +44,11 @@ public class MapaRutaService(IAppDbContext db)
                 p.PermiteDescender))
             .ToList();
 
-        var puntos = ruta.Puntos.Count > 0
-            ? ruta.Puntos
-                .OrderBy(pt => pt.Orden)
-                .Select(pt => new PuntoMapaDto(pt.Orden, pt.Latitud, pt.Longitud))
-                .ToList()
-            : paradas
-                .Select((p, idx) => new PuntoMapaDto(idx + 1, p.Latitud, p.Longitud))
-                .ToList();
+        // Nunca convertir los marcadores de parada en un trazo de carretera.
+        var puntos = ruta.Puntos
+            .OrderBy(pt => pt.Orden)
+            .Select(pt => new PuntoMapaDto(pt.Orden, pt.Latitud, pt.Longitud))
+            .ToList();
 
         return new MapaRutaResponse(
             ruta.IdRecurso,
