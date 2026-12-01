@@ -54,7 +54,11 @@ async function solicitar<T>(metodo: string, ruta: string, cuerpo?: unknown, sign
     throw new ApiError(0, 'No hay conexión con el servidor. Revisa tu internet.')
   }
 
-  if (respuesta.status === 204) return undefined as T
+  if (respuesta.status === 204) {
+    // Drena/cierra el stream HTTP/2 para evitar net::ERR_ABORTED al desmontar tras DELETE
+    await respuesta.text().catch(() => '')
+    return undefined as T
+  }
 
   const datos = await respuesta.json().catch(() => null)
   if (!respuesta.ok) {

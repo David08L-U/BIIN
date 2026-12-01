@@ -12,6 +12,7 @@ import {
 import { ApiError } from '../../../services/api'
 import { itinerariosApi, type ItinerarioDetalleDto, type ItinerarioResumenDto } from '../api'
 import { favoritosApi, rutaDeFavorito, type FavoritoDto, type TipoRecursoFavorito } from '../favoritosApi'
+import { resumirDescripcionPublicada } from '../../../utils/descripcionPublicada'
 import { fechaHora, moneda } from '../../../utils/formatoDatos'
 import '../../../styles/planificador.css'
 
@@ -153,7 +154,7 @@ function MisViajes({ idUsuario, nombre }: { idUsuario: number; nombre: string })
           <li key={fav.idRecurso} className="plan-tarjeta favorito-item">
             <p className="explorar-meta">{ETIQUETAS_TIPO[fav.tipo]}{fav.localidad ? ` · ${fav.localidad}` : ''}</p>
             <h3>{fav.titulo}</h3>
-            {fav.descripcion && <p>{fav.descripcion}</p>}
+            {fav.descripcion && <p>{resumirDescripcionPublicada(fav.descripcion)}</p>}
             {!fav.disponible && fav.aviso && <p className="favorito-no-disponible" role="status">{fav.aviso}</p>}
             <p className="viaje-creado">Guardado: <time dateTime={fav.fechaGuardado}>{fechaHora(fav.fechaGuardado)}</time></p>
             <div className="viaje-acciones">
@@ -170,14 +171,15 @@ function MisViajes({ idUsuario, nombre }: { idUsuario: number; nombre: string })
 function QuitarFavorito({ item, actualizar }: { item: FavoritoDto; actualizar: () => void }) {
   const [ocupado, setOcupado] = useState(false)
   const [error, setError] = useState('')
+  const bloqueo = useRef(false)
   async function quitar() {
-    if (ocupado) return
-    setOcupado(true); setError('')
+    if (bloqueo.current) return
+    bloqueo.current = true; setOcupado(true); setError('')
     try { await favoritosApi.quitar(item.idRecurso); actualizar() }
     catch (e) { setError(e instanceof Error ? e.message : 'No se pudo quitar de favoritos.') }
-    finally { setOcupado(false) }
+    finally { bloqueo.current = false; setOcupado(false) }
   }
-  return <div className="viaje-eliminar"><button type="button" disabled={ocupado} onClick={() => void quitar()}>{ocupado ? 'Quitando…' : `Quitar ${item.titulo} de favoritos`}</button>{error && <p role="alert">{error}</p>}</div>
+  return <div className="viaje-eliminar"><button type="button" disabled={ocupado} aria-label={`Quitar ${item.titulo} de favoritos`} onClick={() => void quitar()}>{ocupado ? 'Quitando…' : 'Quitar'}</button>{error && <p role="alert">{error}</p>}</div>
 }
 
 function EliminarItinerario({ item, actualizar }: { item: ItinerarioResumenDto; actualizar: () => void }) {

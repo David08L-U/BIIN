@@ -78,6 +78,17 @@ function CargarItinerario({ referencia, idUsuario }: { referencia: string; idUsu
     </section>
   )
 }
+const ETIQUETAS_TIPO_ACTIVIDAD: Record<string, string> = {
+  ruta: 'Ruta',
+  lugar: 'Lugar',
+  negocio: 'Gastronomía',
+  evento: 'Evento',
+}
+
+function fechaCalendario(valor: string) {
+  return new Date(`${valor}T12:00:00Z`).toLocaleDateString('es-MX', { dateStyle: 'long', timeZone: 'UTC' })
+}
+
 function EditarItinerario({
   inicial,
   origenOffline,
@@ -113,7 +124,7 @@ function EditarItinerario({
         Guardado el {formatearFechaActualizacionOffline(origenOffline.guardadoEn)}. Puedes consultarlo sin internet; para guardar cambios necesitas conexión.
       </div>
     )}
-    <header className="plan-cabecera"><div><p className="plan-ceja">Guardado en tu cuenta</p><h1>{itinerario.nombre}</h1></div></header><p>{itinerario.inicio} → {itinerario.fin}</p><p className="plan-nota">Creado: {fechaHora(itinerario.fechaCreacion)} · Horarios de Yucatán.</p>
+    <header className="plan-cabecera"><div><p className="plan-ceja">Guardado en tu cuenta</p><h1>{itinerario.nombre}</h1></div></header><p className="viaje-fechas"><time dateTime={itinerario.inicio}>{fechaCalendario(itinerario.inicio)}</time> → <time dateTime={itinerario.fin}>{fechaCalendario(itinerario.fin)}</time></p><p className="plan-nota">Creado: {fechaHora(itinerario.fechaCreacion)} · Horarios de Yucatán.</p>
     <BotonGuardarOffline coleccion="itinerarios" id={id} titulo={itinerario.nombre} datos={itinerario} actualizadoEn={itinerario.fechaCreacion} />
     <form onSubmit={guardar} noValidate><FormularioPlanApi config={config} cambiar={setConfig} personalizado disabled={operacion.ocupado} /><button type="submit" className="plan-primario" disabled={operacion.ocupado}>Guardar datos del viaje</button></form>
     {!!errores.length && <div role="alert">{errores.map(e => <p key={e}>{e}</p>)}</div>}
@@ -121,7 +132,7 @@ function EditarItinerario({
     {operacion.ocupado && !operacion.incierto && <p role="status">Guardando cambio…</p>}
     {!!itinerario.advertencias.length && <section className="plan-tarjeta" aria-labelledby="advertencias-plan"><h2 id="advertencias-plan">Avisos del itinerario</h2><ul>{itinerario.advertencias.map((a, i) => <li key={`${a.tipo}:${i}`}>{a.mensaje}</li>)}</ul></section>}
     <h2>Actividades del itinerario</h2>{!actividades.length && <p role="status">Este itinerario aún no tiene actividades.</p>}
-    <ol className="plan-linea">{actividades.map((a, i) => <li key={a.idActividad}><span className="plan-orden">{i + 1}</span><article className="plan-paso plan-tarjeta"><h3>{a.titulo}</h3><p>{a.localidad} · {a.tipo}</p>{!a.disponible && <p role="status">Este contenido ya no está disponible.</p>}
+    <ol className="plan-linea">{actividades.map((a, i) => <li key={a.idActividad}><span className="plan-orden">{i + 1}</span><article className="plan-paso plan-tarjeta"><h3>{a.titulo}</h3><p className="explorar-meta">{ETIQUETAS_TIPO_ACTIVIDAD[a.tipo] ?? a.tipo}{a.localidad ? ` · ${a.localidad}` : ''}</p>{!a.disponible && <p role="status">Este contenido ya no está disponible.</p>}
       {a.trasladoDesdeAnterior && <p>Traslado estimado: {a.trasladoDesdeAnterior.minutosEstimados} min · {a.trasladoDesdeAnterior.distanciaKm.toFixed(1)} km. Confirma el transporte.</p>}
       <ActividadEditableApi key={`${a.idActividad}:${a.inicioPrevisto}:${a.finPrevisto}:${a.notas}`} actividad={a} disabled={operacion.ocupado} guardar={datos => void operacion.ejecutar(() => itinerariosApi.actualizarActividad(id, a.idActividad, datos))} />
       <div className="plan-acciones"><button type="button" aria-label={`Subir ${a.titulo}`} disabled={operacion.ocupado || i === 0} onClick={() => mover(i, -1)}>↑ Subir</button><button type="button" aria-label={`Bajar ${a.titulo}`} disabled={operacion.ocupado || i === actividades.length - 1} onClick={() => mover(i, 1)}>↓ Bajar</button><button type="button" disabled={operacion.ocupado} onClick={() => setQuitar(a.idActividad)}>Quitar actividad</button></div>
