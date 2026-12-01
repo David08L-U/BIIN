@@ -264,3 +264,15 @@ a {
     scroll-padding-bottom: 16px;
   }
 }
+
+/* Acceso, cuenta y filtro de contenidos. */
+.auth-page .campo-control input:focus-visible { outline: none; box-shadow: none; }
+.auth-page .campo-control:focus-within { border-color: var(--color-secundario); box-shadow: 0 0 0 2px var(--color-secundario-suave); }
+.perfil .perfil-form-cuenta { padding: 20px; gap: 16px; }
+.perfil .perfil-form-cuenta :is(h2, h3) { margin: 0 0 4px; }
+.perfil .perfil-form-cuenta label { min-width: 0; gap: 8px; }
+.perfil .perfil-form-cuenta input { width: 100%; min-height: 44px; }
+.perfil .perfil-form-cuenta input:focus-visible { outline: 2px solid var(--color-secundario); outline-offset: 2px; }
+.perfil .perfil-form-cuenta .perfil-editar { position: static; background: var(--color-primario); color: var(--color-superficie); padding-inline: 16px; }
+.perfil .perfil-form-cuenta .perfil-form-botones { gap: 12px; margin-top: 4px; }
+.admin-page .admin-item-head select { min-height: 44px; min-width: 120px; max-width: 100%; padding: 10px 12px; border: 1px solid var(--color-borde); border-radius: var(--radio); background: var(--color-superficie-suave); color: var(--color-primario); font: inherit; cursor: pointer; }
