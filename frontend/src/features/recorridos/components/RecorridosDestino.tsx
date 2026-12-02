@@ -6,6 +6,17 @@ import { leerModalidadEnlace, modalidadPredeterminada, modalidadesVisita } from 
 
 const iconosEtapa = { lugar: 'pin_drop', negocio: 'storefront', evento: 'event_note', ruta: 'directions_bus' }
 
+function AccionEstancia({ texto, clase, destino, motivo }: { texto: string; clase: string; destino?: string; motivo?: string }) {
+  const contenido = <>
+    <span>{texto}</span>
+    <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M5 12h14m-6-6 6 6-6 6" />
+    </svg>
+  </>
+  return destino ? <Link className={clase} to={destino}>{contenido}</Link> :
+    <button className={clase} type="button" disabled aria-describedby={motivo}>{contenido}</button>
+}
+
 export default function RecorridosDestino({ idLocalidad, idRuta, nombre }: { idLocalidad: number; idRuta: number; nombre: string }) {
   const consulta = useConsultaApi(`recorridos-localidad:${idLocalidad}`, signal => listarRecorridosDeLocalidad(idLocalidad, signal))
   const [params, setParams] = useSearchParams()
@@ -23,6 +34,8 @@ export default function RecorridosDestino({ idLocalidad, idRuta, nombre }: { idL
     siguientes.set(campo, valor)
     setParams(siguientes, { replace: true })
   }
+  const borrador = recorrido ? `?recorrido=${recorrido.idRecorrido}&duracion=${duracion}` : undefined
+  const motivo = opciones?.length === 0 ? `sin-recorridos-${idRuta}` : undefined
   return <div className="datos-publicados">
     <fieldset className="destino-estancias">
       <legend>Tiempo de estancia</legend>
@@ -37,7 +50,7 @@ export default function RecorridosDestino({ idLocalidad, idRuta, nombre }: { idL
       </div>
     </fieldset>
     <EstadoConsulta consulta={consulta} />
-    {opciones?.length === 0 && <p role="status">Todavía no hay recorridos sugeridos publicados para este destino.</p>}
+    {motivo && <p id={motivo} role="status">Todavía no hay recorridos sugeridos publicados para este destino. El planificador necesita un recorrido publicado para recomendar o personalizar una visita.</p>}
     {recorrido && <>
       {opciones && opciones.length > 1 && <label className="selector-recorrido">Recorrido<select value={recorrido.idRecorrido} onChange={e => cambiar('recorrido', e.target.value)}>
         {opciones.map(r => <option key={r.idRecorrido} value={r.idRecorrido}>{r.titulo}</option>)}
@@ -48,10 +61,10 @@ export default function RecorridosDestino({ idLocalidad, idRuta, nombre }: { idL
           <span className="biin-icon" aria-hidden="true">{iconosEtapa[etapa.tipo]}</span>{etapa.titulo}
         </li>)}</ul>
       </section>}
-      <div className="destino-acciones-itinerario">
-        <Link className="destino-accion-principal" to={`/rutas/${idRuta}/itinerario?recorrido=${recorrido.idRecorrido}&duracion=${duracion}`}><span aria-hidden="true" className="biin-icon">calendar_month</span>Itinerario recomendado en {nombre}</Link>
-        <Link className="destino-accion-secundaria" to={`/rutas/${idRuta}/personalizar?recorrido=${recorrido.idRecorrido}&duracion=${duracion}`}><span aria-hidden="true" className="biin-icon">tune</span>Personalizar mi itinerario</Link>
-      </div>
     </>}
+    <div className="destino-acciones-itinerario">
+      <AccionEstancia clase="destino-accion-principal" texto={`Itinerario recomendado en ${nombre}`} destino={borrador && `/rutas/${idRuta}/itinerario${borrador}`} motivo={motivo} />
+      <AccionEstancia clase="destino-accion-secundaria" texto="Personalizar mi itinerario" destino={borrador && `/rutas/${idRuta}/personalizar${borrador}`} motivo={motivo} />
+    </div>
   </div>
 }

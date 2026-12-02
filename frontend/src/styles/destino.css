@@ -685,6 +685,10 @@
   object-fit: cover;
 }
 
+.destino-portada-itinerario.con-foto .destino-foto-plaza-merida {
+  object-position: center 22%;
+}
+
 .destino-portada-itinerario.con-foto::after {
   content: '';
   background: linear-gradient(180deg, transparent 18%, rgb(36 18 11 / 86%));
@@ -830,9 +834,34 @@
   margin: 0;
 }
 
-.destino-planificador .destino-acciones-itinerario a {
+.destino-planificador .destino-acciones-itinerario :is(a, button) {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) 22px;
+  align-items: center;
   min-height: 44px;
   text-align: center;
+}
+
+.destino-planificador .destino-acciones-itinerario span {
+  grid-column: 2;
+  overflow-wrap: anywhere;
+}
+
+.destino-planificador .destino-acciones-itinerario svg {
+  grid-column: 3;
+  justify-self: end;
+}
+
+.destino-planificador .destino-acciones-itinerario a:focus-visible {
+  outline: 2px solid var(--color-secundario-texto);
+  outline-offset: 2px;
+}
+
+.destino-planificador .destino-acciones-itinerario button:disabled {
+  border-color: var(--color-borde-tarjeta);
+  background: var(--color-superficie-suave);
+  color: var(--color-texto-suave);
+  cursor: not-allowed;
 }
 
 .destino-planificador .destino-accion-principal {
