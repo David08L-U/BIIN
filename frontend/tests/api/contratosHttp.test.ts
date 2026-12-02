@@ -46,6 +46,13 @@ describe('contratos HTTP reales del frontend', () => {
     simularApi(() => new Response('<html>Error</html>'))
     await expect(api.get('/prueba')).rejects.toBeInstanceOf(ApiError)
   })
+  it('explica la desconexión entre Vite y la API cuando el proxy responde 502 sin cuerpo', async () => {
+    simularApi(() => new Response(null, { status: 502 }))
+    await expect(api.get('/salud')).rejects.toMatchObject({
+      estado: 502,
+      message: expect.stringContaining('comunicarse con la API'),
+    })
+  })
   it('no silencia fallos ni trunca listados inconsistentes', async () => {
     await expect(todasLasPaginas(async () => ({ ...pagina([]), total: 10 }))).rejects.toThrow(/catálogo cambió/)
   })
