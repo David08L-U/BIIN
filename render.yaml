@@ -31,3 +31,5 @@ services:
         value: "true"
       - key: Correo__BrevoApiKey
         sync: false
+      - key: DeepL__ApiKey
+        sync: false

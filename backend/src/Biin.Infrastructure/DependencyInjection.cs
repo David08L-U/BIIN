@@ -29,7 +29,7 @@ public static class DependencyInjection
 
         services.Configure<JwtOptions>(config.GetSection(JwtOptions.Seccion));
         services.Configure<GoogleAuthOptions>(config.GetSection(GoogleAuthOptions.Seccion));
-        services.AddMemoryCache();
+        services.AddMemoryCache(); services.Configure<DeepLOptions>(config.GetSection("DeepL")); services.AddHttpClient<ITraduccion, DeepLTraduccion>(c => c.Timeout = TimeSpan.FromSeconds(20));
         services.AddDistributedMemoryCache();
         services.AddHttpClient("GoogleAuth", c => c.Timeout = TimeSpan.FromSeconds(10));
         services.AddSingleton<IHashContrasena, BcryptHashContrasena>();
@@ -78,3 +78,4 @@ public static class DependencyInjection
         return services;
     }
 }
+
