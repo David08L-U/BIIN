@@ -15,12 +15,14 @@ export function IdiomaProvider({ children }: { children: ReactNode }) {
     if (idioma === 'es') return
     let activo = true
     let ocupado = false
+    let pendiente = false
     let timer: ReturnType<typeof setTimeout>
     const originales = new WeakMap<Node, Map<string, { original: string; aplicado: string }>>()
     const restaurar = new Set<() => void>()
-    const excluido = (e: Element | null) => !e || !!e.closest('.biin-icon,script,style,code,textarea,[translate="no"],[data-idioma-control]')
+    const excluido = (e: Element | null) => !e || !!e.closest('.biin-icon,script,style,code,[translate="no"],[data-idioma-control]')
     async function traducir() {
-      if (!activo || ocupado) return
+      if (!activo) return
+      if (ocupado) { pendiente = true; return }
       ocupado = true
       const entradas: { nodo: Node; atributo: string; texto: string; poner: (s: string) => void }[] = []
       const registrar = (nodo: Node, atributo: string, actual: string, poner: (s: string) => void) => {
@@ -77,6 +79,7 @@ export function IdiomaProvider({ children }: { children: ReactNode }) {
         ocupado = false
         if (activo) {
           setCargando(false)
+          if (pendiente) { pendiente = false; timer = setTimeout(() => { void traducir() }, 150) }
           observer.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['placeholder', 'aria-label', 'title', 'alt'] })
         }
       }
@@ -94,3 +97,4 @@ export function IdiomaProvider({ children }: { children: ReactNode }) {
   }, [idioma])
   return <Contexto.Provider value={{ idioma, cambiar: () => setIdioma(v => v === 'es' ? 'en' : 'es'), cargando, error }}>{children}</Contexto.Provider>
 }
+
