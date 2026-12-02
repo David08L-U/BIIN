@@ -71,6 +71,67 @@ describe('MiNegocioPage (Panel de Colaboradores)', () => {
     expect(await screen.findByText(/Cambios enviados a revisión/i)).toBeInTheDocument()
   })
 
+
+  it('edita días y horas y envía el mismo contrato de horarios al backend', async () => {
+    vi.spyOn(colaboradorApi, 'listarMisNegocios').mockResolvedValue([NEGOCIO_MOCK])
+    const guardar = vi.spyOn(colaboradorApi, 'actualizarNegocio').mockResolvedValue(NEGOCIO_MOCK)
+    const user = userEvent.setup()
+    render(<MiNegocioPage />)
+    expect(await screen.findByLabelText('Apertura de Lunes, turno 1')).toHaveValue('08:00')
+    await user.click(screen.getByRole('checkbox', { name: 'Abierto el Lunes' }))
+    expect(screen.queryByLabelText('Apertura de Lunes, turno 1')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('checkbox', { name: 'Abierto el Martes' }))
+    await user.clear(screen.getByLabelText('Apertura de Martes, turno 1'))
+    await user.type(screen.getByLabelText('Apertura de Martes, turno 1'), '10:00')
+    await user.click(screen.getByRole('button', { name: 'Enviar cambios a revisión' }))
+    await waitFor(() => expect(guardar).toHaveBeenCalledWith(100, expect.objectContaining({ horarios: [{ diaSemana: 2, horaApertura: '10:00:00', horaCierre: '18:00:00' }] })))
+  })
+
+  it('rechaza cierres anteriores a la apertura sin enviar cambios', async () => {
+    vi.spyOn(colaboradorApi, 'listarMisNegocios').mockResolvedValue([NEGOCIO_MOCK])
+    const guardar = vi.spyOn(colaboradorApi, 'actualizarNegocio')
+    const user = userEvent.setup()
+    render(<MiNegocioPage />)
+    const cierre = await screen.findByLabelText('Cierre de Lunes, turno 1')
+    await user.clear(cierre)
+    await user.type(cierre, '07:00')
+    await user.click(screen.getByRole('button', { name: 'Enviar cambios a revisión' }))
+    expect(await screen.findByText(/el cierre debe ser posterior a la apertura/)).toBeInTheDocument()
+    expect(guardar).not.toHaveBeenCalled()
+  })
+
+  it('conserva varios turnos y detecta superposiciones antes de guardar', async () => {
+    const horarios = [...NEGOCIO_MOCK.horarios, { diaSemana: 1, horaApertura: '23:00:00', horaCierre: '23:30:00' }]
+    vi.spyOn(colaboradorApi, 'listarMisNegocios').mockResolvedValue([{ ...NEGOCIO_MOCK, horarios }])
+    const guardar = vi.spyOn(colaboradorApi, 'actualizarNegocio').mockResolvedValue(NEGOCIO_MOCK)
+    const user = userEvent.setup()
+    render(<MiNegocioPage />)
+    const apertura = await screen.findByLabelText('Apertura de Lunes, turno 2')
+    expect(apertura).toHaveValue('23:00')
+    await user.clear(apertura)
+    await user.type(apertura, '21:00')
+    await user.click(screen.getByRole('button', { name: 'Enviar cambios a revisión' }))
+    expect(await screen.findByText(/no deben superponerse/)).toBeInTheDocument()
+    expect(guardar).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Quitar turno 2 de Lunes' }))
+    await user.click(screen.getByRole('button', { name: 'Agregar turno de Lunes' }))
+    const nuevo = screen.getByLabelText('Apertura de Lunes, turno 2')
+    await user.type(nuevo, '23:00')
+    await user.type(screen.getByLabelText('Cierre de Lunes, turno 2'), '23:30')
+    await user.click(screen.getByRole('button', { name: 'Enviar cambios a revisión' }))
+    await waitFor(() => expect(guardar).toHaveBeenCalledWith(100, expect.objectContaining({ horarios })))
+  })
+
+  it('muestra fotografía y horarios legibles y enlaza la ficha publicada sin repetir ubicación', async () => {
+    vi.spyOn(colaboradorApi, 'listarMisNegocios').mockResolvedValue([{ ...NEGOCIO_MOCK, fotografias: [{ idFotografia: 1, urlArchivo: '/comercio.jpg', textoAlternativo: 'Fachada de Cocina Kinich', orden: 1 }] }])
+    render(<MiNegocioPage />)
+    expect(await screen.findByRole('img', { name: 'Fachada de Cocina Kinich' })).toHaveAttribute('src', '/comercio.jpg')
+    expect(screen.getByLabelText('Ubicación registrada')).toHaveValue('Izamal')
+    expect(screen.getByRole('region', { name: 'Vista previa del horario semanal' })).toHaveTextContent('Lunes08:00 – 22:00')
+    expect(screen.getByRole('link', { name: /Abrir ficha publicada/ })).toHaveAttribute('href', '/explorar/negocio/100')
+    expect(screen.queryByText(/una línea: día 0-6/)).not.toBeInTheDocument()
+  })
+
   it('muestra aviso cuando el colaborador aún no tiene negocios asignados', async () => {
     vi.spyOn(colaboradorApi, 'listarMisNegocios').mockResolvedValue([])
     render(<MiNegocioPage />)
