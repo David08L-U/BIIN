@@ -263,8 +263,7 @@
   line-height: 16px;
 }
 
-.destino-detalle .destino-nota-datos,
-.destino-detalle .destino-nota-favorito {
+.destino-detalle .destino-nota-datos {
   color: var(--color-acento-texto);
   font-size: 11px;
   line-height: 16px;

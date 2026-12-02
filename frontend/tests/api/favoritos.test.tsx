@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import ExplorarPage from '../../src/features/explorar/pages/ExplorarPage'
 import MiViajePage from '../../src/features/mi-viaje/pages/MiViajePage'
@@ -55,13 +55,42 @@ describe('favoritos sincronizados con PostgreSQL (RF10 / CU-10 / RF01)', () => {
 
     montar(<ExplorarPage />, '/explorar', '/explorar')
     const guardar = await screen.findByRole('button', { name: 'Guardar Cenote Santa Rosa en favoritos' })
+    await waitFor(() => expect(guardar).toBeEnabled())
     fireEvent.click(guardar)
     const quitar = await screen.findByRole('button', { name: 'Quitar Cenote Santa Rosa de favoritos' })
     expect(quitar).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText('Añadido a favoritos')).toHaveAttribute('aria-live', 'polite')
     fireEvent.click(quitar)
     expect(await screen.findByRole('button', { name: 'Guardar Cenote Santa Rosa en favoritos' })).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByText('Eliminado de favoritos')).toHaveAttribute('aria-live', 'polite')
     expect(fetch.mock.calls.some(c => c[0] === '/api/favoritos/701' && c[1]?.method === 'POST')).toBe(true)
     expect(fetch.mock.calls.some(c => c[0] === '/api/favoritos/701' && c[1]?.method === 'DELETE')).toBe(true)
+  })
+
+  it('espera la confirmación al quitar una ruta, bloquea duplicados y conserva el corazón ante un error', async () => {
+    let responder!: (respuesta: Response) => void
+    const fetch = simularApi((url, init) => {
+      if (url.pathname === '/api/rutas/901') return ruta()
+      if (url.pathname === '/api/favoritos/ids') return [901]
+      if (init.method === 'DELETE') return new Promise<Response>(resolve => { responder = resolve })
+      return pagina([])
+    })
+    montar(<DetalleRutaPage />, '/rutas/:id', '/rutas/901')
+    const quitar = await screen.findByRole('button', { name: 'Quitar ruta de favoritos' })
+    fireEvent.click(quitar)
+    fireEvent.click(quitar)
+    expect(quitar).toBeDisabled()
+    expect(quitar).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.queryByText('Eliminado de favoritos')).not.toBeInTheDocument()
+    expect(fetch.mock.calls.filter(([, init]) => init?.method === 'DELETE')).toHaveLength(1)
+    await act(async () => responder(new Response(JSON.stringify({ detail: 'No se pudo quitar' }), { status: 503 })))
+    expect(screen.getByText('No se pudo quitar')).toBeInTheDocument()
+    expect(quitar).toBeEnabled()
+    expect(quitar).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(quitar)
+    await act(async () => responder(new Response(null, { status: 204 })))
+    expect(screen.getByText('Eliminado de favoritos')).toHaveAttribute('aria-live', 'polite')
+    expect(screen.getByRole('button', { name: 'Guardar ruta en favoritos' })).toHaveAttribute('aria-pressed', 'false')
   })
 
   it('MiViajePage lista favoritos del servidor, filtra por tipo y permite quitar', async () => {

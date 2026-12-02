@@ -1,7 +1,5 @@
 import Volver from '../../../components/ui/Volver'
-import { useEffect, useState } from 'react'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router'
-import { useAuth } from '../../auth/useAuth'
 import { useConsultaApi } from '../../../hooks/useConsultaApi'
 import EstadoConsulta from '../../../components/ui/EstadoConsulta'
 import FotografiaPublicada from '../../../components/ui/FotografiaPublicada'
@@ -9,7 +7,7 @@ import CreditosFotografia from '../../../components/ui/CreditosFotografia'
 import { resumirDescripcionPublicada, separarDescripcionPublicada } from '../../../utils/descripcionPublicada'
 import { idPositivo } from '../../../utils/consultaApi'
 import { diasSemana, fechaHora, moneda } from '../../../utils/formatoDatos'
-import { favoritosApi } from '../../mi-viaje/favoritosApi'
+import { useIdsFavoritos } from '../../mi-viaje/hooks/useIdsFavoritos'
 import BotonFavorito from '../../mi-viaje/components/BotonFavorito'
 import { contenidosApi, esTipoContenido, portadaPublicada } from '../api'
 import OpinionesViajeros from '../components/OpinionesViajeros'
@@ -20,46 +18,6 @@ import AgregarContenidoApi from '../components/AgregarContenidoApi'
 import '../../../styles/explorar.css'
 import '../../../styles/planificador.css'
 
-function useIdsFavoritos(habilitado = true) {
-  const { usuario, tieneRol } = useAuth()
-  const puedeGuardar = habilitado && usuario !== null && tieneRol('viajero')
-  const [estado, setEstado] = useState<{ idUsuario: number | null; ids: number[] }>({
-    idUsuario: usuario?.idUsuario ?? null,
-    ids: [],
-  })
-
-  useEffect(() => {
-    if (!puedeGuardar || !usuario) return
-    const controlador = new AbortController()
-    let activo = true
-    favoritosApi
-      .listarIds(controlador.signal)
-      .then(ids => {
-        if (activo) setEstado({ idUsuario: usuario.idUsuario, ids })
-      })
-      .catch(() => {
-        // Si falla la carga de IDs, el viajero sigue consultando el contenido público sin bloqueo.
-      })
-    return () => {
-      activo = false
-      controlador.abort()
-    }
-  }, [puedeGuardar, usuario])
-
-  const idsActuales = usuario && estado.idUsuario === usuario.idUsuario ? estado.ids : []
-
-  function actualizar(idRecurso: number, guardado: boolean) {
-    if (!usuario) return
-    setEstado(prev => {
-      const base = prev.idUsuario === usuario.idUsuario ? prev.ids : []
-      const sin = base.filter(id => id !== idRecurso)
-      return { idUsuario: usuario.idUsuario, ids: guardado ? [idRecurso, ...sin] : sin }
-    })
-  }
-
-  return { ids: idsActuales, actualizar }
-}
-
 export function ExplorarDetallePage() {
   const { tipo, id } = useParams()
   const { search } = useLocation()
@@ -69,7 +27,7 @@ export function ExplorarDetallePage() {
     if (!esTipoContenido(tipo) || numero === null) throw new Error('El contenido no es válido o el enlace corresponde al prototipo anterior. Busca el contenido publicado en Explorar.')
     return contenidosApi.obtener(tipo, numero, signal)
   })
-  const { ids, actualizar } = useIdsFavoritos(valido)
+  const { ids, actualizar, cargando: cargandoFavoritos } = useIdsFavoritos(valido)
   const contenido = consulta.datos
   const foto = contenido && portadaPublicada(contenido.fotografias)
   const historica = contenido && !foto && esTipoContenido(tipo)
@@ -105,7 +63,7 @@ export function ExplorarDetallePage() {
     {tipo === 'evento' && <><p>{fechaHora(contenido.inicio)} → {fechaHora(contenido.fin)}</p><p>Estado: {contenido.estadoEvento?.replaceAll('_', ' ')} · Entrada: {moneda(contenido.costoEntrada)}</p></>}
     {contenido.horarios && <section><h2>Horarios publicados</h2>{contenido.horarios.length ? <ul>{contenido.horarios.map((h, i) => <li key={i}>{diasSemana[h.diaSemana]} · {h.horaApertura.slice(0, 5)} a {h.horaCierre.slice(0, 5)} (Yucatán)</li>)}</ul> : <p>Sin horarios confirmados.</p>}</section>}
     <p className="explorar-nota">Actualizado: {fechaHora(contenido.actualizadoEn)}</p>
-    <BotonFavorito idRecurso={contenido.idRecurso} titulo={contenido.titulo} guardado={ids.includes(contenido.idRecurso)} onCambiar={actualizar} />
+    <BotonFavorito idRecurso={contenido.idRecurso} titulo={contenido.titulo} guardado={ids.includes(contenido.idRecurso)} onCambiar={actualizar} cargando={cargandoFavoritos} />
     <Link to={`/recorridos?localidad=${contenido.ubicacion.idLocalidad}`}>Planear visita en {contenido.ubicacion.localidad}</Link><AgregarContenidoApi idRecurso={contenido.idRecurso} />
     <OpinionesViajeros key={contenido.idRecurso} idRecurso={contenido.idRecurso} />
   </article>}</section>
@@ -129,7 +87,7 @@ export default function ExplorarPage() {
   })
   const resultados = termino && !catalogo.datos ? null : consulta.datos
   const visibles = resultados ?? []
-  const { ids, actualizar } = useIdsFavoritos(visibles.length > 0)
+  const { ids, actualizar, cargando: cargandoFavoritos } = useIdsFavoritos(visibles.length > 0)
   function cambiar(clave: string, valor: string) {
     const nuevos = new URLSearchParams(params)
     if (valor) nuevos.set(clave, valor)
@@ -151,7 +109,7 @@ export default function ExplorarPage() {
     <EstadoConsulta consulta={catalogo} />
     {catalogo.datos && localidades.length === 0 && <p role="status">No se encontraron localidades.</p>}
     <EstadoConsulta consulta={consulta} />{resultados && <p role="status">{visibles.length} contenidos encontrados</p>}
-    <div className="explorar-grid">{visibles.map(r => <article className="plan-tarjeta explorar-card" key={r.idRecurso}><PortadaContenido recurso={r} /><div className="explorar-card-top"><p className="explorar-meta">{r.localidad} · {r.tipo === 'negocio' ? 'Gastronomía' : r.tipo === 'lugar' ? 'Lugar' : 'Evento'}</p><BotonFavorito compacto idRecurso={r.idRecurso} titulo={r.titulo} guardado={ids.includes(r.idRecurso)} onCambiar={actualizar} /></div><h2>{r.titulo}</h2>{r.abiertoHoy === false && <p className="explorar-cerrado">Cerrado temporalmente hoy</p>}<p className="explorar-resumen">{resumirDescripcionPublicada(r.descripcion)}</p><p>{r.categorias.join(' · ')}</p><p className="explorar-nota">Actualizado: {fechaHora(r.actualizadoEn)}</p><Link to={{ pathname: `/explorar/${r.tipo}/${r.idRecurso}`, search: params.size ? `?${params}` : "" }} aria-label={`Ver detalle de ${r.titulo}`}>Ver detalle<span aria-hidden="true"> →</span></Link></article>)}</div>
+    <div className="explorar-grid">{visibles.map(r => <article className="plan-tarjeta explorar-card" key={r.idRecurso}><PortadaContenido recurso={r} /><div className="explorar-card-top"><p className="explorar-meta">{r.localidad} · {r.tipo === 'negocio' ? 'Gastronomía' : r.tipo === 'lugar' ? 'Lugar' : 'Evento'}</p><BotonFavorito compacto idRecurso={r.idRecurso} titulo={r.titulo} guardado={ids.includes(r.idRecurso)} onCambiar={actualizar} cargando={cargandoFavoritos} /></div><h2>{r.titulo}</h2>{r.abiertoHoy === false && <p className="explorar-cerrado">Cerrado temporalmente hoy</p>}<p className="explorar-resumen">{resumirDescripcionPublicada(r.descripcion)}</p><p>{r.categorias.join(' · ')}</p><p className="explorar-nota">Actualizado: {fechaHora(r.actualizadoEn)}</p><Link to={{ pathname: `/explorar/${r.tipo}/${r.idRecurso}`, search: params.size ? `?${params}` : "" }} aria-label={`Ver detalle de ${r.titulo}`}>Ver detalle<span aria-hidden="true"> →</span></Link></article>)}</div>
     {resultados && visibles.length === 0 && <p role="status">No hay contenidos publicados con esos filtros.</p>}
   </section>
 }

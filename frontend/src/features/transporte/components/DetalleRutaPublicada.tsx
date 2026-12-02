@@ -1,5 +1,6 @@
 import Volver from '../../../components/ui/Volver'
-import { Link, useLocation } from 'react-router'
+import BotonFavorito from '../../mi-viaje/components/BotonFavorito'
+import { useIdsFavoritos } from '../../mi-viaje/hooks/useIdsFavoritos'
 import { separarDescripcionPublicada } from '../../../utils/descripcionPublicada'
 import MapaRecorrido from '../../../maps/MapaRecorrido'
 import { BotonGuardarOffline, formatearFechaActualizacionOffline } from '../../../offline'
@@ -7,7 +8,6 @@ import { fechaHora, moneda } from '../../../utils/formatoDatos'
 import type { RutaDetalle } from '../types'
 import { ordenarParadas, tarifaCompleta } from '../datosRuta'
 import type { OrigenOfflineInfo } from '../hooks/useDetalleRutaApi'
-import { useFavoritoRuta } from '../hooks/useFavoritoRuta'
 import HorariosRuta from './HorariosRuta'
 import OpcionesRegreso from './OpcionesRegreso'
 import SalidasRuta from './SalidasRuta'
@@ -23,24 +23,16 @@ export default function DetalleRutaPublicada({
   ruta: RutaDetalle
   origenOffline?: OrigenOfflineInfo | null
 }) {
-  const ubicacion = useLocation()
   const paradas = ordenarParadas(ruta)
   const destino = paradas.at(-1)
   const origen = paradas.find(p => p.permiteAbordar)
   const descripcion = separarDescripcionPublicada(ruta.descripcion)
-  const { favorito, ocupado, requiereSesion, alternarFavorito, aviso } = useFavoritoRuta(ruta.idRuta)
-  const desde = `${ubicacion.pathname}${ubicacion.search}${ubicacion.hash}`
+  const favoritos = useIdsFavoritos()
   return <article className="destino-detalle" aria-labelledby="destino-titulo">
     <header className="destino-barra"><Volver to="/rutas" nombre="Volver al catálogo de rutas" />
       <span className="destino-estado-salida">{ruta.codigo}</span>
-      <button type="button" className="destino-boton-icono destino-favorito" aria-label={favorito ? 'Quitar ruta de favoritos' : 'Guardar ruta en favoritos'} aria-pressed={favorito} disabled={ocupado} onClick={() => void alternarFavorito()}><span className="biin-icon" aria-hidden="true">{favorito ? 'favorite' : 'favorite_border'}</span></button>
+      <BotonFavorito compacto ruta titulo="ruta" idRecurso={ruta.idRuta} guardado={favoritos.ids.includes(ruta.idRuta)} cargando={favoritos.cargando} onCambiar={favoritos.actualizar} />
     </header>
-    {aviso && (
-      <p className="destino-nota-favorito" role="status">
-        {aviso}
-        {requiereSesion && <> <Link to="/login" state={{ desde }}>Iniciar sesión</Link></>}
-      </p>
-    )}
     {origenOffline && (
       <div className="offline-copia-aviso" role="status">
         <strong>Mostrando copia guardada sin conexión</strong>

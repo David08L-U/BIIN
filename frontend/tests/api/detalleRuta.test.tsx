@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import PlanificadorPage from '../../src/features/mi-viaje/pages/PlanificadorPage'
 import DetalleRutaPage from '../../src/features/transporte/pages/DetalleRutaPage'
@@ -128,6 +128,7 @@ describe('un detalle para todos los destinos', () => {
     })
     const { router } = montar(<DetalleRutaPage />, '/rutas/:id', '/rutas/901')
     const favorito = await screen.findByRole('button', { name: 'Guardar ruta en favoritos' })
+    await waitFor(() => expect(favorito).toBeEnabled())
     fireEvent.click(favorito)
     expect(await screen.findByRole('button', { name: 'Quitar ruta de favoritos' })).toHaveAttribute('aria-pressed', 'true')
     await act(async () => router.navigate('/rutas/902'))
