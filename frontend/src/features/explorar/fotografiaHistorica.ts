@@ -46,8 +46,10 @@ function normalizar(valor: string) {
 
 export function fotografiaHistorica(tipo: TipoContenido, titulo: string, municipio: string | null) {
   if (!municipio) return undefined
-  const nombre = normalizar(titulo)
   const lugar = normalizar(municipio)
+  const nombreCompleto = normalizar(titulo)
+  const sufijo = ` — ${lugar}`
+  const nombre = nombreCompleto.endsWith(sufijo) ? nombreCompleto.slice(0, -sufijo.length) : nombreCompleto
   return fotografias.find(foto =>
     foto.tipo === tipo &&
     foto.municipio === lugar &&

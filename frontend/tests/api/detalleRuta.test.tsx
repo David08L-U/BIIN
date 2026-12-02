@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from '@testing-library/react'
+import { act, fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import PlanificadorPage from '../../src/features/mi-viaje/pages/PlanificadorPage'
 import DetalleRutaPage from '../../src/features/transporte/pages/DetalleRutaPage'
@@ -8,6 +8,27 @@ vi.mock('../../src/maps/MapaRecorrido', () => ({ default: () => <div>Mapa de pru
 afterEach(() => { vi.unstubAllGlobals(); localStorage.clear() })
 
 describe('un detalle para todos los destinos', () => {
+  it('usa el respaldo fotografico del mismo lugar si falla la portada publicada', async () => {
+    const titulo = 'Convento de San Antonio de Padua — Izamal'
+    simularApi(url => {
+      if (url.pathname === '/api/rutas/901') return ruta(901, 'Izamal')
+      if (url.pathname === '/api/lugares/721') return {
+        idRecurso: 721, titulo, descripcion: 'Convento publicado',
+        ubicacion: { idLocalidad: 802, municipio: 'Izamal' },
+        fotografias: [{ orden: 1, urlArchivo: '/foto-izamal.jpg' }],
+      }
+      if (url.pathname === '/api/explorar') return pagina([{ idRecurso: 721, tipo: 'lugar', titulo, fotoPrincipal: '/foto-izamal.jpg' }])
+      if (url.pathname === '/api/recorridos/551') return recorrido(551, 'Izamal')
+      return pagina([resumenRecorrido()])
+    })
+    montar(<DetalleRutaPage />, '/rutas/:id', '/rutas/901')
+    const tarjeta = await screen.findByRole('region', { name: 'Hacer mi itinerario' })
+    const publicada = await within(tarjeta).findByRole('img', { name: titulo })
+    expect(publicada).toHaveAttribute('src', '/foto-izamal.jpg')
+    fireEvent.error(publicada)
+    expect(within(tarjeta).getByRole('img', { name: 'Arcadas del convento de San Antonio de Padua en Izamal' })).toHaveAttribute('src', expect.stringContaining('izamal-convento'))
+    expect(within(tarjeta).getByText('Lorena Allende · CC BY-SA 4.0')).toBeInTheDocument()
+  })
   it.each(['Izamal', 'Valladolid', 'Tekit', 'Homún', 'Ticul', 'Destino adicional'])('lee %s del servidor con el mismo componente', async destino => {
     const fetch = simularApi(url => url.pathname === '/api/rutas/901' ? ruta(901, destino) : pagina([resumenRecorrido()]))
     montar(<DetalleRutaPage />, '/rutas/:id', '/rutas/901')
