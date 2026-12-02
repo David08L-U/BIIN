@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import '../styles/offline.css'
 
 export default function EliminarCopia({ eliminar, alEliminar, etiqueta = 'Quitar copia sin conexión' }: { eliminar: () => Promise<void>; alEliminar: () => void; etiqueta?: string }) {
   const bloqueo = useRef(false)
@@ -20,11 +21,13 @@ export default function EliminarCopia({ eliminar, alEliminar, etiqueta = 'Quitar
       setOcupado(false)
     }
   }
-  return <div>
-    {!confirmar ? <button type="button" onClick={() => setConfirmar(true)}>{etiqueta}</button> : <>
+  return <div className="offline-eliminar">
+    {!confirmar ? <button className="boton boton--primario" type="button" onClick={() => setConfirmar(true)}>{etiqueta}</button> : <>
       <p>¿Eliminar copia de este dispositivo?</p>
-      <button type="button" disabled={ocupado} onClick={() => void ejecutar()}>{ocupado ? 'Eliminando…' : 'Eliminar copia de este dispositivo'}</button>
-      <button type="button" disabled={ocupado} onClick={() => { setConfirmar(false); setError('') }}>Cancelar</button>
+      <div className="offline-eliminar-acciones">
+        <button className="boton boton--primario" type="button" disabled={ocupado} onClick={() => void ejecutar()}>{ocupado ? 'Eliminando…' : 'Eliminar copia de este dispositivo'}</button>
+        <button className="boton boton--secundario" type="button" disabled={ocupado} onClick={() => { setConfirmar(false); setError('') }}>Cancelar</button>
+      </div>
     </>}
     {error && <p role="alert">{error}</p>}
   </div>

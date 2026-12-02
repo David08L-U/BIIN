@@ -78,3 +78,33 @@
   display: block;
   margin-bottom: 0.15rem;
 }
+
+.offline-eliminar {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin-block-start: 8px;
+}
+
+.offline-eliminar-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.offline-eliminar .boton {
+  width: fit-content;
+  max-width: 100%;
+  min-height: 44px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.offline-eliminar .boton:focus-visible {
+  outline: 2px solid var(--color-secundario-texto);
+  outline-offset: 3px;
+}
+
+.offline-eliminar .boton--secundario:hover:enabled {
+  background: var(--color-superficie-suave);
+}
