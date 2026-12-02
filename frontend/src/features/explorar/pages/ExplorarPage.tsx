@@ -12,6 +12,7 @@ import { diasSemana, fechaHora, moneda } from '../../../utils/formatoDatos'
 import { favoritosApi } from '../../mi-viaje/favoritosApi'
 import BotonFavorito from '../../mi-viaje/components/BotonFavorito'
 import { contenidosApi, esTipoContenido, portadaPublicada } from '../api'
+import OpinionesViajeros from '../components/OpinionesViajeros'
 import PortadaContenido from '../components/PortadaContenido'
 import FotoHistorica from '../components/FotoHistorica'
 import { fotografiaHistorica } from '../fotografiaHistorica'
@@ -116,6 +117,7 @@ export function ExplorarDetallePage() {
     <p className="explorar-nota">Actualizado: {fechaHora(contenido.actualizadoEn)}</p>
     <BotonFavorito idRecurso={contenido.idRecurso} titulo={contenido.titulo} guardado={ids.includes(contenido.idRecurso)} onCambiar={actualizar} />
     <Link to={`/recorridos?localidad=${contenido.ubicacion.idLocalidad}`}>Planear visita en {contenido.ubicacion.localidad}</Link><AgregarContenidoApi idRecurso={contenido.idRecurso} />
+    <OpinionesViajeros key={contenido.idRecurso} idRecurso={contenido.idRecurso} />
   </article>}</section>
 }
 export default function ExplorarPage() {
