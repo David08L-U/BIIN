@@ -70,6 +70,11 @@ export interface SolicitarRecuperacionRequest {
   correo: string
 }
 
+export interface VerificarCodigoRecuperacionRequest {
+  correo: string
+  codigo: string
+}
+
 export interface ConfirmarRecuperacionRequest {
   correo: string
   codigo: string

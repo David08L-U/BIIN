@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useOutletContext } from 'react-router'
 import { useAuth } from '../../auth/useAuth'
 import MapaInicio from '../components/MapaInicio'
@@ -35,11 +35,22 @@ export default function InicioPage() {
   const navegar = useNavigate()
 
   const [busqueda, setBusqueda] = useState('')
+  const [busquedaDiferida, setBusquedaDiferida] = useState('')
   const [filtro, setFiltro] = useState<
     'todas' | 'directos' | 'cenotes'
   >('todas')
 
-  const consulta = useCatalogoRutasApi(busqueda, filtro)
+  useEffect(() => {
+    const limpio = busqueda.trim()
+    if (!limpio) {
+      const t = window.setTimeout(() => setBusquedaDiferida(''), 0)
+      return () => window.clearTimeout(t)
+    }
+    const timer = window.setTimeout(() => setBusquedaDiferida(limpio), 280)
+    return () => window.clearTimeout(timer)
+  }, [busqueda])
+
+  const consulta = useCatalogoRutasApi(busquedaDiferida, filtro)
   const lista = (consulta.datos ?? []).map(r => ({ id: r.idRuta, nombre: r.destino, descripcion: r.titulo, tiempo: r.proximaSalida ? `Salida: ${fechaHora(r.proximaSalida)}` : 'Salida sin confirmar', precio: moneda(r.tarifaAproximada), icono: 'directions_bus' }))
 
   function buscar(evento: FormEvent) {

@@ -82,7 +82,7 @@ export function BotonGuardarOffline<T>({
     const consulta =
       coleccion === 'rutas' ? obtenerRutaOffline<T>(id) : obtenerItinerarioOffline<T>(id)
     void consulta.then((reg) => {
-      if (activo && reg) setGuardadoEn(reg.actualizadoEn)
+      if (activo && reg) setGuardadoEn(reg.guardadoEn)
     })
     return () => {
       activo = false
@@ -96,7 +96,7 @@ export function BotonGuardarOffline<T>({
         coleccion === 'rutas'
           ? await guardarRutaOffline(id, titulo, datos, actualizadoEn)
           : await guardarItinerarioOffline(id, titulo, datos, actualizadoEn)
-      setGuardadoEn(reg.actualizadoEn)
+      setGuardadoEn(reg.guardadoEn)
     } finally {
       setGuardando(false)
     }
@@ -117,7 +117,7 @@ export function BotonGuardarOffline<T>({
             : 'Guardar para ver sin conexión'}
       </button>
       {guardadoEn && (
-        <span className="offline-fecha">
+        <span className="offline-fecha" role="status" aria-live="polite">
           Guardado · Actualizado el {formatearFechaActualizacionOffline(guardadoEn)}
         </span>
       )}

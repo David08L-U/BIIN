@@ -359,6 +359,41 @@ public class AuthService(
     }
 
     /// <summary>
+    /// Paso intermedio de recuperación de contraseña: verifica que el código de 6 dígitos siga vigente
+    /// y sea correcto antes de habilitar el formulario de nueva contraseña (RF01, CU-01).
+    /// </summary>
+    public async Task VerificarCodigoRecuperacionAsync(
+        VerificarCodigoRecuperacionRequest req,
+        CancellationToken ct = default)
+    {
+        var correo = ValidacionUsuario.NormalizarCorreo(req.Correo);
+        var codigo = (req.Codigo ?? string.Empty).Trim();
+        var ahora = reloj.AhoraUtc;
+
+        var pendiente = await recuperacion.ObtenerAsync(correo, ct);
+        if (pendiente is null || pendiente.ExpiraEnUtc <= ahora)
+        {
+            if (pendiente is not null)
+                await recuperacion.EliminarAsync(correo, ct);
+            throw new ReglaNegocioException("El código de recuperación es inválido o venció. Solicita uno nuevo.");
+        }
+
+        if (!hash.Verificar(codigo, pendiente.HashCodigo))
+        {
+            var intentos = pendiente.Intentos + 1;
+            var restantes = _verificacion.IntentosMaximos - intentos;
+            if (restantes <= 0)
+                await recuperacion.EliminarAsync(correo, ct);
+            else
+                await recuperacion.GuardarAsync(pendiente with { Intentos = intentos }, ct);
+
+            throw new ReglaNegocioException(restantes <= 0
+                ? "Escribiste un código incorrecto demasiadas veces. Solicita un nuevo código de recuperación."
+                : $"El código no es correcto. Te quedan {restantes} {(restantes == 1 ? "intento" : "intentos")}.");
+        }
+    }
+
+    /// <summary>
     /// Paso 2 de recuperación de contraseña: valida el código, cambia la contraseña y revoca sesiones previas.
     /// </summary>
     public async Task ConfirmarRecuperacionContrasenaAsync(

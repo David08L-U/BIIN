@@ -426,6 +426,8 @@ public class AuthServiceTests
         var codigo = _correo.UltimoCodigoRecuperacion("ana@biin.test");
         Assert.Matches(@"^\d{6}$", codigo);
 
+        await _servicio.VerificarCodigoRecuperacionAsync(new VerificarCodigoRecuperacionRequest("ana@biin.test", $" {codigo} "));
+
         await _servicio.ConfirmarRecuperacionContrasenaAsync(
             new ConfirmarRecuperacionRequest("ana@biin.test", $" {codigo} ", "ClaveRecuperada99"));
 
