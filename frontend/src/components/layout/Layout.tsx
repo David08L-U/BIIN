@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { useAuth } from '../../features/auth/useAuth'
 import { useScrollAlNavegar } from '../../hooks/useScrollAlNavegar'
 import { IndicadorOffline } from '../../offline'
+import { SelectorIdioma } from '../../i18n/SelectorIdioma'
 import LogoBiin from '../ui/LogoBiin'
 import '../../styles/layout-inicio.css'
 
@@ -42,6 +43,7 @@ export default function Layout() {
   if (esAcceso) {
     return (
       <main id="contenido" className="biin-acceso">
+        <SelectorIdioma />
         <Outlet />
       </main>
     )
@@ -157,6 +159,7 @@ export default function Layout() {
             <span>Admin</span>
           </NavLink>
         )}
+        <SelectorIdioma />
       </nav>
 
       <dialog
