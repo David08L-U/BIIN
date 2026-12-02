@@ -51,6 +51,15 @@ public record SolicitarRecuperacionRequest(
     [EmailAddress(ErrorMessage = "El correo no tiene un formato válido.")]
     string Correo);
 
+public record VerificarCodigoRecuperacionRequest(
+    [Required(ErrorMessage = "El correo es obligatorio.")]
+    [EmailAddress(ErrorMessage = "El correo no tiene un formato válido.")]
+    string Correo,
+
+    [Required(ErrorMessage = "El código es obligatorio.")]
+    [RegularExpression(@"^\s*\d{6}\s*$", ErrorMessage = "El código tiene 6 dígitos.")]
+    string Codigo);
+
 public record ConfirmarRecuperacionRequest(
     [Required(ErrorMessage = "El correo es obligatorio.")]
     [EmailAddress(ErrorMessage = "El correo no tiene un formato válido.")]

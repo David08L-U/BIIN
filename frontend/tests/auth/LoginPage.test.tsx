@@ -72,9 +72,12 @@ describe('LoginPage', () => {
         })
       }
       if (url === '/api/auth/recuperar-contrasena') {
-        return new Response(JSON.stringify({ correo: 'ana@ejemplo.com', mensaje: 'Si el correo está registrado, enviamos un código.' }), {
+        return new Response(JSON.stringify({ correo: 'ana@ejemplo.com', mensaje: 'Te enviamos un código de 6 dígitos.' }), {
           status: 202, headers: { 'Content-Type': 'application/json' },
         })
+      }
+      if (url === '/api/auth/recuperar-contrasena/verificar-codigo') {
+        return new Response(null, { status: 204 })
       }
       if (url === '/api/auth/recuperar-contrasena/confirmar') {
         return new Response(null, { status: 204 })
@@ -96,12 +99,25 @@ describe('LoginPage', () => {
     await usuario.click(screen.getByRole('button', { name: 'Enviar código de recuperación' }))
     expect(await screen.findByRole('status')).toHaveTextContent('enviamos un código')
 
+    // Paso 2: primero valida el código antes de mostrar los campos de contraseña
+    expect(screen.queryByLabelText('Nueva contraseña')).not.toBeInTheDocument()
     await usuario.type(screen.getByLabelText('Código de 6 dígitos'), '123456')
+    await usuario.click(screen.getByRole('button', { name: 'Verificar código' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('Código verificado')
+
+    // Paso 3: doble cuadro de contraseña con validación de coincidencia
     await usuario.type(screen.getByLabelText('Nueva contraseña'), 'NuevaClave123')
+    await usuario.type(screen.getByLabelText('Confirmar nueva contraseña'), 'OtraClave999')
+    await usuario.click(screen.getByRole('button', { name: 'Guardar nueva contraseña' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('no coinciden')
+
+    await usuario.clear(screen.getByLabelText('Confirmar nueva contraseña'))
+    await usuario.type(screen.getByLabelText('Confirmar nueva contraseña'), 'NuevaClave123')
     await usuario.click(screen.getByRole('button', { name: 'Guardar nueva contraseña' }))
 
     expect(await screen.findByRole('status')).toHaveTextContent('Tu contraseña se actualizó correctamente')
     expect(solicitar).toHaveBeenCalledWith('/api/auth/recuperar-contrasena', expect.objectContaining({ method: 'POST' }))
+    expect(solicitar).toHaveBeenCalledWith('/api/auth/recuperar-contrasena/verificar-codigo', expect.objectContaining({ method: 'POST' }))
     expect(solicitar).toHaveBeenCalledWith('/api/auth/recuperar-contrasena/confirmar', expect.objectContaining({ method: 'POST' }))
   })
 

@@ -36,6 +36,12 @@ export default function DetalleRutaPublicada({
       <span className="destino-estado-salida">{ruta.codigo}</span>
       <button type="button" className="destino-boton-icono destino-favorito" aria-label={favorito ? 'Quitar ruta de favoritos' : 'Guardar ruta en favoritos'} aria-pressed={favorito} disabled={ocupado} onClick={() => void alternarFavorito()}><span className="biin-icon" aria-hidden="true">{favorito ? 'favorite' : 'favorite_border'}</span></button>
     </header>
+    {aviso && (
+      <p className="destino-nota-favorito" role="status">
+        {aviso}
+        {requiereSesion && <> <Link to="/login" state={{ desde }}>Iniciar sesión</Link></>}
+      </p>
+    )}
     {origenOffline && (
       <div className="offline-copia-aviso" role="status">
         <strong>Mostrando copia guardada sin conexión</strong>
@@ -61,6 +67,5 @@ export default function DetalleRutaPublicada({
     <div className="destino-servicios"><HorariosRuta horarios={ruta.horarios} /><TarifasRuta ruta={ruta} /><SalidasRuta salidas={ruta.proximasSalidas} /></div>
     </div>
     <section className="destino-tarjeta destino-cultura"><FotografiaPublicada src={foto?.urlArchivo} alt={foto?.textoAlternativo || ruta.titulo} /><CreditosFotografia texto={descripcion.creditos} /><div className="destino-planificador"><h2>Descubre {destino?.localidad ?? ruta.titulo} a tu ritmo</h2><RecorridosDestino idLocalidad={destino?.idLocalidad} idRuta={ruta.idRuta} /></div></section>
-    <p className="destino-nota-favorito" role="status">{aviso}{requiereSesion && <> <Link to="/login" state={{ desde }}>Iniciar sesión</Link></>}</p>
   </article>
 }

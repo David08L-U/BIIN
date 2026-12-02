@@ -15,8 +15,8 @@ export default function AdminGeografiaPanel() {
   const [nombreLocalidad, setNombreLocalidad] = useState('')
 
   const [referencia, setReferencia] = useState('')
-  const [latitud, setLatitud] = useState('20.9674')
-  const [longitud, setLongitud] = useState('-89.6237')
+  const [latitud, setLatitud] = useState('')
+  const [longitud, setLongitud] = useState('')
 
   const cargarBase = useCallback(async () => {
     setError(null)
@@ -115,6 +115,8 @@ export default function AdminGeografiaPanel() {
         longitud: Number(longitud),
       })
       setReferencia('')
+      setLatitud('')
+      setLongitud('')
       setMensaje(`Ubicación #${creada.idUbicacion} guardada en ${creada.localidad}.`)
       await cargarUbicaciones(Number(idLocalidadVer))
     } catch (err) {
@@ -176,12 +178,26 @@ export default function AdminGeografiaPanel() {
             <input value={referencia} onChange={e => setReferencia(e.target.value)} placeholder="Frente al parque principal" />
           </label>
           <label>
-            Latitud (Yucatán: 19.40 a 21.80)
-            <input type="number" step="0.000001" required value={latitud} onChange={e => setLatitud(e.target.value)} />
+            Latitud (19.40 a 21.80)
+            <input
+              type="number"
+              step="0.000001"
+              required
+              placeholder={ubicaciones[0] ? `Ej. ${ubicaciones[0].latitud}` : 'Ej. 20.9674'}
+              value={latitud}
+              onChange={e => setLatitud(e.target.value)}
+            />
           </label>
           <label>
-            Longitud (Yucatán: -90.60 a -87.30)
-            <input type="number" step="0.000001" required value={longitud} onChange={e => setLongitud(e.target.value)} />
+            Longitud (-90.60 a -87.30)
+            <input
+              type="number"
+              step="0.000001"
+              required
+              placeholder={ubicaciones[0] ? `Ej. ${ubicaciones[0].longitud}` : 'Ej. -89.6237'}
+              value={longitud}
+              onChange={e => setLongitud(e.target.value)}
+            />
           </label>
           <div className="admin-actions" style={{ gridColumn: '1 / -1' }}>
             <button type="submit" className="admin-btn admin-btn--secundario">Registrar ubicación</button>

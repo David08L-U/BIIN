@@ -10,6 +10,7 @@ import type {
   RegistroPendiente,
   RegistroRequest,
   SolicitarRecuperacionRequest,
+  VerificarCodigoRecuperacionRequest,
   VerificarRegistroRequest,
 } from '../../types/auth'
 
@@ -28,6 +29,8 @@ export const authApi = {
   cambiarContrasena: (datos: CambiarContrasenaRequest) => api.put<void>('/auth/contrasena', datos),
   solicitarRecuperacion: (datos: SolicitarRecuperacionRequest) =>
     api.post<RecuperacionIniciadaResponse>('/auth/recuperar-contrasena', datos),
+  verificarCodigoRecuperacion: (datos: VerificarCodigoRecuperacionRequest) =>
+    api.post<void>('/auth/recuperar-contrasena/verificar-codigo', datos),
   confirmarRecuperacion: (datos: ConfirmarRecuperacionRequest) =>
     api.post<void>('/auth/recuperar-contrasena/confirmar', datos),
 }

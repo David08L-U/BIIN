@@ -129,6 +129,20 @@ public class AuthController(AuthService auth) : ControllerBase
         SolicitarRecuperacionRequest req, CancellationToken ct) =>
         Accepted(await auth.SolicitarRecuperacionContrasenaAsync(req, ct));
 
+    /// <summary>Verifica que el código de recuperación sea válido antes de pedir la nueva contraseña (RF01, CU-01).</summary>
+    [AllowAnonymous]
+    [HttpPost("recuperar-contrasena/verificar-codigo")]
+    [EnableRateLimiting(PoliticasRateLimit.Autenticacion)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
+    public async Task<IActionResult> VerificarCodigoRecuperacion(
+        VerificarCodigoRecuperacionRequest req, CancellationToken ct)
+    {
+        await auth.VerificarCodigoRecuperacionAsync(req, ct);
+        return NoContent();
+    }
+
     /// <summary>Confirma el código de recuperación, guarda la nueva contraseña y revoca sesiones previas (RF01, CU-01).</summary>
     [AllowAnonymous]
     [HttpPost("recuperar-contrasena/confirmar")]
