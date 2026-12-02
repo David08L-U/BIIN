@@ -24,6 +24,7 @@ export default function RegistroPage() {
   const [campoConError, setCampoConError] =
     useState<CampoRegistro | null>(null)
   const [enviando, setEnviando] = useState(false)
+  const [mostrarContrasena, setMostrarContrasena] = useState(false)
   // Con un registro pendiente se muestra el paso del código; al volver, el formulario conserva lo escrito
   const [pendiente, setPendiente] = useState<RegistroPendiente | null>(null)
 
@@ -162,7 +163,7 @@ export default function RegistroPage() {
           id="registro-contrasena"
           etiqueta="Contraseña"
           name="contrasena"
-          type="password"
+          type={mostrarContrasena ? 'text' : 'password'}
           autoComplete="new-password"
           required
           minLength={8}
@@ -170,6 +171,12 @@ export default function RegistroPage() {
           disabled={enviando}
           value={contrasena}
           onChange={e => setContrasena(e.target.value)}
+          accion={{
+            etiqueta: mostrarContrasena ? 'Ocultar contraseña' : 'Mostrar contraseña',
+            activa: mostrarContrasena,
+            alActivar: () => setMostrarContrasena(actual => !actual),
+            icono: mostrarContrasena ? 'visibility_off' : 'visibility',
+          }}
           aria-invalid={campoConError === 'contrasena' || undefined}
           aria-describedby={
             campoConError === 'contrasena'
@@ -193,11 +200,14 @@ export default function RegistroPage() {
         </Boton>
       </form>
 
-      <p>
+      <p className="auth-cambiar">
         ¿Ya tienes cuenta?{' '}
         <Link to="/login" state={{ desde }}>
           Inicia sesión
         </Link>
+      </p>
+      <p className="auth-cambiar">
+        <Link to="/privacidad">Política de privacidad</Link>
       </p>
     </section>
   )

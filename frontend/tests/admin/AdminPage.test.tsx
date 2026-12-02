@@ -101,4 +101,30 @@ describe('panel de administración (/admin, RF12 / CU-12)', () => {
     expect(await screen.findByText(/Se generaron 6 salidas/)).toBeInTheDocument()
     expect(fetch.mock.calls.some(c => c[0] === '/api/admin/rutas/1/salidas/generar')).toBe(true)
   })
+
+  it('muestra el diagnóstico SMTP en la pestaña Correo SMTP', async () => {
+    simularApi(url => {
+      if (url.pathname === '/api/admin/correo/estado') {
+        return {
+          configurado: false,
+          modo: 'sin_configurar',
+          servidor: null,
+          puerto: 587,
+          usarSsl: true,
+          remitente: null,
+          timeoutSegundos: 15,
+          configuracionValida: false,
+        }
+      }
+      if (url.pathname === '/api/admin/unidades') return []
+      return pagina([])
+    })
+
+    montar(<AdminPage />, '/admin', '/admin', contextoAdmin())
+    fireEvent.click(screen.getByRole('tab', { name: 'Correo SMTP' }))
+
+    expect(await screen.findByRole('heading', { name: 'Diagnóstico de correo SMTP' })).toBeInTheDocument()
+    expect(await screen.findByText('Sin configurar')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Enviar correo de prueba' })).toBeDisabled()
+  })
 })

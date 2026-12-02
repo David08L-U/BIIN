@@ -14,23 +14,33 @@ public class DiagnosticoCorreoService(
     IOptions<CorreoOptions> opciones,
     IHostEnvironment entorno,
     IReloj reloj,
-    ILogger<SmtpEnvioCorreo> loggerSmtp) : IDiagnosticoCorreo
+    IHttpClientFactory httpClientFactory,
+    ILogger<SmtpEnvioCorreo> loggerSmtp,
+    ILogger<BrevoEnvioCorreo> loggerBrevo) : IDiagnosticoCorreo
 {
     public EstadoCorreoDto ObtenerEstado()
     {
         var o = opciones.Value;
         var observaciones = o.ValidarConfiguracion();
 
-        var modo = o.Configurado
-            ? "smtp"
-            : entorno.IsDevelopment() ? "desarrollo_log" : "sin_configurar";
+        var modo = o.UsaBrevo
+            ? "brevo_https"
+            : o.Configurado
+                ? "smtp"
+                : entorno.IsDevelopment() ? "desarrollo_log" : "sin_configurar";
+
+        var servidor = o.UsaBrevo
+            ? BrevoEnvioCorreo.HostApi
+            : o.Configurado ? o.Servidor : null;
+        var puerto = o.UsaBrevo ? BrevoEnvioCorreo.PuertoApi : o.Puerto;
+        var usarSsl = o.UsaBrevo || o.UsarSsl;
 
         return new EstadoCorreoDto(
             Configurado: o.Configurado,
             Modo: modo,
-            Servidor: o.Configurado ? o.Servidor : null,
-            Puerto: o.Puerto,
-            UsarSsl: o.UsarSsl,
+            Servidor: servidor,
+            Puerto: puerto,
+            UsarSsl: usarSsl,
             Remitente: o.Configurado && !string.IsNullOrWhiteSpace(o.RemitenteEfectivo) ? o.RemitenteEfectivo : null,
             TimeoutSegundos: o.TimeoutSegundos,
             ConfiguracionValida: o.Configurado && observaciones.Count == 0,
@@ -46,7 +56,7 @@ public class DiagnosticoCorreoService(
 
         if (!o.Configurado)
             throw new ServicioNoDisponibleException(
-                "No hay un servidor SMTP configurado en Correo:Servidor. Configúralo en appsettings.Development.json o variables de entorno.");
+                "No hay correo configurado (Correo:BrevoApiKey o Correo:Servidor). Configúralo en appsettings.Development.json o variables de entorno.");
 
         var observaciones = o.ValidarConfiguracion();
         if (observaciones.Count > 0)
@@ -54,30 +64,47 @@ public class DiagnosticoCorreoService(
 
         var ahoraUtc = reloj.AhoraUtc;
         var horaLocal = ZonaYucatan.ALocal(ahoraUtc).ToString("dd/MM/yyyy HH:mm");
+        var servidor = o.UsaBrevo ? BrevoEnvioCorreo.HostApi : o.Servidor;
+        var puerto = o.UsaBrevo ? BrevoEnvioCorreo.PuertoApi : o.Puerto;
         var texto = $"""
-            Verificación de correo SMTP de BIIN.
+            Verificación de correo de BIIN.
 
-            Este mensaje confirma que el servidor SMTP configurado ({o.Servidor}:{o.Puerto}) envía correos correctamente.
+            Este mensaje confirma que el servicio configurado ({servidor}:{puerto}) envía correos correctamente.
             Fecha y hora (Yucatán): {horaLocal}
             """;
 
-        var smtp = new SmtpEnvioCorreo(opciones, loggerSmtp);
         try
         {
-            await smtp.EnviarMensajeAsync(
-                destino,
-                nombreDestinatario: null,
-                asunto: "BIIN — Verificación de configuración SMTP",
-                textoPlano: texto,
-                html: null,
-                propositoLog: "correo de verificación SMTP",
-                ct);
+            if (o.UsaBrevo)
+            {
+                var brevo = new BrevoEnvioCorreo(httpClientFactory, opciones, loggerBrevo);
+                await brevo.EnviarMensajeAsync(
+                    destino,
+                    nombreDestinatario: null,
+                    asunto: "BIIN — Verificación de envío de correo",
+                    textoPlano: texto,
+                    html: null,
+                    propositoLog: "correo de verificación Brevo",
+                    ct);
+            }
+            else
+            {
+                var smtp = new SmtpEnvioCorreo(opciones, loggerSmtp);
+                await smtp.EnviarMensajeAsync(
+                    destino,
+                    nombreDestinatario: null,
+                    asunto: "BIIN — Verificación de configuración SMTP",
+                    textoPlano: texto,
+                    html: null,
+                    propositoLog: "correo de verificación SMTP",
+                    ct);
+            }
         }
         catch (InvalidOperationException ex)
         {
             throw new ServicioNoDisponibleException(ex.Message);
         }
 
-        return new PruebaCorreoResultadoDto(destino, o.Servidor, o.Puerto, ahoraUtc);
+        return new PruebaCorreoResultadoDto(destino, servidor, puerto, ahoraUtc);
     }
 }

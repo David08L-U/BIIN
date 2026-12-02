@@ -24,6 +24,7 @@ export interface FavoritoPerfil {
 export interface DatosPerfil {
   nombre: string
   correo: string
+  accesoGoogle?: boolean
   telefono?: string
   foto?: string
   periodo: string
@@ -178,8 +179,19 @@ export default function PerfilVista({
           </label>
           <label>
             Correo electrónico
-            <input type="email" required value={correoEdit} onChange={e => setCorreoEdit(e.target.value)} disabled={ocupado} />
+            <input
+              type="email"
+              required
+              value={correoEdit}
+              onChange={e => setCorreoEdit(e.target.value)}
+              disabled={ocupado || datos.accesoGoogle}
+            />
           </label>
+          {datos.accesoGoogle && (
+            <p className="perfil-nota">
+              Tu correo está vinculado a tu cuenta de Google y no se modifica desde aquí para mantener tu acceso sincronizado.
+            </p>
+          )}
           <div className="perfil-form-botones">
             <button type="submit" className="perfil-editar" disabled={ocupado}>{ocupado ? 'Guardando…' : 'Guardar cambios'}</button>
             <button type="button" className="perfil-enlace" onClick={() => setPanelCuenta('ninguno')}>Cancelar</button>
@@ -195,7 +207,7 @@ export default function PerfilVista({
         </div>
         <div className="perfil-identidad-texto">
           <h2>{datos.nombre}</h2>
-          <p className="perfil-cuenta"><Icono nombre="person" />{demostracion ? 'Cuenta de ejemplo' : 'Cuenta BIIN'}</p>
+          <p className="perfil-cuenta"><Icono nombre="person" />{demostracion ? 'Cuenta de ejemplo' : datos.accesoGoogle ? 'Cuenta vinculada con Google' : 'Cuenta BIIN'}</p>
           <p className="perfil-contacto"><Icono nombre="mail" /><span>{datos.correo}</span></p>
           <p className="perfil-contacto"><Icono nombre="call" /><span>{datos.telefono ?? 'Teléfono no disponible'}</span></p>
         </div>
@@ -270,7 +282,7 @@ export default function PerfilVista({
             <ul className="perfil-itinerarios">
               {datos.favoritos.map(fav => (
                 <li className="perfil-tarjeta perfil-itinerario" key={fav.idRecurso}>
-                  <div className="perfil-itinerario-iconos"><span className="perfil-icono-cuadro"><Icono nombre="favorite" /></span><span>{fav.tipo}</span></div>
+                  <div className="perfil-itinerario-iconos"><span className="perfil-icono-cuadro"><Icono nombre="favorite" /></span><span>{fav.tipo === 'negocio' ? 'Gastronomía' : fav.tipo === 'lugar' ? 'Lugar' : fav.tipo === 'evento' ? 'Evento' : fav.tipo === 'ruta' ? 'Ruta' : fav.tipo}</span></div>
                   <h3>{fav.titulo}</h3>
                   {fav.localidad && <p><Icono nombre="pin_drop" />{fav.localidad}</p>}
                   <Link to={fav.url} className="perfil-ver-ruta">Abrir {fav.titulo}</Link>
@@ -297,6 +309,11 @@ export default function PerfilVista({
         {panelCuenta === 'contrasena' && (
           <form className="perfil-tarjeta perfil-form-cuenta" onSubmit={e => void guardarContrasena(e)}>
             <h3>Actualizar contraseña</h3>
+            {datos.accesoGoogle && (
+              <p className="perfil-nota">
+                Iniciaste sesión con Google. Si nunca creaste una contraseña local en BIIN, puedes definir una primero desde «¿Olvidaste tu contraseña?» en la pantalla de acceso.
+              </p>
+            )}
             <label>
               Contraseña actual
               <input type="password" required value={claveActual} onChange={e => setClaveActual(e.target.value)} disabled={ocupado} />
@@ -320,7 +337,11 @@ export default function PerfilVista({
         {panelCuenta === 'desactivar' && (
           <form className="perfil-tarjeta perfil-form-cuenta" onSubmit={e => void confirmarDesactivacion(e)}>
             <h3>Desactivar cuenta</h3>
-            <p>Esta acción cierra tu sesión y desactiva tu acceso a BIIN. Confirma tu contraseña actual para continuar.</p>
+            <p>
+              {datos.accesoGoogle
+                ? 'Esta acción cierra tu sesión y desactiva tu acceso a BIIN. Como iniciaste sesión con Google, si aún no tienes una contraseña local en BIIN, defínela primero en «¿Olvidaste tu contraseña?» o escríbenos a biin.yucatan@gmail.com.'
+                : 'Esta acción cierra tu sesión y desactiva tu acceso a BIIN. Confirma tu contraseña actual para continuar.'}
+            </p>
             <label>
               Contraseña actual para confirmar
               <input type="password" required value={claveDesactivar} onChange={e => setClaveDesactivar(e.target.value)} disabled={ocupado} />

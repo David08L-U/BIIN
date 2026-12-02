@@ -9,7 +9,7 @@ import { perfilApi } from '../api'
 import PerfilVista from '../components/PerfilVista'
 
 export default function PerfilPage() {
-  const { usuario, cerrarSesion, actualizarUsuario } = useAuth()
+  const { usuario, accesoGoogle = false, cerrarSesion, actualizarUsuario } = useAuth()
   const navegar = useNavigate()
   if (!usuario) return null
   return (
@@ -18,6 +18,7 @@ export default function PerfilPage() {
       idUsuario={usuario.idUsuario}
       nombre={usuario.nombre}
       correo={usuario.correo}
+      accesoGoogle={accesoGoogle}
       cerrar={() => { cerrarSesion(); navegar('/login', { replace: true }) }}
       onActualizarPerfil={async datos => {
         const actualizado = await perfilApi.actualizar(datos)
@@ -46,6 +47,7 @@ function PerfilCuenta({
   idUsuario,
   nombre,
   correo,
+  accesoGoogle,
   cerrar,
   onActualizarPerfil,
   onCambiarContrasena,
@@ -54,6 +56,7 @@ function PerfilCuenta({
   idUsuario: number
   nombre: string
   correo: string
+  accesoGoogle: boolean
   cerrar: () => void
   onActualizarPerfil: (datos: { nombre: string; correo: string }) => Promise<void>
   onCambiarContrasena: (datos: { contrasenaActual: string; contrasenaNueva: string }) => Promise<void>
@@ -70,6 +73,7 @@ function PerfilCuenta({
         datos={{
           nombre,
           correo,
+          accesoGoogle,
           periodo,
           movilidad: [null, null, null],
           cargandoItinerarios: consulta.cargando,

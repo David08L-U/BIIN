@@ -51,11 +51,14 @@ public static class DependencyInjection
     {
         services.Configure<CorreoOptions>(config.GetSection(CorreoOptions.Seccion));
         services.Configure<VerificacionCorreoOptions>(config.GetSection(VerificacionCorreoOptions.Seccion));
+        services.AddHttpClient("BrevoCorreo");
 
         services.AddSingleton<IEnvioCorreo>(sp =>
         {
-            var correo = sp.GetRequiredService<IOptions<CorreoOptions>>();
-            if (correo.Value.Configurado)
+            var correo = sp.GetRequiredService<IOptions<CorreoOptions>>().Value;
+            if (correo.UsaBrevo)
+                return ActivatorUtilities.CreateInstance<BrevoEnvioCorreo>(sp);
+            if (correo.Configurado)
                 return ActivatorUtilities.CreateInstance<SmtpEnvioCorreo>(sp);
             return sp.GetRequiredService<IHostEnvironment>().IsDevelopment()
                 ? ActivatorUtilities.CreateInstance<RegistroEnvioCorreo>(sp)

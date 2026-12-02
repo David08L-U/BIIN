@@ -71,7 +71,16 @@ export function ExplorarDetallePage() {
     {tipo === 'lugar' && <><p>Costo de acceso: {moneda(contenido.costoAcceso)}</p><p>{contenido.condicionesAcceso ?? 'Condiciones de acceso sin confirmar.'}</p></>}
     {tipo === 'negocio' && <>
       {contenido.abiertoHoy === false && <p className="explorar-cerrado" role="status"><strong>Cerrado temporalmente hoy</strong></p>}
-      <p>Precios aproximados: {moneda(contenido.precioMinimoAprox)} a {moneda(contenido.precioMaximoAprox)}</p>
+      <p>
+        Precios aproximados:{' '}
+        {contenido.precioMinimoAprox === null && contenido.precioMaximoAprox === null
+          ? 'Sin confirmar'
+          : contenido.precioMinimoAprox !== null && contenido.precioMaximoAprox !== null
+            ? `${moneda(contenido.precioMinimoAprox)} a ${moneda(contenido.precioMaximoAprox)}`
+            : contenido.precioMinimoAprox !== null
+              ? `Desde ${moneda(contenido.precioMinimoAprox)}`
+              : `Hasta ${moneda(contenido.precioMaximoAprox)}`}
+      </p>
       {contenido.telefono && <p>Teléfono / WhatsApp: {contenido.telefono}</p>}
       {contenido.detallesGiro && (
         <section aria-label="Detalles del negocio">

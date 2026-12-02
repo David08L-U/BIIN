@@ -5,8 +5,28 @@ import { authApi } from './api'
 import { AuthContext, type AuthContextValor } from './authContextValor'
 import { expiracionJwtEnMs } from './expiracionJwt'
 
+const CLAVE_ORIGEN_ACCESO = 'biin.origenAcceso'
+
+function leerAccesoGoogle(): boolean {
+  try {
+    return localStorage.getItem(CLAVE_ORIGEN_ACCESO) === 'google'
+  } catch {
+    return false
+  }
+}
+
+function guardarAccesoGoogle(esGoogle: boolean) {
+  try {
+    if (esGoogle) localStorage.setItem(CLAVE_ORIGEN_ACCESO, 'google')
+    else localStorage.removeItem(CLAVE_ORIGEN_ACCESO)
+  } catch {
+    // Sin almacenamiento disponible
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [usuario, setUsuario] = useState<Usuario | null>(null)
+  const [accesoGoogle, setAccesoGoogle] = useState(() => leerAccesoGoogle())
   const [cargando, setCargando] = useState(() => tokenAlmacenado.leer() !== null)
   const [errorRestauracion, setErrorRestauracion] = useState<string | null>(null)
 
@@ -54,8 +74,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => window.clearTimeout(timer)
   }, [usuario, reintentarRestauracion])
 
-  const aplicar = useCallback((respuesta: AuthResponse): Usuario => {
+  const aplicar = useCallback((respuesta: AuthResponse, esGoogle = false): Usuario => {
     tokenAlmacenado.guardar(respuesta.token)
+    guardarAccesoGoogle(esGoogle)
+    setAccesoGoogle(esGoogle)
     setUsuario(respuesta.usuario)
     setErrorRestauracion(null)
     setCargando(false)
@@ -65,24 +87,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const valor = useMemo<AuthContextValor>(
     () => ({
       usuario,
+      accesoGoogle,
       cargando,
       errorRestauracion,
       reintentarRestauracion,
-      iniciarSesion: async (datos) => aplicar(await authApi.login(datos)),
-      iniciarSesionConGoogle: async (token) => aplicar(await authApi.loginGoogle(token)),
+      iniciarSesion: async (datos) => aplicar(await authApi.login(datos), false),
+      iniciarSesionConGoogle: async (token) => aplicar(await authApi.loginGoogle(token), true),
       registrarse: (datos) => authApi.registro(datos),
-      verificarRegistro: async (datos) => { aplicar(await authApi.verificarRegistro(datos)) },
+      verificarRegistro: async (datos) => { aplicar(await authApi.verificarRegistro(datos), false) },
       reenviarCodigo: (correo) => authApi.reenviarCodigo(correo),
       actualizarUsuario: (nuevo) => setUsuario(nuevo),
       cerrarSesion: () => {
+        if (tokenAlmacenado.leer()) {
+          // Revoca el JWT en el backend (RNF04 / CU-01) antes de limpiar el almacenamiento local.
+          void authApi.logout().catch(() => {})
+        }
         tokenAlmacenado.borrar()
+        guardarAccesoGoogle(false)
+        setAccesoGoogle(false)
         setUsuario(null)
         setErrorRestauracion(null)
         setCargando(false)
       },
       tieneRol: (rol) => usuario?.roles.includes(rol) ?? false,
     }),
-    [usuario, cargando, errorRestauracion, reintentarRestauracion, aplicar],
+    [usuario, accesoGoogle, cargando, errorRestauracion, reintentarRestauracion, aplicar],
   )
 
   return <AuthContext.Provider value={valor}>{children}</AuthContext.Provider>

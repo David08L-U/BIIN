@@ -1,6 +1,8 @@
 import { api } from '../../services/api'
 import type {
   BitacoraEntrada,
+  EstadoCorreoAdmin,
+  PruebaCorreoResultadoAdmin,
   CategoriaCatalogo,
   ContenidoAdmin,
   EstadoEventoAdmin,
@@ -166,5 +168,11 @@ export const adminApi = {
   bitacora: {
     listar: (f?: { tabla?: string; accion?: string; desde?: string; hasta?: string; tamano?: number }, signal?: AbortSignal) =>
       api.get<PaginaAdmin<BitacoraEntrada>>(`/admin/bitacora${qs({ tabla: f?.tabla, accion: f?.accion, desde: f?.desde, hasta: f?.hasta, tamano: f?.tamano ?? 50 })}`, signal),
+  },
+
+  correo: {
+    estado: (signal?: AbortSignal) => api.get<EstadoCorreoAdmin>('/admin/correo/estado', signal),
+    probar: (correoDestino: string) =>
+      api.post<PruebaCorreoResultadoAdmin>('/admin/correo/prueba', { correoDestino }),
   },
 }

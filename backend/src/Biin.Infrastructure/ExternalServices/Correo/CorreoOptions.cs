@@ -20,10 +20,14 @@ public class CorreoOptions
     /// <summary>Dirección que aparece como remitente; si va vacía se usa <see cref="Usuario"/>.</summary>
     public string Remitente { get; set; } = string.Empty;
     public string NombreRemitente { get; set; } = "BIIN Yucatán";
-    /// <summary>Tiempo máximo de espera al servidor SMTP en segundos.</summary>
+    /// <summary>Tiempo máximo de espera al servidor SMTP o API HTTP en segundos.</summary>
     public int TimeoutSegundos { get; set; } = 15;
+    /// <summary>API Key de Brevo para envío transaccional por HTTPS (puerto 443, útil cuando el hosting bloquea SMTP).</summary>
+    public string BrevoApiKey { get; set; } = string.Empty;
 
-    public bool Configurado => !string.IsNullOrWhiteSpace(Servidor);
+    public bool UsaBrevo => !string.IsNullOrWhiteSpace(BrevoApiKey);
+
+    public bool Configurado => UsaBrevo || !string.IsNullOrWhiteSpace(Servidor);
 
     public string RemitenteEfectivo => string.IsNullOrWhiteSpace(Remitente) ? Usuario : Remitente;
 
@@ -33,17 +37,20 @@ public class CorreoOptions
         if (!Configurado)
             return observaciones;
 
-        if (Puerto is < 1 or > 65535)
-            observaciones.Add("Correo:Puerto debe estar entre 1 y 65535.");
-
         if (TimeoutSegundos is < 1 or > 120)
             observaciones.Add("Correo:TimeoutSegundos debe estar entre 1 y 120 segundos.");
 
         if (string.IsNullOrWhiteSpace(RemitenteEfectivo) || !MailAddress.TryCreate(RemitenteEfectivo, out _))
             observaciones.Add("Debes configurar un remitente válido en Correo:Remitente o Correo:Usuario.");
 
-        if (!string.IsNullOrWhiteSpace(Usuario) && string.IsNullOrWhiteSpace(Contrasena))
-            observaciones.Add("Correo:Usuario está configurado pero falta Correo:Contrasena.");
+        if (!UsaBrevo)
+        {
+            if (Puerto is < 1 or > 65535)
+                observaciones.Add("Correo:Puerto debe estar entre 1 y 65535.");
+
+            if (!string.IsNullOrWhiteSpace(Usuario) && string.IsNullOrWhiteSpace(Contrasena))
+                observaciones.Add("Correo:Usuario está configurado pero falta Correo:Contrasena.");
+        }
 
         return observaciones;
     }
