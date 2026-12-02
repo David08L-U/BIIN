@@ -21,6 +21,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Biin.Application\Biin.Application.csproj" />
     <ProjectReference Include="..\..\src\Biin.Domain\Biin.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Biin.Api\Biin.Api.csproj" />
   </ItemGroup>
 
 </Project>

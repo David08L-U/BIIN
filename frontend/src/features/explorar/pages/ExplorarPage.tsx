@@ -99,16 +99,6 @@ export function ExplorarDetallePage() {
           {contenido.detallesGiro.aceptaTarjeta !== null && contenido.detallesGiro.aceptaTarjeta !== undefined && (
             <p>{contenido.detallesGiro.aceptaTarjeta ? 'Acepta pago con tarjeta' : 'Solo efectivo'}</p>
           )}
-          {(contenido.detallesGiro.tarifaNocheDesde != null || contenido.detallesGiro.tarifaNocheHasta != null) && (
-            <p>Tarifa por noche: {moneda(contenido.detallesGiro.tarifaNocheDesde ?? null)} a {moneda(contenido.detallesGiro.tarifaNocheHasta ?? null)}</p>
-          )}
-          {(contenido.detallesGiro.checkIn || contenido.detallesGiro.checkOut) && (
-            <p>Check-in: {contenido.detallesGiro.checkIn ?? '—'} · Check-out: {contenido.detallesGiro.checkOut ?? '—'}</p>
-          )}
-          {contenido.detallesGiro.servicios && contenido.detallesGiro.servicios.length > 0 && (
-            <p>Servicios: {contenido.detallesGiro.servicios.join(' · ')}</p>
-          )}
-          {contenido.detallesGiro.contactoReserva && <p>Reservas: {contenido.detallesGiro.contactoReserva}</p>}
         </section>
       )}
     </>}
@@ -149,7 +139,7 @@ export default function ExplorarPage() {
     if (clave === 'pueblo') nuevos.delete('localidad')
     setParams(nuevos, { replace: true })
   }
-  return <section className="explorar plan"><header className="explorar-cabecera"><h1>Explorar lugares</h1><p>Descubre lugares, gastronomía y eventos publicados en BIIN.</p></header>
+  return <section className="explorar plan"><header className="explorar-cabecera"><h1>Explorar lugares</h1><p>Descubre lugares, gastronomía, comercios locales y eventos publicados en BIIN.</p></header>
     <div className="explorar-filtros">
       <label>Buscar pueblo<input type="search" placeholder="Izamal, Homún o Valladolid" value={busquedaPueblo} onChange={e => cambiar('pueblo', e.target.value)} /></label>
       <label>Tipo de contenido<select value={tipo ?? ''} onChange={e => cambiar('tipo', e.target.value)}><option value="">Todos</option><option value="lugar">Lugares</option><option value="negocio">Gastronomía y negocios</option><option value="evento">Eventos</option></select></label>

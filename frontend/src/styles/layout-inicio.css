@@ -694,7 +694,7 @@
 
   .biin-nav {
     grid-row: 2;
-    position: sticky;
+    position: relative;
     top: 0;
     bottom: auto;
     left: auto;

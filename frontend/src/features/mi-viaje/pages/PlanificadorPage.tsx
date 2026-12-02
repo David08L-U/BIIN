@@ -16,7 +16,7 @@ import EtapasRecorridoApi from '../components/EtapasRecorridoApi'
 import ConsejosBiin from '../components/ConsejosBiin'
 import { incluyeCenote } from '../plan/consejos'
 import ModosPlan from '../components/ModosPlan'
-import { cabeVentana, leerModalidad, modalidadPredeterminada, modalidadesVisita, proyectarVisita, sumarDias } from '../plan/modalidadVisita'
+import { cabeVentana, leerModalidad, leerModalidadEnlace, modalidadPredeterminada, modalidadesVisita, proyectarVisita, sumarDias } from '../plan/modalidadVisita'
 import { duracionPlan } from '../plan/duracion'
 import { itinerariosApi } from '../api'
 import '../../../styles/planificador.css'
@@ -35,7 +35,7 @@ export default function PlanificadorPage({ modo }: { modo: 'recomendado' | 'pers
 
 function PlanificadorContenido({ recorrido, opciones, base, idRuta, modo }: { recorrido: RecorridoDetalle; opciones: RecorridoResumen[]; base: string; idRuta?: number; modo: 'recomendado' | 'personalizado' }) {
   const [params, setParams] = useSearchParams()
-  const modalidad = leerModalidad(params.get('duracion')) ??
+  const modalidad = leerModalidadEnlace(params) ??
     (!params.has('duracion') && !params.has('inicio') ? modalidadPredeterminada : undefined)
   const regla = modalidad ? modalidadesVisita[modalidad] : undefined
   const [config, setConfig] = useState(() => {

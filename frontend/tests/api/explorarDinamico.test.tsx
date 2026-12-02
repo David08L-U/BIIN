@@ -19,6 +19,7 @@ describe('exploración conectada', () => {
     expect(await screen.findByRole('link', { name: 'Ver detalle de [PRUEBA] Jardín' })).toHaveAttribute('href', '/explorar/lugar/721?tipo=lugar')
     await screen.findByRole('option', { name: 'Homún · Homún' })
     expect(screen.queryByLabelText('Buscar contenido')).not.toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: /hospedaje|hotel/i })).not.toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('Buscar pueblo'), { target: { value: 'HOMUN' } })
     await screen.findByRole('option', { name: 'Homún · Homún' })
     expect(screen.queryByRole('option', { name: 'Izamal · Izamal' })).not.toBeInTheDocument()
@@ -134,6 +135,12 @@ describe('exploración conectada', () => {
     const escritura = fetch.mock.calls.find(c => c[1]?.method === 'POST')!
     expect(escritura[0]).toBe('/api/itinerarios/345/actividades')
     expect(JSON.parse(escritura[1]!.body as string)).toEqual({ idRecurso: 721 })
+  })
+  it('omite campos antiguos de alojamiento al mostrar un comercio local', async () => {
+    simularApi(() => ({ ...contenido, precioMinimoAprox: 100, precioMaximoAprox: 200, detallesGiro: { rangoPrecio: '$100–200', platillosDestacados: 'Panuchos', tarifaNocheDesde: 900, checkIn: '15:00', checkOut: '12:00', servicios: ['Alberca'], contactoReserva: 'reservas@ejemplo.test' } }))
+    montar(<ExplorarDetallePage />, '/explorar/:tipo/:id', '/explorar/negocio/721', contexto(null))
+    expect(await screen.findByText('Platillos destacados: Panuchos')).toBeInTheDocument()
+    expect(screen.queryByText(/Tarifa por noche|Check-in|Check-out|Reservas:|Alberca/)).not.toBeInTheDocument()
   })
   it('rechaza un tipo o identificador no permitido sin hacer consultas', async () => {
     const fetch = simularApi(() => contenido)

@@ -23,6 +23,12 @@ export function leerModalidad(valor: string | null): ModalidadVisita | undefined
   return valor && Object.hasOwn(modalidadesVisita, valor) ? valor as ModalidadVisita : undefined
 }
 
+export function leerModalidadEnlace(params: URLSearchParams): ModalidadVisita | undefined {
+  if (params.has('duracion')) return leerModalidad(params.get('duracion'))
+  const tiempoAnterior = params.get('tiempo')
+  return leerModalidad(tiempoAnterior === 'fin-semana' ? 'fin-de-semana' : tiempoAnterior)
+}
+
 export function sumarDias(fecha: string, dias: number) {
   if (!fechaValida(fecha)) return fecha
   const utc = Date.parse(`${fecha}T12:00:00Z`)

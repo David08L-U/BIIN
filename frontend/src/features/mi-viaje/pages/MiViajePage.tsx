@@ -93,7 +93,7 @@ function MisViajes({ idUsuario, nombre }: { idUsuario: number; nombre: string })
     consulta.reintentar()
   }
 
-  return <section className="plan plan-mis-viajes"><h1>Mis itinerarios</h1><p>Guardados en la cuenta de {nombre}.</p><EstadoConsulta consulta={consulta} />
+  return <section className="plan plan-mis-viajes"><header className="mis-viajes-cabecera"><div><h1>Mis itinerarios</h1><p>Guardados en la cuenta de {nombre}.</p></div><Link className="plan-primario" to="/recorridos">Preparar otro itinerario</Link></header><EstadoConsulta consulta={consulta} />
     {consulta.datos?.desdeOffline && (
       <div className="offline-copia-aviso" role="status">
         <strong>Mostrando itinerarios guardados sin conexión</strong>
@@ -101,15 +101,15 @@ function MisViajes({ idUsuario, nombre }: { idUsuario: number; nombre: string })
       </div>
     )}
     {consulta.datos && !consulta.datos.desdeOffline && viajes.length === 0 && <p role="status">Todavía no tienes itinerarios guardados en tu cuenta.</p>}
-    <ul className="lista-viajes-api">{viajes.map(item => <li key={item.idItinerario} className="plan-tarjeta">
+    {viajes.length > 0 && <ul className="lista-viajes-api">{viajes.map(item => <li key={item.idItinerario} className="plan-tarjeta">
       <h2>{item.nombre}</h2>
       <p className="viaje-fechas"><span className="viaje-fechas-originales">{item.inicio} → {item.fin} · {item.totalActividades} actividades</span><span className="viaje-fechas-escritorio"><time dateTime={item.inicio}>{fechaViaje(item.inicio)}</time> → <time dateTime={item.fin}>{fechaViaje(item.fin)}</time><span className="viaje-actividades">{item.totalActividades} actividades</span></span></p>
       <p className="viaje-creado">
         Creado: <time dateTime={item.fechaCreacion}>{fechaHora(item.fechaCreacion)}</time>
       </p>
       <div className="viaje-acciones"><Link className="viaje-abrir" to={`/mi-viaje/${item.idItinerario}`}>Abrir y editar itinerario</Link><EliminarItinerario item={item} idUsuario={idUsuario} alEliminar={confirmarEliminacion} /></div>
-    </li>)}</ul>
-    <Link className="plan-primario" to="/recorridos">Preparar otro itinerario</Link><p className="plan-nota">Los planes guardados en este dispositivo pueden consultarse sin conexión desde esta pantalla.</p>
+    </li>)}</ul>}
+    <p className="plan-nota">Los planes guardados en este dispositivo pueden consultarse sin conexión desde esta pantalla.</p>
 
     {avisoCopia && <p role="status">{avisoCopia}</p>}
     {limpiezaPendiente.map(id => <div key={id} role="alert">

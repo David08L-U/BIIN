@@ -2,7 +2,7 @@ import { useSearchParams, Link } from 'react-router'
 import { useConsultaApi } from '../../../hooks/useConsultaApi'
 import EstadoConsulta from '../../../components/ui/EstadoConsulta'
 import { recorridosApi } from '../api'
-import { leerModalidad, modalidadPredeterminada, modalidadesVisita } from '../../mi-viaje/plan/modalidadVisita'
+import { leerModalidadEnlace, modalidadPredeterminada, modalidadesVisita } from '../../mi-viaje/plan/modalidadVisita'
 
 export default function RecorridosDestino({ idLocalidad, idRuta }: { idLocalidad?: number; idRuta: number }) {
   const consulta = useConsultaApi(`recorridos-localidad:${idLocalidad}`, signal => idLocalidad ? recorridosApi.listar({ idLocalidadBase: idLocalidad }, signal) : Promise.resolve([]))
@@ -13,9 +13,10 @@ export default function RecorridosDestino({ idLocalidad, idRuta }: { idLocalidad
   const destacados = detalle.datos?.idRecorrido === recorrido?.idRecorrido && detalle.datos?.idLocalidadBase === idLocalidad
     ? detalle.datos?.etapas.filter(e => e.disponible && e.tipo === 'lugar').slice(0, 3)
     : []
-  const duracion = leerModalidad(params.get('duracion')) ?? modalidadPredeterminada
+  const duracion = leerModalidadEnlace(params) ?? modalidadPredeterminada
   const cambiar = (campo: string, valor: string) => {
     const siguientes = new URLSearchParams(params)
+    if (campo === 'duracion') siguientes.delete('tiempo')
     siguientes.set(campo, valor)
     setParams(siguientes, { replace: true })
   }

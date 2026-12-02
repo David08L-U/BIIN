@@ -30,6 +30,16 @@ public static class RateLimitingExtensions
                     });
             });
 
+            o.AddPolicy("traduccion", context =>
+                RateLimitPartition.GetFixedWindowLimiter(
+                    context.Connection.RemoteIpAddress?.ToString() ?? "desconocido",
+                    _ => new FixedWindowRateLimiterOptions {
+                        PermitLimit = Math.Clamp(config.GetValue("RateLimiting:Traduccion:LimitePeticiones", 120), 1, 600),
+                        Window = TimeSpan.FromMinutes(1),
+                        QueueLimit = 0,
+                        AutoReplenishment = true
+                    }));
+
             o.OnRejected = async (context, cancellationToken) =>
             {
                 if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))

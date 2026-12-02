@@ -1,4 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import HorariosNegocio from '../components/HorariosNegocio'
+import FotografiaPublicada from '../../../components/ui/FotografiaPublicada'
+import { diasSemana } from '../../../utils/formatoDatos'
 import { ApiError } from '../../../services/api'
 import { colaboradorApi } from '../api'
 import type {
@@ -9,40 +12,11 @@ import type {
 } from '../types'
 import '../../../styles/colaborador.css'
 
-const SERVICIOS_HOTEL = ['Wi-Fi', 'Estacionamiento', 'A/C', 'Alberca', 'Desayuno incluido'] as const
-
 const ETIQUETA_REVISION: Record<EstadoRevisionNegocio, string> = {
   borrador: 'Borrador',
   pendiente: 'En revisión por el admin',
   aprobado: 'Aprobado y publicado',
   rechazado: 'Cambios rechazados',
-}
-
-function esHotelPorCategorias(negocio: NegocioColaborador): boolean {
-  return negocio.categorias.some((c) =>
-    /hotel|hospedaje|posada|cabañ|alojamiento/i.test(c.nombre),
-  )
-}
-
-function horariosATexto(horarios: HorarioVisitaColaborador[]): string {
-  return horarios
-    .map((h) => `${h.diaSemana},${h.horaApertura.slice(0, 5)},${h.horaCierre.slice(0, 5)}`)
-    .join('\n')
-}
-
-function parsearHorariosTexto(texto: string): HorarioVisitaColaborador[] {
-  return texto
-    .split(/\r?\n/)
-    .map((l) => l.trim())
-    .filter(Boolean)
-    .map((linea) => {
-      const [diaStr, apertura, cierre] = linea.split(',').map((s) => s.trim())
-      return {
-        diaSemana: Number(diaStr),
-        horaApertura: apertura.length === 5 ? `${apertura}:00` : apertura,
-        horaCierre: cierre.length === 5 ? `${cierre}:00` : cierre,
-      }
-    })
 }
 
 export default function MiNegocioPage() {
@@ -117,7 +91,7 @@ export default function MiNegocioPage() {
           <p className="colab-eyebrow">Panel de Colaboradores · Mi Negocio</p>
           <h1 id="colab-titulo">Gestión de mi negocio</h1>
           <p className="colab-subtitulo">
-            Actualiza tu información, servicios y horarios. Los cambios de ficha pasan por revisión
+            Actualiza tu restaurante o comercio local, productos, precios y horarios. Los cambios de ficha pasan por revisión
             del administrador; el estado de apertura diaria se aplica al instante.
           </p>
         </div>
@@ -159,7 +133,7 @@ export default function MiNegocioPage() {
         <div className="colab-vacio">
           <h2>Aún no tienes negocios asignados</h2>
           <p>
-            Pide al administrador de BIIN que asigne tu restaurante, hotel o comercio a tu cuenta de
+            Pide al administrador de BIIN que asigne tu restaurante o comercio local a tu cuenta de
             colaborador.
           </p>
         </div>
@@ -217,7 +191,6 @@ function EditorNegocioColaborador({
     horarios: HorarioVisitaColaborador[]
   }) => Promise<void>
 }) {
-  const esHotel = esHotelPorCategorias(negocio)
   const d = negocio.detallesGiro
 
   const [titulo, setTitulo] = useState(negocio.titulo)
@@ -225,7 +198,11 @@ function EditorNegocioColaborador({
   const [telefono, setTelefono] = useState(negocio.telefono ?? '')
   const [precioMin, setPrecioMin] = useState(negocio.precioMinimoAprox?.toString() ?? '')
   const [precioMax, setPrecioMax] = useState(negocio.precioMaximoAprox?.toString() ?? '')
-  const [horariosTexto, setHorariosTexto] = useState(() => horariosATexto(negocio.horarios))
+  const [horarios, setHorarios] = useState(() => negocio.horarios.map(h => ({ ...h, horaApertura: h.horaApertura.slice(0, 5), horaCierre: h.horaCierre.slice(0, 5) })))
+  const [errorFormulario, setErrorFormulario] = useState('')
+  const ubicacion = negocio.ubicacion.localidad === negocio.ubicacion.municipio
+    ? negocio.ubicacion.localidad : negocio.ubicacion.localidad + ', ' + negocio.ubicacion.municipio
+  const foto = [...negocio.fotografias].sort((a, b) => a.orden - b.orden)[0]
 
   // Campos de Restaurante
   const [rangoPrecio, setRangoPrecio] = useState(d?.rangoPrecio ?? '')
@@ -233,32 +210,25 @@ function EditorNegocioColaborador({
   const [horarioCocina, setHorarioCocina] = useState(d?.horarioCocina ?? '')
   const [aceptaTarjeta, setAceptaTarjeta] = useState(Boolean(d?.aceptaTarjeta))
 
-  // Campos de Hotel / Hospedaje
-  const [tarifaDesde, setTarifaDesde] = useState(d?.tarifaNocheDesde?.toString() ?? '')
-  const [tarifaHasta, setTarifaHasta] = useState(d?.tarifaNocheHasta?.toString() ?? '')
-  const [checkIn, setCheckIn] = useState(d?.checkIn ?? '15:00')
-  const [checkOut, setCheckOut] = useState(d?.checkOut ?? '12:00')
-  const [servicios, setServicios] = useState<string[]>(d?.servicios ?? [])
-  const [contactoReserva, setContactoReserva] = useState(d?.contactoReserva ?? '')
-
-  function alternarServicio(servicio: string) {
-    setServicios((prev) =>
-      prev.includes(servicio) ? prev.filter((s) => s !== servicio) : [...prev, servicio],
-    )
-  }
-
   function manejarSubmit(e: FormEvent) {
     e.preventDefault()
-    const detallesGiro: DetallesGiro = esHotel
-      ? {
-          tarifaNocheDesde: tarifaDesde.trim() ? Number(tarifaDesde) : null,
-          tarifaNocheHasta: tarifaHasta.trim() ? Number(tarifaHasta) : null,
-          checkIn: checkIn.trim() || null,
-          checkOut: checkOut.trim() || null,
-          servicios,
-          contactoReserva: contactoReserva.trim() || null,
-        }
-      : {
+    setErrorFormulario('')
+    if (precioMin && precioMax && Number(precioMax) < Number(precioMin)) {
+      setErrorFormulario('El precio máximo debe ser igual o mayor al mínimo.')
+      return
+    }
+    for (const dia of [0, 1, 2, 3, 4, 5, 6]) {
+      const turnos = horarios.filter(h => h.diaSemana === dia).sort((a, b) => a.horaApertura.localeCompare(b.horaApertura))
+      if (turnos.some(h => !h.horaApertura || !h.horaCierre || h.horaCierre <= h.horaApertura)) {
+        setErrorFormulario('Revisa el horario de ' + diasSemana[dia] + ': el cierre debe ser posterior a la apertura.')
+        return
+      }
+      if (turnos.some((h, i) => i > 0 && h.horaApertura < turnos[i - 1].horaCierre)) {
+        setErrorFormulario('Los turnos de ' + diasSemana[dia] + ' no deben superponerse.')
+        return
+      }
+    }
+    const detallesGiro: DetallesGiro = {
           rangoPrecio: rangoPrecio.trim() || null,
           platillosDestacados: platillos.trim() || null,
           horarioCocina: horarioCocina.trim() || null,
@@ -272,7 +242,7 @@ function EditorNegocioColaborador({
       precioMinimoAprox: precioMin.trim() ? Number(precioMin) : null,
       precioMaximoAprox: precioMax.trim() ? Number(precioMax) : null,
       detallesGiro,
-      horarios: parsearHorariosTexto(horariosTexto),
+      horarios: horarios.map(h => ({ ...h, horaApertura: h.horaApertura + ':00', horaCierre: h.horaCierre + ':00' })),
     })
   }
 
@@ -285,7 +255,7 @@ function EditorNegocioColaborador({
               {ETIQUETA_REVISION[negocio.estadoRevision]}
             </span>
             <span className="colab-badge colab-badge-giro">
-              {esHotel ? 'Hotel / Hospedaje' : 'Restaurante / Comercio'}
+              Restaurante / Comercio local
             </span>
           </div>
 
@@ -305,7 +275,8 @@ function EditorNegocioColaborador({
           </div>
         )}
 
-        <form className="colab-form" onSubmit={manejarSubmit}>
+        <p>Publicación: <strong>{negocio.estadoPublicacion}</strong></p>
+        <form className="colab-form" onSubmit={manejarSubmit}><fieldset className="colab-editor-campos" disabled={guardando}>
           <h2>Información general</h2>
           <label>
             Nombre del negocio
@@ -326,14 +297,13 @@ function EditorNegocioColaborador({
               Ubicación registrada
               <input
                 disabled
-                value={`${negocio.ubicacion.localidad}, ${negocio.ubicacion.municipio}`}
+                value={ubicacion}
               />
             </label>
           </div>
 
-          {!esHotel ? (
             <fieldset className="colab-fieldset">
-              <legend>Detalles de Restaurante</legend>
+              <legend>Detalles de Restaurante / Comercio local</legend>
               <div className="colab-cols-2">
                 <label>
                   Precio mínimo aprox. (MXN)
@@ -354,7 +324,7 @@ function EditorNegocioColaborador({
                   />
                 </label>
                 <label>
-                  Horario de cocina
+                  Horario de atención / cocina
                   <input
                     value={horarioCocina}
                     onChange={(e) => setHorarioCocina(e.target.value)}
@@ -363,7 +333,7 @@ function EditorNegocioColaborador({
                 </label>
               </div>
               <label>
-                Platillos destacados
+                Platillos / productos destacados
                 <textarea
                   rows={2}
                   value={platillos}
@@ -380,73 +350,20 @@ function EditorNegocioColaborador({
                 Acepta pago con tarjeta
               </label>
             </fieldset>
-          ) : (
-            <fieldset className="colab-fieldset">
-              <legend>Detalles de Hotel / Hospedaje</legend>
-              <div className="colab-cols-2">
-                <label>
-                  Tarifa por noche desde (MXN)
-                  <input type="number" min={0} value={tarifaDesde} onChange={(e) => setTarifaDesde(e.target.value)} />
-                </label>
-                <label>
-                  Tarifa por noche hasta (MXN)
-                  <input type="number" min={0} value={tarifaHasta} onChange={(e) => setTarifaHasta(e.target.value)} />
-                </label>
-              </div>
-              <div className="colab-cols-2">
-                <label>
-                  Check-in
-                  <input value={checkIn} onChange={(e) => setCheckIn(e.target.value)} placeholder="15:00" />
-                </label>
-                <label>
-                  Check-out
-                  <input value={checkOut} onChange={(e) => setCheckOut(e.target.value)} placeholder="12:00" />
-                </label>
-              </div>
-              <label>
-                Contacto para reservas
-                <input
-                  value={contactoReserva}
-                  onChange={(e) => setContactoReserva(e.target.value)}
-                  placeholder="WhatsApp, teléfono o correo de reservas"
-                />
-              </label>
-              <div className="colab-servicios" role="group" aria-label="Servicios del hospedaje">
-                <span>Servicios incluidos:</span>
-                <div className="colab-servicios-grid">
-                  {SERVICIOS_HOTEL.map((serv) => (
-                    <label key={serv} className="colab-check">
-                      <input
-                        type="checkbox"
-                        checked={servicios.includes(serv)}
-                        onChange={() => alternarServicio(serv)}
-                      />
-                      {serv}
-                    </label>
-                  ))}
-                </div>
-              </div>
-            </fieldset>
-          )}
 
-          <label>
-            Horarios de atención (una línea: día 0-6,HH:mm,HH:mm)
-            <textarea
-              rows={3}
-              value={horariosTexto}
-              onChange={(e) => setHorariosTexto(e.target.value)}
-              placeholder="1,09:00,20:00"
-            />
-          </label>
+
+          <HorariosNegocio horarios={horarios} cambiar={h => { setHorarios(h); setErrorFormulario('') }} />
+          {errorFormulario && <p role="alert" className="colab-alerta colab-alerta-error">{errorFormulario}</p>}
 
           <button type="submit" className="colab-btn-primario" disabled={guardando}>
             {guardando ? 'Enviando…' : 'Enviar cambios a revisión'}
           </button>
-        </form>
+        </fieldset></form>
       </div>
 
-      <aside className="colab-tarjeta colab-preview" aria-label="Vista previa para el viajero">
-        <p className="colab-eyebrow">Vista previa del viajero</p>
+      <aside className="colab-tarjeta colab-preview" aria-label="Vista previa de la ficha pública">
+        <p className="colab-eyebrow">Vista previa de la ficha pública</p>
+        <FotografiaPublicada src={foto?.urlArchivo} alt={foto?.textoAlternativo || titulo} />
         <h2>{titulo || 'Nombre del negocio'}</h2>
         <p className="colab-meta">
           {negocio.ubicacion.localidad} · {negocio.categorias.map((c) => c.nombre).join(' · ') || 'Negocio'}
@@ -456,26 +373,17 @@ function EditorNegocioColaborador({
         )}
         <p>{descripcion || 'Sin descripción capturada.'}</p>
         {telefono && <p>Teléfono / WhatsApp: <strong>{telefono}</strong></p>}
+        {(precioMin || precioMax) && <p>Precios aproximados: ${precioMin || '—'} – ${precioMax || '—'} MXN</p>}
 
-        {esHotel ? (
-          <div className="colab-preview-detalles">
-            {(tarifaDesde || tarifaHasta) && (
-              <p>
-                Tarifa por noche: <strong>${tarifaDesde || '—'} – ${tarifaHasta || '—'} MXN</strong>
-              </p>
-            )}
-            <p>Check-in: {checkIn || '—'} · Check-out: {checkOut || '—'}</p>
-            {servicios.length > 0 && <p>Servicios: {servicios.join(', ')}</p>}
-            {contactoReserva && <p>Reservas: {contactoReserva}</p>}
-          </div>
-        ) : (
           <div className="colab-preview-detalles">
             {rangoPrecio && <p>Rango de precios: <strong>{rangoPrecio}</strong></p>}
-            {platillos && <p>Platillos destacados: {platillos}</p>}
-            {horarioCocina && <p>Horario de cocina: {horarioCocina}</p>}
+            {platillos && <p>Platillos / productos destacados: {platillos}</p>}
+            {horarioCocina && <p>Horario de atención / cocina: {horarioCocina}</p>}
             <p>{aceptaTarjeta ? 'Acepta pago con tarjeta' : 'Pago en efectivo'}</p>
           </div>
-        )}
+        <section aria-label="Vista previa del horario semanal"><h3>Horario de atención</h3><ul className="colab-horario-resumen">{[1, 2, 3, 4, 5, 6, 0].map(dia => <li key={dia}><strong>{diasSemana[dia]}</strong><span>{horarios.filter(h => h.diaSemana === dia).map(h => (h.horaApertura || '—') + ' – ' + (h.horaCierre || '—')).join(' / ') || 'Cerrado'}</span></li>)}</ul></section>
+        <p className="colab-meta">Vista previa de tus cambios; se publicarán tras su aprobación.</p>
+        {negocio.estadoPublicacion === 'publicado' && <a className="colab-btn-secundario" href={`/explorar/negocio/${negocio.idRecurso}`} target="_blank" rel="noopener noreferrer">Abrir ficha publicada ↗ (otra pestaña)</a>}
       </aside>
     </div>
   )
