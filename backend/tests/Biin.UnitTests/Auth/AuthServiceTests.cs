@@ -436,14 +436,17 @@ public class AuthServiceTests
     }
 
     [Fact]
-    public async Task RecuperarContrasena_no_revela_si_el_correo_existe_o_esta_inactivo()
+    public async Task RecuperarContrasena_rechaza_cuenta_inexistente_o_inactiva_sin_enviar_correo()
     {
         AgregarUsuario(1, "Inactivo", "inactivo@biin.test", "ClaveActual1", false, Roles.Viajero);
 
-        var respInexistente = await _servicio.SolicitarRecuperacionContrasenaAsync(new SolicitarRecuperacionRequest("nadie@biin.test"));
-        var respInactivo = await _servicio.SolicitarRecuperacionContrasenaAsync(new SolicitarRecuperacionRequest("inactivo@biin.test"));
+        var exInexistente = await Assert.ThrowsAsync<NoEncontradoException>(() =>
+            _servicio.SolicitarRecuperacionContrasenaAsync(new SolicitarRecuperacionRequest("nadie@biin.test")));
+        var exInactiva = await Assert.ThrowsAsync<ReglaNegocioException>(() =>
+            _servicio.SolicitarRecuperacionContrasenaAsync(new SolicitarRecuperacionRequest("inactivo@biin.test")));
 
-        Assert.Equal(respInexistente.Mensaje, respInactivo.Mensaje);
+        Assert.Contains("No existe ninguna cuenta", exInexistente.Message);
+        Assert.Contains("desactivada", exInactiva.Message);
         Assert.Empty(_correo.RecuperacionesEnviadas);
         Assert.Empty(_recuperacion.Registros);
     }

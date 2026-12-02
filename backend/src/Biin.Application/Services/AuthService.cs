@@ -306,28 +306,31 @@ public class AuthService(
     }
 
     /// <summary>
-    /// Paso 1 de recuperación de contraseña olvidada (RF01, CU-01): siempre devuelve un mensaje uniforme
-    /// para no revelar qué correos existen registrados en la plataforma.
+    /// Paso 1 de recuperación de contraseña olvidada (RF01, CU-01): valida que la cuenta exista y esté activa
+    /// antes de generar y enviar el código al correo.
     /// </summary>
     public async Task<RecuperacionIniciadaResponse> SolicitarRecuperacionContrasenaAsync(
         SolicitarRecuperacionRequest req,
         CancellationToken ct = default)
     {
         var correo = ValidacionUsuario.NormalizarCorreo(req.Correo);
-        var respuestaUniforme = new RecuperacionIniciadaResponse(
-            "Si existe una cuenta activa con ese correo, te enviamos un código para restablecer tu contraseña.",
-            _verificacion.MinutosVigencia);
-
         var usuario = await db.Usuarios.SingleOrDefaultAsync(u => u.Correo.ToLower() == correo, ct);
-        if (usuario is null || !usuario.Activo)
-            return respuestaUniforme;
+        if (usuario is null)
+            throw new NoEncontradoException("No existe ninguna cuenta registrada con ese correo.");
+
+        if (!usuario.Activo)
+            throw new ReglaNegocioException("La cuenta asociada a ese correo está desactivada.");
+
+        var respuesta = new RecuperacionIniciadaResponse(
+            "Te enviamos un código de 6 dígitos a tu correo para restablecer tu contraseña.",
+            _verificacion.MinutosVigencia);
 
         var ahora = reloj.AhoraUtc;
         var existente = await recuperacion.ObtenerAsync(correo, ct);
         if (existente is not null &&
             existente.ExpiraEnUtc > ahora &&
             ahora < existente.EnviadoEnUtc.AddSeconds(_verificacion.SegundosEntreEnvios))
-            return respuestaUniforme;
+            return respuesta;
 
         var codigo = RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6");
         var expiraEn = ahora.AddMinutes(_verificacion.MinutosVigencia);
@@ -352,7 +355,7 @@ public class AuthService(
                 "No pudimos enviar el código de recuperación en este momento. Inténtalo de nuevo en unos minutos.");
         }
 
-        return respuestaUniforme;
+        return respuesta;
     }
 
     /// <summary>

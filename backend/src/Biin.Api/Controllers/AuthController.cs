@@ -122,6 +122,7 @@ public class AuthController(AuthService auth) : ControllerBase
     [EnableRateLimiting(PoliticasRateLimit.Autenticacion)]
     [ProducesResponseType<RecuperacionIniciadaResponse>(StatusCodes.Status202Accepted)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
     public async Task<ActionResult<RecuperacionIniciadaResponse>> SolicitarRecuperacion(
