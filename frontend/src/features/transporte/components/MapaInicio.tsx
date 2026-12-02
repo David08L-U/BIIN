@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { DomEvent, icon } from 'leaflet'
 import { Circle, Marker, Tooltip, useMap } from 'react-leaflet'
 import MapaBase from '../../../maps/MapaBase'
 import { encuadrarUbicacion } from '../../../maps/encuadreUbicacion'
-import { useUbicacionInicio } from '../hooks/useUbicacionInicio'
+import { useUbicacionInicio, type Ubicacion } from '../hooks/useUbicacionInicio'
 
 const marcadorUbicacion = icon({
   iconUrl: `${import.meta.env.BASE_URL}assets/marcador-ubicacion.jpg`,
@@ -15,7 +15,9 @@ const marcadorUbicacion = icon({
 
 function ContenidoMapa({ fallo }: { fallo: boolean }) {
   const mapa = useMap()
-  const { posicion, estado, usarUbicacion } = useUbicacionInicio(({ punto }) => encuadrarUbicacion(mapa, punto))
+  const centrar = useCallback(({ punto }: Ubicacion) => encuadrarUbicacion(mapa, punto), [mapa])
+  const { posicion, estado, consultando, usarUbicacion } = useUbicacionInicio(centrar)
+  const esperando = !posicion && (consultando || estado.tipo === 'solicitando')
   const desactualizada = posicion !== null && estado.tipo !== 'vigente'
   const color = desactualizada ? '#625954' : '#1769aa'
   const controles = useRef<HTMLDivElement>(null)
@@ -48,12 +50,14 @@ function ContenidoMapa({ fallo }: { fallo: boolean }) {
       </div>
     </div>
     <div className="inicio-mapa-nota">
-      {!posicion && <div>Vista general de Mérida · Referencia</div>}
+      {!posicion && !esperando && <div>Vista general de Mérida · Referencia</div>}
+      {!esperando && (estado.tipo === 'inicial' || estado.tipo === 'error') && <button className="inicio-compartir-ubicacion" type="button" onClick={usarUbicacion}>Compartir mi ubicación</button>}
       <div aria-live="polite" aria-atomic="true">
         {posicion && <div>
           {desactualizada ? 'Última ubicación desactualizada' : 'Tu ubicación aproximada'} · Precisión estimada de {Math.ceil(posicion.precision)} m
         </div>}
-        {estado.tipo === 'solicitando' && <div>Solicitando ubicación…</div>}
+        {estado.tipo === 'solicitando' && <div>Solicitando ubicación… Confirma el permiso si el navegador te lo pide.</div>}
+        {consultando && estado.tipo === 'inicial' && <div>Obteniendo tu ubicación…</div>}
         {estado.tipo === 'error' && <div>{estado.mensaje}</div>}
       </div>
       {fallo && <div role="status">No se pudo cargar parte del mapa.</div>}

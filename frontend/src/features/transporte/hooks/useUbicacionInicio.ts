@@ -5,10 +5,11 @@ export interface Ubicacion {
   precision: number
 }
 
-type Seguimiento = { api: Geolocation; id?: number }
+type Seguimiento = { api: Geolocation; id?: number; plazo?: number }
 
 const UMBRAL_DESPLAZAMIENTO_M = 15
 const UMBRAL_PRECISION_M = 10
+const TIEMPO_ESPERA_MS = 10_000
 const EDAD_MAXIMA_LECTURA_MS = 15_000
 
 const mensajesError: Record<number, string> = {
@@ -30,20 +31,19 @@ function distanciaMetros(a: [number, number], b: [number, number]): number {
 export function useUbicacionInicio(centrar: (posicion: Ubicacion) => void) {
   const [posicion, setPosicion] = useState<Ubicacion | null>(null)
   const [estado, setEstado] = useState<{ tipo: 'inicial' | 'solicitando' | 'vigente' } | { tipo: 'error'; mensaje: string }>({ tipo: 'inicial' })
+  const [consultando, setConsultando] = useState(() => Boolean(window.isSecureContext && navigator.permissions?.query))
   const activo = useRef<Seguimiento | null>(null)
   const detener = useCallback(() => {
     const seguimiento = activo.current
     activo.current = null
+    window.clearTimeout(seguimiento?.plazo)
     if (seguimiento?.id !== undefined) seguimiento.api.clearWatch(seguimiento.id)
   }, [])
 
   useEffect(() => detener, [detener])
 
-  function usarUbicacion() {
-    if (activo.current) {
-      if (estado.tipo === 'vigente' && posicion) centrar(posicion)
-      return
-    }
+  const iniciar = useCallback(() => {
+    if (activo.current) return
     if (!window.isSecureContext) {
       setEstado({ tipo: 'error', mensaje: 'La ubicación requiere una conexión segura (HTTPS).' })
       return
@@ -64,6 +64,7 @@ export function useUbicacionInicio(centrar: (posicion: Ubicacion) => void) {
       detener()
       setEstado({ tipo: 'error', mensaje })
     }
+    seguimiento.plazo = window.setTimeout(() => informarError(mensajesError[3]), TIEMPO_ESPERA_MS)
     try {
       const id = api.watchPosition(({ coords }) => {
         if (activo.current !== seguimiento) return
@@ -80,19 +81,41 @@ export function useUbicacionInicio(centrar: (posicion: Ubicacion) => void) {
         setPosicion(nueva)
         setEstado({ tipo: 'vigente' })
         if (primera) {
+          window.clearTimeout(seguimiento.plazo)
           primera = false
           centrar(nueva)
         }
       }, error => informarError(mensajesError[error.code] ?? mensajesError[2]), {
         maximumAge: EDAD_MAXIMA_LECTURA_MS,
-        timeout: 10_000,
+        enableHighAccuracy: true,
+        timeout: TIEMPO_ESPERA_MS,
       })
       if (activo.current === seguimiento) seguimiento.id = id
       else api.clearWatch(id)
     } catch {
       informarError(mensajesError[2])
     }
+  }, [centrar, detener])
+
+  useEffect(() => {
+    if (!window.isSecureContext || !navigator.permissions?.query) return
+    let vigente = true
+    void navigator.permissions.query({ name: 'geolocation' }).then(permiso => {
+      if (!vigente) return
+      if (permiso.state === 'granted') iniciar()
+      if (permiso.state === 'denied' && !activo.current) {
+        setEstado(previo => previo.tipo === 'inicial' ? { tipo: 'error', mensaje: mensajesError[1] } : previo)
+      }
+    }).catch(() => {
+      // Si falla la consulta del permiso, queda disponible el botón.
+    }).finally(() => { if (vigente) setConsultando(false) })
+    return () => { vigente = false }
+  }, [iniciar])
+
+  function usarUbicacion() {
+    if (activo.current && estado.tipo === 'vigente' && posicion) centrar(posicion)
+    else iniciar()
   }
 
-  return { posicion, estado, usarUbicacion }
+  return { posicion, estado, consultando, usarUbicacion }
 }
