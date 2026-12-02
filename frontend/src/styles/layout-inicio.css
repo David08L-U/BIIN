@@ -100,11 +100,16 @@
   padding: 14px 16px;
 }
 
-.biin-cabecera-simple a:last-child {
+.biin-cabecera-simple a:last-child,
+.biin-sesion-cargando {
   margin-left: auto;
   font-size: 14px;
   max-width: 50%;
   overflow-wrap: anywhere;
+}
+
+.biin-sesion-cargando {
+  color: var(--color-texto-suave);
 }
 
 /* Navegación inferior */

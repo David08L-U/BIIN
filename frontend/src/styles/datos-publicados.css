@@ -144,5 +144,7 @@
 
 .foto-publicada-marco { width: 100%; min-width: 0; margin: 0; }
 .foto-publicada-marco .foto-publicada { height: clamp(240px, 35vw, 440px); object-fit: contain; object-position: center; background: var(--color-superficie-acentuada); }
+.explorar-card .foto-publicada-marco .foto-publicada,
+.plan-lugar .foto-publicada-marco .foto-publicada { height: 200px; object-fit: cover; }
 .foto-publicada-marco figcaption { display: flex; justify-content: flex-end; padding: 6px 12px; }
 .foto-publicada-ampliar { display: inline-flex; align-items: center; min-height: 44px; font-size: 13px; text-underline-offset: 3px; }

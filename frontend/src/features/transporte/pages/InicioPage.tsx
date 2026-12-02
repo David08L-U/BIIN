@@ -11,26 +11,30 @@ export default function InicioPage() {
   const contexto = useOutletContext<{
     abrirMenu: () => void
   }>()
-  const { usuario, tieneRol } = useAuth()
+  const { usuario, cargando, tieneRol } = useAuth()
 
-  const destinoAcceso = !usuario
-    ? '/login'
-    : tieneRol('administrador')
-      ? '/admin'
-      : tieneRol('operador')
-        ? '/cupo'
-        : tieneRol('colaborador')
-          ? '/mi-negocio'
-          : '/perfil'
-  const etiquetaAcceso = !usuario
-    ? 'Entrar'
-    : tieneRol('administrador')
-      ? 'Admin'
-      : tieneRol('operador')
-        ? 'Cupo'
-        : tieneRol('colaborador')
-          ? 'Mi negocio'
-          : usuario.nombre.split(' ')[0]
+  const destinoAcceso = cargando
+    ? '/perfil'
+    : !usuario
+      ? '/login'
+      : tieneRol('administrador')
+        ? '/admin'
+        : tieneRol('operador')
+          ? '/cupo'
+          : tieneRol('colaborador')
+            ? '/mi-negocio'
+            : '/perfil'
+  const etiquetaAcceso = cargando
+    ? '…'
+    : !usuario
+      ? 'Entrar'
+      : tieneRol('administrador')
+        ? 'Admin'
+        : tieneRol('operador')
+          ? 'Cupo'
+          : tieneRol('colaborador')
+            ? 'Mi negocio'
+            : usuario.nombre.split(' ')[0]
 
   const navegar = useNavigate()
 
