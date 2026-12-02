@@ -5,6 +5,7 @@ import { useAuth } from '../../auth/useAuth'
 import { useConsultaApi } from '../../../hooks/useConsultaApi'
 import { itinerariosApi } from '../../mi-viaje/api'
 import { favoritosApi, rutaDeFavorito } from '../../mi-viaje/favoritosApi'
+import { colaboradorApi } from '../../colaborador/api'
 import { perfilApi } from '../api'
 import PerfilVista from '../components/PerfilVista'
 
@@ -14,7 +15,8 @@ export default function PerfilPage() {
   if (!usuario) return null
   return (
     <PerfilCuenta
-      key={usuario.idUsuario}
+      key={`${usuario.idUsuario}:${usuario.roles.includes('colaborador')}`}
+      esNegocio={usuario.roles.includes('colaborador')}
       idUsuario={usuario.idUsuario}
       nombre={usuario.nombre}
       correo={usuario.correo}
@@ -44,6 +46,7 @@ export default function PerfilPage() {
 }
 
 function PerfilCuenta({
+  esNegocio,
   idUsuario,
   nombre,
   correo,
@@ -53,6 +56,7 @@ function PerfilCuenta({
   onCambiarContrasena,
   onDesactivarCuenta,
 }: {
+  esNegocio: boolean
   idUsuario: number
   nombre: string
   correo: string
@@ -63,14 +67,19 @@ function PerfilCuenta({
   onDesactivarCuenta: (contrasenaActual: string) => Promise<void>
 }) {
   const [periodo] = useState(() => new Date().toLocaleDateString('es-MX', { month: 'long' }))
-  const consulta = useConsultaApi(`perfil-viajes:${idUsuario}`, signal => itinerariosApi.listar(signal))
-  const consultaFavoritos = useConsultaApi(`perfil-favoritos:${idUsuario}`, signal => favoritosApi.listar(undefined, signal))
+  const consulta = useConsultaApi(`perfil-viajes:${idUsuario}:${esNegocio}`, signal => esNegocio ? Promise.resolve([]) : itinerariosApi.listar(signal))
+  const consultaFavoritos = useConsultaApi(`perfil-favoritos:${idUsuario}:${esNegocio}`, signal => esNegocio ? Promise.resolve([]) : favoritosApi.listar(undefined, signal))
+  const negocios = useConsultaApi(`perfil-negocios:${idUsuario}:${esNegocio}`, signal => esNegocio ? colaboradorApi.listarMisNegocios(signal) : Promise.resolve([]))
   const recientes = [...(consulta.datos ?? [])].sort((a, b) => Date.parse(b.fechaCreacion) - Date.parse(a.fechaCreacion)).slice(0, 2)
   const favoritosRecientes = (consultaFavoritos.datos ?? []).slice(0, 4)
   return (
     <>
       <PerfilVista
         datos={{
+          esNegocio,
+          negocios: negocios.datos ?? [],
+          cargandoNegocios: negocios.cargando,
+          errorNegocios: negocios.error,
           nombre,
           correo,
           accesoGoogle,
@@ -91,6 +100,7 @@ function PerfilCuenta({
           consultaFavoritos.reintentar()
         }}
       />
+      {negocios.error && <button type="button" onClick={negocios.reintentar}>Reintentar negocios</button>}
       {consulta.error && <button type="button" onClick={consulta.reintentar}>Reintentar itinerarios</button>}
     </>
   )

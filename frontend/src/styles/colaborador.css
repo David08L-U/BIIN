@@ -271,3 +271,64 @@
 .colab-preview-detalles p {
   margin: 0;
 }
+
+/* Edición semanal y ficha pública: mismas superficies y colores del panel. */
+.colab-editor-campos {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.colab-editor-campos:disabled { opacity: 0.65; }
+.colab-dia {
+  margin: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--color-borde, #e8ddd2);
+  border-radius: 10px;
+  background: var(--color-superficie, #fff);
+  display: grid;
+  gap: 0.65rem;
+}
+.colab-turno {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+  gap: 0.5rem;
+  align-items: end;
+}
+.colab-turno input { width: 100%; }
+.colab-btn-secundario {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  width: fit-content;
+  border: 1px solid var(--color-borde, #e8ddd2);
+  border-radius: 10px;
+  padding: 0.5rem 0.75rem;
+  background: var(--color-superficie-suave, #faf2e9);
+  color: var(--color-texto, #352219);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+}
+.colab-btn-secundario:hover { background: var(--color-superficie-acentuada, #f3e9de); }
+.colab-horario-resumen { padding: 0; margin: 0; list-style: none; }
+.colab-horario-resumen li {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  padding-block: 0.4rem;
+  border-bottom: 1px solid var(--color-borde, #e8ddd2);
+  font-size: 0.88rem;
+}
+.colab-preview { min-width: 0; }
+.colab-preview h2, .colab-preview h3, .colab-editor-campos > h2, .colab-tarjeta > p { margin: 0; }
+.colab-preview .foto-publicada-marco .foto-publicada { height: 200px; object-fit: cover; }
+@media (max-width: 480px) {
+  .colab-turno { grid-template-columns: minmax(0, 1fr); }
+  .colab-turno button { grid-column: 1 / -1; }
+}

@@ -10,6 +10,7 @@ export default function Layout() {
   useScrollAlNavegar()
 
   const { usuario, cargando, cerrarSesion, tieneRol } = useAuth()
+  const esNegocio = tieneRol('colaborador')
   const location = useLocation()
   const { pathname } = location
   const borradorFuente = /^\/rutas\/(izamal|valladolid|tekit|homun|ticul)(?:\/(?:itinerario|personalizar))?$/.test(pathname)
@@ -73,7 +74,7 @@ export default function Layout() {
               </span>
             </button>
 
-            <Link className="marca-logo" to="/">
+            <Link className="marca-logo" to={esNegocio ? '/mi-negocio' : '/'}>
               <LogoBiin tamaño="compacto" />
             </Link>
 
@@ -92,6 +93,7 @@ export default function Layout() {
       </main>
 
       <nav className="biin-nav" aria-label="Navegación principal">
+        {esNegocio ? <NavLink to="/mi-negocio"><span className="biin-icon" aria-hidden="true">storefront</span><span>Mi negocio</span></NavLink> : <>
         <NavLink to="/" end>
           <span aria-hidden="true" className="biin-icon">
             home
@@ -110,6 +112,7 @@ export default function Layout() {
           <span>Rutas</span>
         </Link>
 
+        </>}
         <NavLink to="/explorar" state={borradorFuente ? { borradorFuente } : undefined}>
           <span aria-hidden="true" className="biin-icon">
             explore
@@ -117,6 +120,7 @@ export default function Layout() {
           <span>Explorar</span>
         </NavLink>
 
+        {!esNegocio && <>
         <Link
           to="/mi-viaje"
           className={/^\/(?:mi-viaje|recorridos)(?:\/|$)/.test(pathname) ? 'active' : undefined}
@@ -128,6 +132,7 @@ export default function Layout() {
           <span>Mi viaje</span>
         </Link>
 
+        </>}
         <NavLink to={esVistaPreviaPerfil ? '/vista-previa/perfil' : '/perfil'}>
           <span aria-hidden="true" className="biin-icon">
             person
@@ -141,15 +146,6 @@ export default function Layout() {
               departure_board
             </span>
             <span>Cupo</span>
-          </NavLink>
-        )}
-
-        {tieneRol('colaborador') && (
-          <NavLink to="/mi-negocio">
-            <span aria-hidden="true" className="biin-icon">
-              storefront
-            </span>
-            <span>Mi negocio</span>
           </NavLink>
         )}
 
@@ -192,20 +188,18 @@ export default function Layout() {
         </p>
 
         <nav aria-label="Menú lateral" onClick={cerrarMenu}>
+          {esNegocio ? <><Link to="/mi-negocio">Mi negocio</Link><Link to="/explorar">Explorar plataforma pública</Link></> : <>
           <Link to="/">Inicio / mapa</Link>
           <Link to="/rutas">Explorar rutas</Link>
           <Link to="/explorar">Explorar Yucatán</Link>
           <Link to="/recorridos">Recorridos sugeridos</Link>
           <Link to="/mi-viaje">Mi viaje</Link>
+          </>}
           <Link to="/perfil">Mi perfil</Link>
           <Link to="/asistente">Asistente BIIN</Link>
 
           {tieneRol('operador') && (
             <Link to="/cupo">Reportar cupo</Link>
-          )}
-
-          {tieneRol('colaborador') && (
-            <Link to="/mi-negocio">Mi negocio</Link>
           )}
 
           {tieneRol('administrador') && (

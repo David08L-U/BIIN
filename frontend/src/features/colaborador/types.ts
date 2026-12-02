@@ -6,13 +6,7 @@ export interface DetallesGiro {
   platillosDestacados?: string | null
   horarioCocina?: string | null
   aceptaTarjeta?: boolean | null
-  // Hotel / Hospedaje
-  tarifaNocheDesde?: number | null
-  tarifaNocheHasta?: number | null
-  checkIn?: string | null
-  checkOut?: string | null
-  servicios?: string[] | null
-  contactoReserva?: string | null
+
 }
 
 export interface HorarioVisitaColaborador {
