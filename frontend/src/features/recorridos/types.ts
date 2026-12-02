@@ -11,6 +11,8 @@ export interface EtapaRecorrido {
   titulo: string; descripcion: string | null; duracionSugeridaMin: number | null
   latitud: number | null; longitud: number | null; localidad: string | null
   fotoPrincipal: string | null; disponible: boolean; aviso: string | null
+  inicioPublicado?: string | null; finPublicado?: string | null
+  esCenote?: boolean
 }
 export interface RecorridoDetalle {
   idRecorrido: number; titulo: string; descripcion: string | null

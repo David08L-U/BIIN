@@ -34,6 +34,19 @@ public record ActualizarItinerarioRequest(
     [Range(0, 9_999_999, ErrorMessage = "El presupuesto no puede ser negativo.")]
     decimal? PresupuestoEstimado = null);
 
+public record CrearVisitaPorJornadasRequest(
+    string Nombre,
+    DateOnly Inicio,
+    [Required] TimeOnly? HoraInicioLocal,
+    string Modalidad,
+    string Modo,
+    int? IdRuta = null,
+    IReadOnlyList<int>? OrdenesEtapas = null);
+
+public record JornadaVisitaDto(DateOnly Fecha, TimeOnly HoraInicioLocal, int MinutosDisponibles, IReadOnlyList<ActividadDto> Actividades);
+
+public record VisitaPorJornadasDto(ItinerarioDetalleDto Itinerario, IReadOnlyList<JornadaVisitaDto> Jornadas);
+
 /// <summary>Horas previstas en UTC (ISO 8601). Si el recurso es un evento y no se indican, se toman las del evento.</summary>
 public record AgregarActividadRequest(
     int IdRecurso,
@@ -78,7 +91,8 @@ public record ActividadDto(
     string? Localidad,
     decimal? Latitud,
     decimal? Longitud,
-    TrasladoEstimadoDto? TrasladoDesdeAnterior);
+    TrasladoEstimadoDto? TrasladoDesdeAnterior,
+    bool EsCenote = false);
 
 /// <summary>
 /// Tipos: conflicto_horario, traslado_insuficiente, fuera_de_fechas, fuera_de_horario,

@@ -123,6 +123,7 @@ public static class AnalizadorItinerario
             ubicacion?.Localidad?.Nombre,
             ubicacion?.Latitud,
             ubicacion?.Longitud,
-            traslado);
+            traslado,
+            a.Recurso.EsCenote());
     }
 }

@@ -1,3 +1,4 @@
+import Volver from '../../../components/ui/Volver'
 import { Link, useLocation } from 'react-router'
 import FotografiaPublicada from '../../../components/ui/FotografiaPublicada'
 import CreditosFotografia from '../../../components/ui/CreditosFotografia'
@@ -12,6 +13,7 @@ import { useFavoritoRuta } from '../hooks/useFavoritoRuta'
 import HorariosRuta from './HorariosRuta'
 import TarifasRuta from './TarifasRuta'
 import SalidasRuta from './SalidasRuta'
+import FotoDestino from '../../recorridos/components/FotoDestino'
 import RecorridosDestino from '../../recorridos/components/RecorridosDestino'
 import '../../../styles/destino.css'
 
@@ -32,7 +34,7 @@ export default function DetalleRutaPublicada({
   const { favorito, ocupado, requiereSesion, alternarFavorito, aviso } = useFavoritoRuta(ruta.idRuta)
   const desde = `${ubicacion.pathname}${ubicacion.search}${ubicacion.hash}`
   return <article className="destino-detalle" aria-labelledby="destino-titulo">
-    <header className="destino-barra"><Link className="destino-boton-icono" to="/rutas" aria-label="Volver al catálogo de rutas"><span className="biin-icon" aria-hidden="true">arrow_back</span></Link>
+    <header className="destino-barra"><Volver to="/rutas" nombre="Volver al catálogo de rutas" />
       <span className="destino-estado-salida">{ruta.codigo}</span>
       <button type="button" className="destino-boton-icono destino-favorito" aria-label={favorito ? 'Quitar ruta de favoritos' : 'Guardar ruta en favoritos'} aria-pressed={favorito} disabled={ocupado} onClick={() => void alternarFavorito()}><span className="biin-icon" aria-hidden="true">{favorito ? 'favorite' : 'favorite_border'}</span></button>
     </header>
@@ -66,6 +68,17 @@ export default function DetalleRutaPublicada({
     </section>
     <div className="destino-servicios"><HorariosRuta horarios={ruta.horarios} /><TarifasRuta ruta={ruta} /><SalidasRuta salidas={ruta.proximasSalidas} /></div>
     </div>
-    <section className="destino-tarjeta destino-cultura"><FotografiaPublicada src={foto?.urlArchivo} alt={foto?.textoAlternativo || ruta.titulo} /><CreditosFotografia texto={descripcion.creditos} /><div className="destino-planificador"><h2>Descubre {destino?.localidad ?? ruta.titulo} a tu ritmo</h2><RecorridosDestino idLocalidad={destino?.idLocalidad} idRuta={ruta.idRuta} /></div></section>
+    {(foto || descripcion.creditos) && <section className="destino-tarjeta destino-cultura">
+      {foto && <FotografiaPublicada src={foto.urlArchivo} alt={foto.textoAlternativo || ruta.titulo} />}
+      <CreditosFotografia texto={descripcion.creditos} />
+    </section>}
+    <section className="destino-tarjeta destino-planificador" aria-labelledby="crear-itinerario-destino">
+      {destino && <FotoDestino idLocalidad={destino.idLocalidad} nombre={destino.localidad} />}
+      <div className="destino-planificador-cuerpo">
+        <h2 id="crear-itinerario-destino">Hacer mi itinerario</h2>
+        <p>Elige cuánto tiempo quieres quedarte y cómo prefieres organizar tu visita.</p>
+        <RecorridosDestino idLocalidad={destino?.idLocalidad} idRuta={ruta.idRuta} />
+      </div>
+    </section>
   </article>
 }

@@ -24,6 +24,10 @@ public class Recurso
     public Lugar? Lugar { get; set; }
 
     public ICollection<RecursoCategoria> Categorias { get; set; } = new List<RecursoCategoria>();
+
+    public bool EsCenote() => Categorias.Any(c =>
+        string.Equals(c.Categoria?.Nombre, "Cenote", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(c.Categoria?.Nombre, "Cenotes", StringComparison.OrdinalIgnoreCase));
     public ICollection<Fotografia> Fotografias { get; set; } = new List<Fotografia>();
     public ICollection<HorarioVisita> HorariosVisita { get; set; } = new List<HorarioVisita>();
 }

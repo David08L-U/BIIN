@@ -54,6 +54,21 @@ public class ItinerariosController(ItinerariosService itinerarios) : ControllerB
         return CreatedAtAction(nameof(Obtener), new { id = creado.IdItinerario }, creado);
     }
 
+    [AllowAnonymous]
+    [HttpGet("por-jornadas/v1")]
+    public IActionResult ConsultarCapacidadPorJornadas() => Ok(new { version = 1 });
+
+    [HttpPost("por-jornadas/v1/desde-recorrido/{idRecorrido:int}")]
+    [ProducesResponseType<VisitaPorJornadasDto>(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<VisitaPorJornadasDto>> CrearVisitaPorJornadas(
+        int idRecorrido, CrearVisitaPorJornadasRequest req, CancellationToken ct)
+    {
+        var creado = await itinerarios.CrearVisitaPorJornadasAsync(User.IdUsuario(), idRecorrido, req, ct);
+        return CreatedAtAction(nameof(Obtener), new { id = creado.Itinerario.IdItinerario }, creado);
+    }
+
     [HttpPut("{id:int}")]
     [ProducesResponseType<ItinerarioDetalleDto>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]

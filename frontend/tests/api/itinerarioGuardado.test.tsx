@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import ItinerarioGuardadoPage from '../../src/features/mi-viaje/pages/ItinerarioGuardadoPage'
 import { itinerario, montar, pagina, simularApi } from './fixtures'
@@ -21,6 +21,52 @@ describe('edición de itinerarios normalizados', () => {
     expect(llamada[0]).toBe('/api/itinerarios/345/actividades/1001')
     expect(JSON.parse(llamada[1]!.body as string)).toEqual({ inicioPrevisto: '2026-12-01T15:30:00.000Z', finPrevisto: '2026-12-01T16:15:00.000Z', notas: 'Llevar agua' })
     await waitFor(() => expect(screen.getAllByLabelText('Notas')[0]).toHaveValue('Llevar agua'))
+  })
+  it('rechaza un final igual al inicio o fuera del viaje antes de enviar el cambio', async () => {
+    const fetch = simularApi(() => itinerario())
+    montar(<ItinerarioGuardadoPage />, '/mi-viaje/:idItinerario', '/mi-viaje/345')
+    const [inicio] = await screen.findAllByLabelText('Inicio en Yucatán')
+    const [fin] = screen.getAllByLabelText('Fin en Yucatán')
+    const [guardar] = screen.getAllByRole('button', { name: 'Guardar actividad' })
+    fireEvent.change(inicio, { target: { value: '2026-12-01T09:30' } })
+    fireEvent.change(fin, { target: { value: '2026-12-01T09:30' } })
+    fireEvent.click(guardar)
+    expect(screen.getByRole('alert')).toHaveTextContent('posterior al inicio')
+    fireEvent.change(fin, { target: { value: '2026-12-03T00:00' } })
+    fireEvent.click(guardar)
+    expect(screen.getByRole('alert')).toHaveTextContent('dentro de las fechas')
+    expect(fetch.mock.calls.some(c => c[1]?.method === 'PUT')).toBe(false)
+  })
+  it('abre un viaje histórico y conserva su presupuesto al editar el nombre', async () => {
+    const datos = { ...itinerario(), inicio: '2020-01-02', fin: '2020-01-03', presupuestoEstimado: 250 }
+    datos.actividades[0].esCenote = true
+    const fetch = simularApi(() => datos)
+    montar(<ItinerarioGuardadoPage />, '/mi-viaje/:idItinerario', '/mi-viaje/345')
+    const descargar = await screen.findByRole('button', { name: 'Descargar itinerario' })
+    const crearUrl = vi.fn(() => 'blob:prueba')
+    vi.stubGlobal('URL', Object.assign(class extends URL {}, { createObjectURL: crearUrl, revokeObjectURL: vi.fn() }))
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      expect(this.download).toBe('BIIN-itinerario-345.html')
+    })
+    vi.useFakeTimers()
+    try {
+      fireEvent.click(descargar)
+      expect(crearUrl).toHaveBeenCalledWith(expect.any(Blob))
+      expect(click).toHaveBeenCalledOnce()
+      act(() => vi.advanceTimersByTime(1000))
+    } finally {
+      vi.useRealTimers()
+      click.mockRestore()
+    }
+    expect(screen.getByRole('heading', { name: 'Consejos de viaje BIIN' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Cuida el cenote' })).toBeInTheDocument()
+    expect(screen.queryByLabelText(/presupuesto/i)).not.toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Nombre del itinerario'), { target: { value: 'Visita histórica' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar datos del viaje' }))
+    await waitFor(() => expect(fetch.mock.calls.some(c => c[1]?.method === 'PUT')).toBe(true))
+    const llamada = fetch.mock.calls.find(c => c[1]?.method === 'PUT')!
+    expect(llamada[0]).toBe('/api/itinerarios/345')
+    expect(JSON.parse(llamada[1]!.body as string)).toEqual({ nombre: 'Visita histórica', inicio: datos.inicio, fin: datos.fin, presupuestoEstimado: 250 })
   })
   it('reordena por ids de actividad y utiliza el resultado del servidor', async () => {
     const i = itinerario()

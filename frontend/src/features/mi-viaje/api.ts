@@ -1,4 +1,5 @@
 import { api } from '../../services/api'
+import type { ModalidadVisita } from './plan/modalidadVisita'
 
 /**
  * Cliente HTTP tipado alineado con ItinerariosController (/api/itinerarios, esquema 3FN:
@@ -44,6 +45,7 @@ export interface ActividadItinerarioDto {
   latitud: number | null
   longitud: number | null
   trasladoDesdeAnterior: TrasladoEstimadoDto | null
+  esCenote?: boolean
 }
 
 export interface AdvertenciaItinerarioDto {
@@ -86,6 +88,16 @@ export interface ActualizarItinerarioRequest {
   presupuestoEstimado?: number | null
 }
 
+export interface CrearVisitaPorJornadasRequest {
+  nombre: string
+  inicio: string
+  horaInicioLocal: string
+  modalidad: ModalidadVisita
+  modo: 'recomendado' | 'personalizado'
+  idRuta?: number
+  ordenesEtapas?: number[]
+}
+
 export interface AgregarActividadRequest {
   idRecurso: number
   inicioPrevisto?: string | null
@@ -109,6 +121,10 @@ export const itinerariosApi = {
   crear: (datos: CrearItinerarioRequest) => api.post<ItinerarioDetalleDto>('/itinerarios', datos),
   crearDesdeRecorrido: (idRecorrido: number, datos: CrearItinerarioDesdeRecorridoRequest) =>
     api.post<ItinerarioDetalleDto>(`/itinerarios/desde-recorrido/${idRecorrido}`, datos),
+  capacidadPorJornadas: (signal?: AbortSignal) => api.get<{ version: number }>('/itinerarios/por-jornadas/v1', signal),
+  crearPorJornadas: (idRecorrido: number, datos: CrearVisitaPorJornadasRequest) =>
+    api.post<{ itinerario: ItinerarioDetalleDto; jornadas: { fecha: string; horaInicioLocal: string; minutosDisponibles: number; actividades: ActividadItinerarioDto[] }[] }>(
+      `/itinerarios/por-jornadas/v1/desde-recorrido/${idRecorrido}`, datos),
   actualizar: (id: number, datos: ActualizarItinerarioRequest) =>
     api.put<ItinerarioDetalleDto>(`/itinerarios/${id}`, datos),
   eliminar: (id: number) => api.delete<void>(`/itinerarios/${id}`),
