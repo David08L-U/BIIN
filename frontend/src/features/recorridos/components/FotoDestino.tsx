@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import FotografiaPublicada from '../../../components/ui/FotografiaPublicada'
 import { ApiError } from '../../../services/api'
 import { useConsultaApi } from '../../../hooks/useConsultaApi'
 import { contenidosApi, portadaPublicada } from '../../explorar/api'
@@ -9,6 +8,7 @@ import { fotografiaHistorica } from '../../explorar/fotografiaHistorica'
 
 export default function FotoDestino({ idLocalidad, nombre }: { idLocalidad: number; nombre: string }) {
   const [urlFallida, setUrlFallida] = useState<string>()
+  const [urlCargada, setUrlCargada] = useState<string>()
   const { datos, cargando } = useConsultaApi(`foto-destino:${idLocalidad}`, async signal => {
     const lugares = await contenidosApi.listar({ tipo: 'lugar', idLocalidad }, signal)
     for (const lugar of lugares) {
@@ -27,12 +27,17 @@ export default function FotoDestino({ idLocalidad, nombre }: { idLocalidad: numb
     return null
   })
   const respaldo = datos && urlFallida === datos.foto.urlArchivo ? datos.historica : undefined
+  const url = respaldo?.src ?? datos?.foto.urlArchivo
+  const visible = !!url && urlCargada === url
   return <>
-    <div className="destino-portada-itinerario" aria-busy={cargando}>
-      {datos && <FotografiaPublicada compacta src={respaldo?.src ?? datos.foto.urlArchivo}
-        alt={respaldo?.alt ?? (datos.foto.textoAlternativo || datos.titulo)} alFallar={() => setUrlFallida(datos.foto.urlArchivo)} />}
-      <h2>Descubre {nombre} a tu ritmo</h2>
+    <div className={`destino-portada-itinerario${visible ? ' con-foto' : ''}`} aria-busy={cargando}>
+      {datos && url && <img key={url} src={url} alt={respaldo?.alt ?? (datos.foto.textoAlternativo || datos.titulo)}
+        aria-hidden={!visible} decoding="async" onLoad={() => setUrlCargada(url)} onError={() => {
+          if (url === datos.foto.urlArchivo) setUrlFallida(url)
+          setUrlCargada(undefined)
+        }} />}
+      <p>Descubre {nombre} a tu ritmo</p>
     </div>
-    {datos && <CreditosFotografia texto={respaldo ? `${respaldo.credito}. Original: ${respaldo.fuente}` : datos.credito} />}
+    {datos && visible && <CreditosFotografia texto={respaldo ? `${respaldo.credito}. Original: ${respaldo.fuente}` : datos.credito} />}
   </>
 }

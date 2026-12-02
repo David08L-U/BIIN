@@ -317,8 +317,7 @@
   line-height: 16px;
 }
 
-.destino-recorrido,
-.destino-cultura {
+.destino-recorrido {
   overflow: hidden;
 }
 
@@ -652,16 +651,72 @@
 }
 
 .destino-planificador {
-  display: block;
   min-width: 0;
   overflow: hidden;
-  padding: 0;
+  background: var(--color-superficie);
+}
+
+.destino-portada-itinerario {
+  position: relative;
+  padding: 12px clamp(16px, 3vw, 24px);
+  background: var(--color-superficie-suave);
+  color: var(--color-cafe);
+}
+
+.destino-portada-itinerario img {
+  display: none;
+}
+
+.destino-portada-itinerario.con-foto {
+  display: grid;
+  align-items: end;
+  min-height: clamp(150px, 25vw, 245px);
+  padding-block: 18px;
+  isolation: isolate;
+  color: white;
+}
+
+.destino-portada-itinerario.con-foto img,
+.destino-portada-itinerario.con-foto::after {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.destino-portada-itinerario.con-foto::after {
+  content: '';
+  background: linear-gradient(180deg, transparent 18%, rgb(36 18 11 / 86%));
+}
+
+.destino-portada-itinerario p {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  font-weight: 700;
+}
+
+.destino-portada-itinerario.con-foto p {
+  font-size: clamp(1.35rem, 3vw, 2rem);
+  line-height: 1.15;
+}
+
+.destino-planificador > .creditos-fotografia {
+  margin: 4px clamp(16px, 3vw, 24px) 0;
 }
 
 .destino-planificador-cuerpo {
   display: grid;
-  gap: 12px;
-  padding: clamp(16px, 4vw, 32px);
+  gap: 8px;
+  padding: clamp(16px, 3vw, 24px);
+}
+
+.destino-planificador-cuerpo h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .destino-planificador-cuerpo > .datos-publicados {
@@ -672,42 +727,101 @@
   padding: 0;
 }
 
-.destino-planificador-cuerpo .selector-recorrido {
+.destino-planificador .selector-recorrido {
   margin: 0;
 }
 
-.destino-portada-itinerario {
+.destino-estancias {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.destino-estancias legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.destino-estancias > div {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.destino-estancias label {
   position: relative;
   display: grid;
-  align-items: end;
-  min-height: clamp(170px, 28vw, 300px);
-  isolation: isolate;
-  background: var(--color-cafe, #552818);
+  min-width: 0;
+  cursor: pointer;
 }
 
-.destino-portada-itinerario :is(.foto-publicada-marco, .foto-publicada),
-.destino-portada-itinerario::after {
+.destino-estancias input {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
   margin: 0;
-  border-radius: 0;
-  object-fit: cover;
+  inline-size: 100%;
+  block-size: 100%;
+  opacity: 0;
+  cursor: pointer;
 }
 
-.destino-portada-itinerario::after {
-  content: '';
-  background: linear-gradient(180deg, transparent 15%, rgb(36 18 11 / 90%));
+.destino-estancias label > span {
+  display: grid;
+  align-content: center;
+  min-height: 64px;
+  gap: 3px;
+  padding: 8px 4px;
+  border: 1px solid var(--color-borde-tarjeta);
+  border-radius: 10px;
+  color: var(--color-cafe);
+  text-align: center;
+  font-size: 0.82rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 
-.destino-portada-itinerario h2 {
-  position: relative;
-  z-index: 1;
+.destino-estancias input:checked + span {
+  border-color: var(--color-secundario);
+  background: var(--color-secundario-suave);
+  box-shadow: inset 0 0 0 1px var(--color-secundario);
+}
+
+.destino-estancias input:focus-visible + span {
+  outline: 2px solid var(--color-secundario-texto);
+  outline-offset: 2px;
+}
+
+.destino-planificador .destino-destacados ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.destino-planificador .destino-destacados li {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
   margin: 0;
-  padding: clamp(16px, 4vw, 32px);
-  color: white;
-  font-size: clamp(1.45rem, 3vw, 2.25rem);
+  padding: 5px 10px;
+  border: 1px solid var(--color-borde-tarjeta);
+  border-radius: 12px;
+  background: var(--color-superficie-suave);
+  overflow-wrap: anywhere;
+}
+
+.destino-destacados .biin-icon {
+  flex: none;
+  font-size: 16px;
 }
 
 .destino-planificador .destino-acciones-itinerario {
@@ -722,20 +836,13 @@
   text-align: center;
 }
 
-.destino-destacados ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 0;
-  margin: 8px 0 0;
-  list-style: none;
+.destino-planificador .destino-accion-principal {
+  background: var(--color-cafe);
+  color: white;
 }
 
-.destino-destacados li {
-  padding: 6px 12px;
-  border: 1px solid var(--color-borde-tarjeta);
-  border-radius: 12px;
-  background: var(--color-superficie-suave);
+.destino-planificador .destino-accion-principal:hover {
+  background: var(--color-primario-oscuro);
 }
 
 .destino-itinerario-titulo {
@@ -954,6 +1061,16 @@
   color: var(--color-texto);
 }
 
+.destino-planificador .destino-acciones-itinerario .destino-accion-secundaria {
+  border-color: var(--color-borde-tarjeta);
+  background: var(--color-superficie-suave);
+  color: var(--color-cafe);
+}
+
+.destino-planificador .destino-accion-secundaria:hover {
+  background: var(--color-secundario-suave);
+}
+
 .destino-accion-secundaria .biin-icon {
   color: var(--color-acento-texto);
 }
@@ -998,15 +1115,6 @@
 
   .destino-metricas {
     gap: 20px;
-  }
-
-  .destino-cultura {
-    display: block;
-  }
-
-  .destino-cultura > .foto-publicada {
-    height: 280px;
-    border-radius: 0;
   }
 
 }

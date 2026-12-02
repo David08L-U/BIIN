@@ -1,17 +1,20 @@
 import { useSearchParams, Link } from 'react-router'
 import { useConsultaApi } from '../../../hooks/useConsultaApi'
 import EstadoConsulta from '../../../components/ui/EstadoConsulta'
-import { recorridosApi } from '../api'
+import { listarRecorridosDeLocalidad, recorridosApi } from '../api'
 import { leerModalidadEnlace, modalidadPredeterminada, modalidadesVisita } from '../../mi-viaje/plan/modalidadVisita'
 
-export default function RecorridosDestino({ idLocalidad, idRuta }: { idLocalidad?: number; idRuta: number }) {
-  const consulta = useConsultaApi(`recorridos-localidad:${idLocalidad}`, signal => idLocalidad ? recorridosApi.listar({ idLocalidadBase: idLocalidad }, signal) : Promise.resolve([]))
+const iconosEtapa = { lugar: 'pin_drop', negocio: 'storefront', evento: 'event_note', ruta: 'directions_bus' }
+
+export default function RecorridosDestino({ idLocalidad, idRuta, nombre }: { idLocalidad: number; idRuta: number; nombre: string }) {
+  const consulta = useConsultaApi(`recorridos-localidad:${idLocalidad}`, signal => listarRecorridosDeLocalidad(idLocalidad, signal))
   const [params, setParams] = useSearchParams()
-  const opciones = consulta.datos?.filter(r => r.idLocalidadBase === idLocalidad)
+  const opciones = consulta.datos
   const recorrido = opciones?.find(r => String(r.idRecorrido) === params.get('recorrido')) ?? opciones?.[0]
-  const detalle = useConsultaApi(`recorrido-destacado:${recorrido?.idRecorrido}`, signal => recorrido ? recorridosApi.obtener(recorrido.idRecorrido, signal) : Promise.resolve(null))
-  const destacados = detalle.datos?.idRecorrido === recorrido?.idRecorrido && detalle.datos?.idLocalidadBase === idLocalidad
-    ? detalle.datos?.etapas.filter(e => e.disponible && e.tipo === 'lugar').slice(0, 3)
+  const idRecorrido = recorrido?.idRecorrido
+  const { datos: detalle } = useConsultaApi(`recorrido-destacado:${idLocalidad}:${idRecorrido}`, signal => idRecorrido ? recorridosApi.obtener(idRecorrido, signal) : Promise.resolve(null))
+  const destacados = detalle && detalle.idLocalidadBase === idLocalidad && detalle.idRecorrido === idRecorrido
+    ? detalle.etapas.filter(etapa => etapa.disponible).sort((a, b) => a.orden - b.orden).slice(0, 4)
     : []
   const duracion = leerModalidadEnlace(params) ?? modalidadPredeterminada
   const cambiar = (campo: string, valor: string) => {
@@ -20,18 +23,33 @@ export default function RecorridosDestino({ idLocalidad, idRuta }: { idLocalidad
     siguientes.set(campo, valor)
     setParams(siguientes, { replace: true })
   }
-  return <div className="datos-publicados"><EstadoConsulta consulta={consulta} />
+  return <div className="datos-publicados">
+    <fieldset className="destino-estancias">
+      <legend>Tiempo de estancia</legend>
+      <div>
+        {Object.entries(modalidadesVisita).map(([clave, regla]) => {
+          const [titulo, tiempo] = regla.etiqueta.split(' · ')
+          return <label key={clave}>
+            <input type="radio" name="estancia" value={clave} checked={duracion === clave} onChange={() => cambiar('duracion', clave)} />
+            <span><strong>{titulo}</strong><small>{tiempo}</small></span>
+          </label>
+        })}
+      </div>
+    </fieldset>
+    <EstadoConsulta consulta={consulta} />
     {opciones?.length === 0 && <p role="status">Todavía no hay recorridos sugeridos publicados para este destino.</p>}
     {recorrido && <>
-      <label className="selector-recorrido">Duración de la visita<select value={duracion} onChange={e => cambiar('duracion', e.target.value)}>
-        {Object.entries(modalidadesVisita).map(([clave, regla]) => <option key={clave} value={clave}>{regla.etiqueta}</option>)}
-      </select></label>
       {opciones && opciones.length > 1 && <label className="selector-recorrido">Recorrido<select value={recorrido.idRecorrido} onChange={e => cambiar('recorrido', e.target.value)}>
         {opciones.map(r => <option key={r.idRecorrido} value={r.idRecorrido}>{r.titulo}</option>)}
       </select></label>}
-      {!!destacados?.length && <section className="destino-destacados"><h3>Lugares destacados</h3><ul>{destacados.map(e => <li key={e.orden}>{e.titulo}</li>)}</ul></section>}
+      {destacados.length > 0 && <section className="destino-destacados">
+        <h3>Lugares destacados</h3>
+        <ul>{destacados.map(etapa => <li key={etapa.orden}>
+          <span className="biin-icon" aria-hidden="true">{iconosEtapa[etapa.tipo]}</span>{etapa.titulo}
+        </li>)}</ul>
+      </section>}
       <div className="destino-acciones-itinerario">
-        <Link className="destino-accion-principal" to={`/rutas/${idRuta}/itinerario?recorrido=${recorrido.idRecorrido}&duracion=${duracion}`}><span aria-hidden="true" className="biin-icon">calendar_month</span>Generar itinerario recomendado</Link>
+        <Link className="destino-accion-principal" to={`/rutas/${idRuta}/itinerario?recorrido=${recorrido.idRecorrido}&duracion=${duracion}`}><span aria-hidden="true" className="biin-icon">calendar_month</span>Itinerario recomendado en {nombre}</Link>
         <Link className="destino-accion-secundaria" to={`/rutas/${idRuta}/personalizar?recorrido=${recorrido.idRecorrido}&duracion=${duracion}`}><span aria-hidden="true" className="biin-icon">tune</span>Personalizar mi itinerario</Link>
       </div>
     </>}
