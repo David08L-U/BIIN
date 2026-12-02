@@ -36,6 +36,7 @@ describe('favoritos sincronizados con PostgreSQL (RF10 / CU-10 / RF01)', () => {
   it('viajero autenticado guarda y quita lugares desde Explorar usando la API real', async () => {
     const ids = new Set<number>()
     const fetch = simularApi((url, init) => {
+      if (url.pathname === '/api/catalogos/localidades') return []
       if (url.pathname === '/api/favoritos/ids') return [...ids]
       if (url.pathname === '/api/favoritos/701' && init.method === 'POST') {
         ids.add(701)

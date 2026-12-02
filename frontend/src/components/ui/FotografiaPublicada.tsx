@@ -1,11 +1,11 @@
 import { useState } from 'react'
 
-export default function FotografiaPublicada({ src, alt }: { src: string | null | undefined; alt: string }) {
+export default function FotografiaPublicada({ src, alt, compacta = false }: { src: string | null | undefined; alt: string; compacta?: boolean }) {
   const url = src?.trim() || ''
-  return <Imagen key={url} src={url} alt={alt} />
+  return <Imagen key={url} src={url} alt={alt} compacta={compacta} />
 }
-function Imagen({ src, alt }: { src: string; alt: string }) {
+function Imagen({ src, alt, compacta = false }: { src: string; alt: string; compacta?: boolean }) {
   const [fallo, setFallo] = useState(false)
-  return src && !fallo ? <figure className="foto-publicada-marco"><img className="foto-publicada" src={src} alt={alt} loading="lazy" decoding="async" onError={() => setFallo(true)} /><figcaption><a className="foto-publicada-ampliar" href={src} target="_blank" rel="noopener noreferrer" aria-label={`Ver foto completa: ${alt} (abre en otra pestaña)`}>Ver foto completa ↗</a></figcaption></figure> :
+  return src && !fallo ? <figure className="foto-publicada-marco"><img className="foto-publicada" src={src} alt={alt} loading="lazy" decoding="async" onError={() => setFallo(true)} />{!compacta && <figcaption><a className="foto-publicada-ampliar" href={src} target="_blank" rel="noopener noreferrer" aria-label={`Ver foto completa: ${alt} (abre en otra pestaña)`}>Ver foto completa ↗</a></figcaption>}</figure> :
     <div className="foto-publicada foto-publicada-vacia" role="img" aria-label={alt}>Fotografía no disponible</div>
 }

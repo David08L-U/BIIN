@@ -14,6 +14,20 @@
 .explorar-grid { display: grid; gap: 12px; }
 .explorar-card { display: flex; flex-direction: column; gap: 8px; }
 .explorar-card > a:last-child, .explorar-card > .explorar-acciones { margin-top: auto; }
+.explorar-portada .foto-publicada-marco { margin: 0; }
+.explorar-card .explorar-portada .foto-publicada {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 10px;
+}
+.explorar-card .explorar-portada .foto-publicada-vacia {
+  display: grid;
+  place-items: center;
+  background: var(--color-superficie-acentuada);
+}
 .explorar-card h2 { font-size: 16px; line-height: 22px; }
 .explorar-card > .explorar-resumen { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
 .explorar-card a, .explorar-detalle a:not(.plan-primario) { font-weight: 700; }
@@ -35,7 +49,7 @@
 
 @media (min-width: 768px) {
   .explorar-filtros {
-    grid-template-columns: minmax(0, 1.6fr) minmax(200px, 1fr) auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: end;
     margin-block: 24px;
   }

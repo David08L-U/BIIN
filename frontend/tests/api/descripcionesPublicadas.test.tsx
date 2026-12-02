@@ -71,7 +71,7 @@ describe('descripciones y créditos publicados', () => {
   })
 
   it('muestra el mismo resumen compacto en Explorar y conserva el nombre accesible del enlace', async () => {
-    simularApi(() => pagina([{ idRecurso: 721, tipo: 'lugar', titulo: '[PRUEBA] Sitio', descripcion, localidad: 'Destino de prueba', categorias: ['Cultura'], actualizadoEn: '2026-11-27T18:00:00Z' }]))
+    simularApi(url => url.pathname === '/api/catalogos/localidades' ? [] : pagina([{ idRecurso: 721, tipo: 'lugar', titulo: '[PRUEBA] Sitio', descripcion, localidad: 'Destino de prueba', categorias: ['Cultura'], actualizadoEn: '2026-11-27T18:00:00Z' }]))
     montar(<ExplorarPage />, '/explorar', '/explorar', contexto(null))
     expect(await screen.findByText('Servicio ficticio para pruebas.')).toBeInTheDocument()
     expect(screen.queryByText(/CC BY 2.0/)).not.toBeInTheDocument()
