@@ -9,7 +9,7 @@ import '../../styles/layout-inicio.css'
 export default function Layout() {
   useScrollAlNavegar()
 
-  const { usuario, cerrarSesion, tieneRol } = useAuth()
+  const { usuario, cargando, cerrarSesion, tieneRol } = useAuth()
   const location = useLocation()
   const { pathname } = location
   const borradorFuente = /^\/rutas\/(izamal|valladolid|tekit|homun|ticul)(?:\/(?:itinerario|personalizar))?$/.test(pathname)
@@ -77,9 +77,13 @@ export default function Layout() {
               <LogoBiin tamaño="compacto" />
             </Link>
 
-            <Link to={usuario ? '/perfil' : '/login'}>
-              {usuario ? usuario.nombre : 'Entrar'}
-            </Link>
+            {cargando ? (
+              <span className="biin-sesion-cargando" aria-live="polite">Cargando…</span>
+            ) : (
+              <Link to={usuario ? '/perfil' : '/login'}>
+                {usuario ? usuario.nombre : 'Entrar'}
+              </Link>
+            )}
           </header>
         )}
 
@@ -97,8 +101,8 @@ export default function Layout() {
 
         <Link
           to="/rutas"
-          className={pathname === '/recorridos' || /^\/rutas(?:\/|$)/.test(pathname) ? 'active' : undefined}
-          aria-current={pathname === '/recorridos' || /^\/rutas(?:\/|$)/.test(pathname) ? 'page' : undefined}
+          className={/^\/rutas(?:\/|$)/.test(pathname) ? 'active' : undefined}
+          aria-current={/^\/rutas(?:\/|$)/.test(pathname) ? 'page' : undefined}
         >
           <span aria-hidden="true" className="biin-icon">
             route
@@ -113,12 +117,16 @@ export default function Layout() {
           <span>Explorar</span>
         </NavLink>
 
-        <NavLink to="/mi-viaje">
+        <Link
+          to="/mi-viaje"
+          className={/^\/(?:mi-viaje|recorridos)(?:\/|$)/.test(pathname) ? 'active' : undefined}
+          aria-current={/^\/(?:mi-viaje|recorridos)(?:\/|$)/.test(pathname) ? 'page' : undefined}
+        >
           <span aria-hidden="true" className="biin-icon">
             event_note
           </span>
           <span>Mi viaje</span>
-        </NavLink>
+        </Link>
 
         <NavLink to={esVistaPreviaPerfil ? '/vista-previa/perfil' : '/perfil'}>
           <span aria-hidden="true" className="biin-icon">

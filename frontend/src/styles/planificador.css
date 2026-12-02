@@ -383,7 +383,7 @@
   cursor: pointer;
 }
 
-.plan-mis-viajes .viaje-abrir {
+.plan .viaje-abrir {
   border-color: var(--color-primario);
   background: var(--color-primario);
   color: var(--color-superficie);

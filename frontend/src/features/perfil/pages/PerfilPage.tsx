@@ -86,6 +86,10 @@ function PerfilCuenta({
         onActualizarPerfil={onActualizarPerfil}
         onCambiarContrasena={onCambiarContrasena}
         onDesactivarCuenta={onDesactivarCuenta}
+        onQuitarFavorito={async (idRecurso) => {
+          await favoritosApi.quitar(idRecurso)
+          consultaFavoritos.reintentar()
+        }}
       />
       {consulta.error && <button type="button" onClick={consulta.reintentar}>Reintentar itinerarios</button>}
     </>

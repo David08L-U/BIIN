@@ -52,6 +52,7 @@ interface Props {
   onActualizarPerfil?: (datos: { nombre: string; correo: string }) => Promise<void>
   onCambiarContrasena?: (datos: { contrasenaActual: string; contrasenaNueva: string }) => Promise<void>
   onDesactivarCuenta?: (contrasenaActual: string) => Promise<void>
+  onQuitarFavorito?: (idRecurso: number) => Promise<void>
 }
 
 function Icono({ nombre }: { nombre: string }) {
@@ -66,6 +67,7 @@ export default function PerfilVista({
   onActualizarPerfil,
   onCambiarContrasena,
   onDesactivarCuenta,
+  onQuitarFavorito,
 }: Props) {
   const navegar = useNavigate()
   const ubicacion = useLocation()
@@ -74,6 +76,7 @@ export default function PerfilVista({
   const [fotoFallida, setFotoFallida] = useState(false)
   const [panelCuenta, setPanelCuenta] = useState<'ninguno' | 'editar' | 'contrasena' | 'desactivar'>('ninguno')
   const [ocupado, setOcupado] = useState(false)
+  const [quitandoFav, setQuitandoFav] = useState<number | null>(null)
   const [nombreEdit, setNombreEdit] = useState(datos.nombre)
   const [correoEdit, setCorreoEdit] = useState(datos.correo)
   const [claveActual, setClaveActual] = useState('')
@@ -201,8 +204,8 @@ export default function PerfilVista({
 
       <div className="perfil-identidad perfil-tarjeta">
         <div className="perfil-avatar">
-          {datos.foto && !fotoFallida
-            ? <img src={datos.foto} alt="" onError={() => setFotoFallida(true)} />
+          {datos.foto?.trim() && !fotoFallida
+            ? <img src={datos.foto.trim()} alt="" onError={() => setFotoFallida(true)} />
             : <span aria-hidden="true">{iniciales}</span>}
         </div>
         <div className="perfil-identidad-texto">
@@ -285,7 +288,30 @@ export default function PerfilVista({
                   <div className="perfil-itinerario-iconos"><span className="perfil-icono-cuadro"><Icono nombre="favorite" /></span><span>{fav.tipo === 'negocio' ? 'Gastronomía' : fav.tipo === 'lugar' ? 'Lugar' : fav.tipo === 'evento' ? 'Evento' : fav.tipo === 'ruta' ? 'Ruta' : fav.tipo}</span></div>
                   <h3>{fav.titulo}</h3>
                   {fav.localidad && <p><Icono nombre="pin_drop" />{fav.localidad}</p>}
-                  <Link to={fav.url} className="perfil-ver-ruta">Abrir {fav.titulo}</Link>
+                  <div className="perfil-form-botones">
+                    <Link to={fav.url} className="perfil-ver-ruta">Abrir {fav.titulo}</Link>
+                    {onQuitarFavorito && (
+                      <button
+                        type="button"
+                        className="perfil-enlace"
+                        aria-label={`Quitar ${fav.titulo} de favoritos`}
+                        disabled={quitandoFav === fav.idRecurso}
+                        onClick={async () => {
+                          setErrorAccion('')
+                          setQuitandoFav(fav.idRecurso)
+                          try {
+                            await onQuitarFavorito(fav.idRecurso)
+                          } catch (err) {
+                            setErrorAccion(err instanceof Error ? err.message : 'No se pudo quitar de favoritos.')
+                          } finally {
+                            setQuitandoFav(null)
+                          }
+                        }}
+                      >
+                        {quitandoFav === fav.idRecurso ? 'Quitando…' : 'Quitar'}
+                      </button>
+                    )}
+                  </div>
                 </li>
               ))}
             </ul>

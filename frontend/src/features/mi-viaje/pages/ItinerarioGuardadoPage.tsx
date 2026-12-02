@@ -89,6 +89,36 @@ function fechaCalendario(valor: string) {
   return new Date(`${valor}T12:00:00Z`).toLocaleDateString('es-MX', { dateStyle: 'long', timeZone: 'UTC' })
 }
 
+function escaparHtml(valor: string) {
+  return valor
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+}
+
+function generarHtmlItinerario(itinerario: ItinerarioDetalleDto) {
+  const actividades = [...itinerario.actividades].sort((a, b) => a.orden - b.orden)
+  const presupuesto = itinerario.presupuestoEstimado != null
+    ? `$${itinerario.presupuestoEstimado.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} MXN`
+    : 'Sin definir'
+  const filas = actividades.map((a, idx) => {
+    const tipo = ETIQUETAS_TIPO_ACTIVIDAD[a.tipo] ?? a.tipo
+    const horario = a.inicioPrevisto
+      ? `${fechaHora(a.inicioPrevisto)}${a.finPrevisto ? ` → ${fechaHora(a.finPrevisto)}` : ''}`
+      : 'Horario por definir'
+    const traslado = a.trasladoDesdeAnterior
+      ? `<p class="meta">Traslado estimado: ${a.trasladoDesdeAnterior.minutosEstimados < 1 ? 'Menos de 1 min' : `${a.trasladoDesdeAnterior.minutosEstimados} min`} · ${a.trasladoDesdeAnterior.distanciaKm.toFixed(1)} km</p>`
+      : ''
+    const notas = a.notas ? `<p><strong>Notas:</strong> ${escaparHtml(a.notas)}</p>` : ''
+    return `<li class="card"><h3>${idx + 1}. ${escaparHtml(a.titulo)}</h3><p class="meta">${escaparHtml(tipo)}${a.localidad ? ` · ${escaparHtml(a.localidad)}` : ''}</p><p><strong>Horario (Yucatán):</strong> ${escaparHtml(horario)}</p>${traslado}${notas}</li>`
+  }).join('')
+  const avisos = itinerario.advertencias.length
+    ? `<section class="avisos"><h2>Avisos del itinerario</h2><ul>${itinerario.advertencias.map(a => `<li>${escaparHtml(a.mensaje)}</li>`).join('')}</ul></section>`
+    : ''
+  return `<!doctype html><html lang="es"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /><title>${escaparHtml(itinerario.nombre)} — BIIN Yucatán</title><style>body{font-family:system-ui,-apple-system,sans-serif;color:#352219;background:#fafaf8;margin:0;padding:24px;line-height:1.5}main{max-width:760px;margin:0 auto}h1{margin:0 0 6px}h2{margin:24px 0 12px;font-size:18px}.meta{color:#66554b;font-size:14px;margin:4px 0}.acciones{margin:16px 0}button{background:#352219;color:#fff;border:0;border-radius:8px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer}ol{list-style:none;padding:0;display:grid;gap:12px}.card{background:#fff;border:1px solid #e8ddd2;border-radius:12px;padding:16px}.card h3{margin:0 0 6px}.avisos{background:#fff0ed;border:1px solid #f7e4da;border-radius:12px;padding:14px;margin:16px 0}@media print{.acciones{display:none}body{background:#fff;padding:0}}</style></head><body><main><p class="meta">BIIN Yucatán · Resumen de itinerario</p><h1>${escaparHtml(itinerario.nombre)}</h1><p class="meta">${escaparHtml(fechaCalendario(itinerario.inicio))} → ${escaparHtml(fechaCalendario(itinerario.fin))} · Presupuesto estimado: ${escaparHtml(presupuesto)}</p><p class="meta">Generado el ${escaparHtml(fechaHora(new Date().toISOString()))} (hora de Yucatán). Los horarios y el cupo pueden cambiar.</p><div class="acciones"><button type="button" onclick="window.print()">Imprimir / Guardar como PDF</button></div>${avisos}<h2>Actividades (${actividades.length})</h2><ol>${filas || '<li class="card">Este itinerario aún no tiene actividades.</li>'}</ol></main></body></html>`
+}
+
 function EditarItinerario({
   inicial,
   origenOffline,
@@ -149,7 +179,14 @@ function EditarItinerario({
     <AgregarActividadApi disabled={operacion.ocupado || actividades.length >= 50} usados={actividades.map(a => a.idRecurso)} agregar={idRecurso => void operacion.ejecutar(() => itinerariosApi.agregarActividad(id, { idRecurso }))} />
     <section className="plan-tarjeta"><h2>Ubicaciones del itinerario</h2><MapaRecorrido paradas={actividades.flatMap(a => a.latitud !== null && a.longitud !== null ? [{ latitud: a.latitud, longitud: a.longitud, nombre: a.titulo }] : [])} /></section>
     <button type="button" className="viaje-abrir" disabled={operacion.ocupado} onClick={() => {
-      const archivo = new Blob([JSON.stringify({ descargadoEn: new Date().toISOString(), itinerario }, null, 2)], { type: 'application/json' }); const url = URL.createObjectURL(archivo); const enlace = document.createElement('a'); enlace.href = url; enlace.download = `BIIN-itinerario-${id}.json`; enlace.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000)
-    }}>Descargar itinerario</button><p className="plan-nota">La descarga conserva las fechas de creación y las advertencias de esta consulta. Los horarios y el cupo pueden cambiar.</p>
+      const html = generarHtmlItinerario(itinerario)
+      const archivo = new Blob([html], { type: 'text/html;charset=utf-8' })
+      const url = URL.createObjectURL(archivo)
+      const enlace = document.createElement('a')
+      enlace.href = url
+      enlace.download = `BIIN-itinerario-${id}.html`
+      enlace.click()
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+    }}>Descargar itinerario</button><p className="plan-nota">Descarga un resumen legible listo para consultar sin conexión o imprimir como PDF. Los horarios y el cupo pueden cambiar.</p>
   </>
 }
