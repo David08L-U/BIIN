@@ -3,13 +3,21 @@ import { ApiError } from '../../../services/api'
 import { idPositivo } from '../../../utils/consultaApi'
 import { resolverRutaApi } from '../../transporte/hooks/useDetalleRutaApi'
 import { ordenarParadas } from '../../transporte/datosRuta'
+import { obtenerRecorridoOffline } from '../../../offline'
+import type { RecorridoDetalle } from '../../recorridos/types'
 import { recorridosApi } from '../../recorridos/api'
 
 export async function cargarContextoPlanApi(referenciaRuta: string | undefined, referenciaRecorrido: string | undefined, seleccionRecorrido: string | null, signal?: AbortSignal) {
   if (referenciaRecorrido !== undefined) {
     const id = idPositivo(referenciaRecorrido)
     if (id === null) throw new ApiError(400, 'El identificador del recorrido no es válido.')
-    const recorrido = await recorridosApi.obtener(id, signal)
+    const recorrido = await recorridosApi.obtener(id, signal).catch(async error => {
+      if (error instanceof ApiError && error.estado === 0) {
+        const copia = await obtenerRecorridoOffline<RecorridoDetalle>(id)
+        if (copia) return copia.datos
+      }
+      throw error
+    })
     return { ruta: null, opciones: [], recorrido }
   }
   const { ruta, coincidencias } = await resolverRutaApi(referenciaRuta ?? '', signal)

@@ -9,7 +9,6 @@ import MapaRecorrido from '../../../maps/MapaRecorrido'
 import {
   BotonGuardarOffline,
   formatearFechaActualizacionOffline,
-  guardarItinerarioOffline,
   obtenerItinerarioOffline,
 } from '../../../offline'
 import { ApiError } from '../../../services/api'
@@ -28,16 +27,16 @@ interface ItinerarioCargado {
 }
 
 async function obtenerItinerarioConRespaldoOffline(
+  idUsuario: number,
   id: number,
   signal?: AbortSignal,
 ): Promise<ItinerarioCargado> {
   try {
     const detalle = await itinerariosApi.obtener(id, signal)
-    void guardarItinerarioOffline(id, detalle.nombre, detalle, detalle.fechaCreacion).catch(() => {})
     return { itinerario: detalle, origenOffline: null }
   } catch (error) {
     if (error instanceof ApiError && error.estado === 0) {
-      const respaldo = await obtenerItinerarioOffline<ItinerarioDetalleDto>(id)
+      const respaldo = await obtenerItinerarioOffline<ItinerarioDetalleDto>(idUsuario, id)
       if (respaldo) {
         return {
           itinerario: respaldo.datos,
@@ -63,7 +62,7 @@ function CargarItinerario({ referencia, idUsuario }: { referencia: string; idUsu
   const id = idPositivo(referencia)
   const consulta = useConsultaApi(`guardado:${idUsuario}:${referencia}`, signal => {
     if (id === null) throw new Error('El identificador del itinerario no es válido.')
-    return obtenerItinerarioConRespaldoOffline(id, signal)
+    return obtenerItinerarioConRespaldoOffline(idUsuario, id, signal)
   })
   return (
     <section className="plan plan-itinerario">
@@ -135,7 +134,6 @@ function EditarItinerario({
   const [quitar, setQuitar] = useState<number | null>(null)
   const actualizarConCache = (nuevo: ItinerarioDetalleDto) => {
     setItinerario(nuevo)
-    void guardarItinerarioOffline(nuevo.idItinerario, nuevo.nombre, nuevo, nuevo.fechaCreacion).catch(() => {})
   }
   const operacion = useOperacionItinerarioApi(actualizarConCache)
   const actividades = [...itinerario.actividades].sort((a, b) => a.orden - b.orden)

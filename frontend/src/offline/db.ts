@@ -1,7 +1,9 @@
+import { listarLimpiezasPendientes } from './limpiezaItinerarios'
 const DB_NOMBRE = 'biin_offline_v1'
-const DB_VERSION = 1
+const DB_VERSION = 3
+const EVENTO_OFFLINE = 'biin:offline'
 
-export type ColeccionOffline = 'rutas' | 'itinerarios'
+export type ColeccionOffline = 'rutas' | 'itinerarios' | 'recorridos'
 
 export interface RegistroOffline<T = unknown> {
   id: number
@@ -9,6 +11,7 @@ export interface RegistroOffline<T = unknown> {
   actualizadoEn: string
   guardadoEn: string
   datos: T
+  idUsuario?: number
 }
 
 function soportaIndexedDb(): boolean {
@@ -32,6 +35,12 @@ function abrirBaseDatos(): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains('itinerarios')) {
         db.createObjectStore('itinerarios', { keyPath: 'id' })
       }
+      if (!db.objectStoreNames.contains('recorridos')) {
+        db.createObjectStore('recorridos', { keyPath: 'id' })
+      }
+      if (!db.objectStoreNames.contains('itinerariosCuenta')) {
+        db.createObjectStore('itinerariosCuenta', { keyPath: ['idUsuario', 'id'] })
+      }
     }
 
     solicitud.onsuccess = () => resolve(solicitud.result)
@@ -46,13 +55,21 @@ async function ejecutarTransaccion<T>(
 ): Promise<T> {
   const db = await abrirBaseDatos()
   return new Promise((resolve, reject) => {
-    const tx = db.transaction(coleccion, modo)
-    const store = tx.objectStore(coleccion)
+    const nombre = coleccion === 'itinerarios' ? 'itinerariosCuenta' : coleccion
+    const tx = db.transaction(nombre, modo)
+    const store = tx.objectStore(nombre)
     const req = operacion(store)
 
-    req.onsuccess = () => resolve(req.result)
     req.onerror = () => reject(req.error ?? new Error('Error en operación de IndexedDB.'))
-    tx.oncomplete = () => db.close()
+    tx.oncomplete = () => {
+      db.close()
+      resolve(req.result)
+      if (modo === 'readwrite') window.dispatchEvent(new Event(EVENTO_OFFLINE))
+    }
+    tx.onabort = () => {
+      db.close()
+      reject(tx.error ?? new Error('Se interrumpió la transacción de IndexedDB.'))
+    }
     tx.onerror = () => {
       db.close()
       reject(tx.error ?? new Error('Error en transacción de IndexedDB.'))
@@ -66,6 +83,7 @@ async function guardarRegistro<T>(
   titulo: string,
   datos: T,
   actualizadoEn?: string | null,
+  idUsuario?: number,
 ): Promise<RegistroOffline<T>> {
   const ahoraIso = new Date().toISOString()
   const registro: RegistroOffline<T> = {
@@ -74,6 +92,7 @@ async function guardarRegistro<T>(
     actualizadoEn: actualizadoEn || ahoraIso,
     guardadoEn: ahoraIso,
     datos,
+    idUsuario,
   }
   await ejecutarTransaccion(coleccion, 'readwrite', (store) => store.put(registro))
   return registro
@@ -82,13 +101,14 @@ async function guardarRegistro<T>(
 async function obtenerRegistro<T>(
   coleccion: ColeccionOffline,
   id: number,
+  idUsuario?: number,
 ): Promise<RegistroOffline<T> | null> {
   if (!soportaIndexedDb()) return null
   try {
     const resultado = await ejecutarTransaccion<RegistroOffline<T> | undefined>(
       coleccion,
       'readonly',
-      (store) => store.get(id),
+      (store) => store.get(idUsuario === undefined ? id : [idUsuario, id]),
     )
     return resultado ?? null
   } catch {
@@ -96,13 +116,13 @@ async function obtenerRegistro<T>(
   }
 }
 
-async function listarRegistros<T>(coleccion: ColeccionOffline): Promise<RegistroOffline<T>[]> {
+async function listarRegistros<T>(coleccion: ColeccionOffline, idUsuario?: number): Promise<RegistroOffline<T>[]> {
   if (!soportaIndexedDb()) return []
   try {
     const lista = await ejecutarTransaccion<RegistroOffline<T>[]>(
       coleccion,
       'readonly',
-      (store) => store.getAll(),
+      (store) => store.getAll(idUsuario === undefined ? undefined : IDBKeyRange.bound([idUsuario, 0], [idUsuario, Number.MAX_SAFE_INTEGER])),
     )
     return lista.sort((a, b) => b.guardadoEn.localeCompare(a.guardadoEn))
   } catch {
@@ -110,9 +130,9 @@ async function listarRegistros<T>(coleccion: ColeccionOffline): Promise<Registro
   }
 }
 
-async function eliminarRegistro(coleccion: ColeccionOffline, id: number): Promise<void> {
+async function eliminarRegistro(coleccion: ColeccionOffline, id: number, idUsuario?: number): Promise<void> {
   if (!soportaIndexedDb()) return
-  await ejecutarTransaccion(coleccion, 'readwrite', (store) => store.delete(id))
+  await ejecutarTransaccion(coleccion, 'readwrite', (store) => store.delete(idUsuario === undefined ? id : [idUsuario, id]))
 }
 
 export function guardarRutaOffline<T>(
@@ -137,32 +157,48 @@ export function eliminarRutaOffline(id: number) {
 }
 
 export function guardarItinerarioOffline<T>(
+  idUsuario: number,
   id: number,
   titulo: string,
   datos: T,
   actualizadoEn?: string | null,
 ) {
-  return guardarRegistro('itinerarios', id, titulo, datos, actualizadoEn)
+  if (listarLimpiezasPendientes(idUsuario).includes(id)) return Promise.reject(new Error('Este itinerario fue eliminado de tu cuenta.'))
+  return guardarRegistro('itinerarios', id, titulo, datos, actualizadoEn, idUsuario)
 }
 
-export function obtenerItinerarioOffline<T>(id: number) {
-  return obtenerRegistro<T>('itinerarios', id)
+export async function obtenerItinerarioOffline<T>(idUsuario: number, id: number) {
+  const copia = await obtenerRegistro<T>('itinerarios', id, idUsuario)
+  return listarLimpiezasPendientes(idUsuario).includes(id) ? null : copia
 }
 
-export function listarItinerariosOffline<T>() {
-  return listarRegistros<T>('itinerarios')
+export async function listarItinerariosOffline<T>(idUsuario: number) {
+  const copias = await listarRegistros<T>('itinerarios', idUsuario)
+  const pendientes = new Set(listarLimpiezasPendientes(idUsuario))
+  return copias.filter(copia => !pendientes.has(copia.id))
 }
 
-export function eliminarItinerarioOffline(id: number) {
-  return eliminarRegistro('itinerarios', id)
+export function eliminarItinerarioOffline(idUsuario: number, id: number) {
+  return eliminarRegistro('itinerarios', id, idUsuario)
 }
 
-export async function contarElementosOffline(): Promise<{ rutas: number; itinerarios: number }> {
-  const [rutas, itinerarios] = await Promise.all([
+export const guardarRecorridoOffline = <T>(id: number, titulo: string, datos: T, actualizadoEn?: string | null) => guardarRegistro('recorridos', id, titulo, datos, actualizadoEn)
+export const obtenerRecorridoOffline = <T>(id: number) => obtenerRegistro<T>('recorridos', id)
+export const listarRecorridosOffline = <T>() => listarRegistros<T>('recorridos')
+export const eliminarRecorridoOffline = (id: number) => eliminarRegistro('recorridos', id)
+
+export async function contarElementosOffline(idUsuario?: number): Promise<{ rutas: number; itinerarios: number; recorridos: number }> {
+  const [rutas, itinerarios, recorridos] = await Promise.all([
     listarRegistros('rutas'),
-    listarRegistros('itinerarios'),
+    idUsuario === undefined ? [] : listarItinerariosOffline(idUsuario),
+    listarRecorridosOffline(),
   ])
-  return { rutas: rutas.length, itinerarios: itinerarios.length }
+  return { rutas: rutas.length, itinerarios: itinerarios.length, recorridos: recorridos.length }
+}
+
+export function observarCopiasOffline(actualizar: () => void) {
+  window.addEventListener(EVENTO_OFFLINE, actualizar)
+  return () => window.removeEventListener(EVENTO_OFFLINE, actualizar)
 }
 
 export function formatearFechaActualizacionOffline(iso: string): string {

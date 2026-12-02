@@ -1,5 +1,8 @@
 export {
   contarElementosOffline,
+  obtenerRecorridoOffline,
+  listarRecorridosOffline,
+  eliminarRecorridoOffline,
   eliminarItinerarioOffline,
   eliminarRutaOffline,
   formatearFechaActualizacionOffline,
@@ -9,6 +12,7 @@ export {
   listarRutasOffline,
   obtenerItinerarioOffline,
   obtenerRutaOffline,
+  observarCopiasOffline,
   type ColeccionOffline,
   type RegistroOffline,
 } from './db'
