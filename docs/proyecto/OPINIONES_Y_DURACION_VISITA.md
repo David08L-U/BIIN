@@ -12,6 +12,8 @@ Para desplegar, el equipo debe revisar la migración, los permisos del rol de ap
 
 ## Duraciones
 
+La creación de una visita abre el formulario compartido en `/recorridos`. El selector toma las localidades del catálogo de la API y el planificador carga los recorridos publicados para la localidad seleccionada. Los enlaces desde una ruta conservan el destino de su última parada. El borrador se conserva en la URL al cambiar de modo, recargar o volver del acceso.
+
 La API publicada puede clonar un recorrido a partir de una hora inicial, pero encadena las etapas desde el inicio y no recibe ventanas por jornada, secuencia personalizada en la misma operación ni selección de transporte de ida o regreso. Una fecha final de dos días por sí sola no genera dos jornadas.
 
 La interfaz calcula una vista previa de 4 horas, 8 horas o dos jornadas consecutivas de 8 horas, con la hora local de Yucatán. Conserva duración, fechas y selección en la URL. Usa las duraciones publicadas y estima el traslado local cuando hay coordenadas. Señala las actividades que quedan fuera de la ventana o carecen de datos. Guarda itinerarios por el flujo vigente cuando el usuario elige «Sin duración fija».

@@ -339,6 +339,10 @@
     margin: 0;
   }
 
+  .plan-distribucion--formulario {
+    grid-template-columns: minmax(0, 640px);
+  }
+
   .plan-distribucion .formulario-api-fila {
     grid-template-columns: minmax(0, 1fr);
   }
