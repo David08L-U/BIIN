@@ -123,30 +123,30 @@ export default function InicioPage() {
       <aside className="inicio-panel">
         <div className="inicio-tirador" />
 
-        <h1>¿A dónde viajaremos hoy?</h1>
+        <h1>{tieneRol('colaborador') ? 'Tu negocio en BIIN' : '¿A dónde viajaremos hoy?'}</h1>
         <p>
-          Explora las rutas y encuentra tu próxima parada
+          {tieneRol('colaborador') ? 'Gestiona tu ficha, precios, productos y apertura del día.' : 'Explora las rutas y encuentra tu próxima parada'}
         </p>
 
         <div className="inicio-acciones">
           <Link
-            to="/rutas"
+            to={tieneRol('colaborador') ? '/mi-negocio' : '/rutas'}
             className="inicio-accion-principal"
           >
             <span aria-hidden="true" className="biin-icon">
               alt_route
             </span>
-            Rutas
+            {tieneRol('colaborador') ? 'Mi negocio' : 'Rutas'}
           </Link>
 
           <Link
-            to="/recorridos"
+            to={tieneRol('colaborador') ? '/explorar' : '/recorridos'}
             className="inicio-accion-secundaria"
           >
             <span aria-hidden="true" className="biin-icon">
               calendar_month
             </span>
-            Itinerario
+            {tieneRol('colaborador') ? 'Explorar' : 'Itinerario'}
           </Link>
         </div>
       </aside>

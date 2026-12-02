@@ -1,3 +1,4 @@
+import type { NegocioColaborador } from '../../colaborador/types'
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { regresarEnBIIN } from '../../../utils/navegacion'
@@ -22,6 +23,10 @@ export interface FavoritoPerfil {
 }
 
 export interface DatosPerfil {
+  esNegocio?: boolean
+  negocios?: NegocioColaborador[]
+  cargandoNegocios?: boolean
+  errorNegocios?: string | null
   nombre: string
   correo: string
   accesoGoogle?: boolean
@@ -154,7 +159,7 @@ export default function PerfilVista({
   return <section className="perfil" aria-labelledby="perfil-titulo">
     <header className="perfil-cabecera">
       <button type="button" className="perfil-volver" aria-label="Regresar a la pantalla anterior"
-        onClick={() => regresarEnBIIN(navegar, (ubicacion.state as { desde?: string } | null)?.desde, '/') }>
+        onClick={() => regresarEnBIIN(navegar, (ubicacion.state as { desde?: string } | null)?.desde, datos.esNegocio ? '/mi-negocio' : '/') }>
         <Icono nombre="arrow_back" />
       </button>
       <h1 id="perfil-titulo">Mi perfil</h1>
@@ -210,13 +215,21 @@ export default function PerfilVista({
         </div>
         <div className="perfil-identidad-texto">
           <h2>{datos.nombre}</h2>
-          <p className="perfil-cuenta"><Icono nombre="person" />{demostracion ? 'Cuenta de ejemplo' : datos.accesoGoogle ? 'Cuenta vinculada con Google' : 'Cuenta BIIN'}</p>
+          <p className="perfil-cuenta"><Icono nombre="person" />{datos.esNegocio ? 'Cuenta de negocio · Colaborador' : demostracion ? 'Cuenta de ejemplo' : datos.accesoGoogle ? 'Cuenta vinculada con Google' : 'Cuenta BIIN'}</p>
           <p className="perfil-contacto"><Icono nombre="mail" /><span>{datos.correo}</span></p>
           <p className="perfil-contacto"><Icono nombre="call" /><span>{datos.telefono ?? 'Teléfono no disponible'}</span></p>
         </div>
       </div>
 
-      <div className="perfil-principal" style={{ display: 'var(--perfil-disposicion-principal, contents)' }}>
+      {datos.esNegocio ? <section className="perfil-tarjeta" aria-labelledby="perfil-negocios-titulo">
+        <h2 id="perfil-negocios-titulo">Mis negocios asignados</h2>
+        <p>Gestiona tu restaurante o comercio local, su publicación y la apertura del día.</p>
+        {datos.cargandoNegocios && <p role="status">Cargando negocios…</p>}
+        {datos.errorNegocios && <p role="alert">{datos.errorNegocios}</p>}
+        <ul>{datos.negocios?.map(n => <li key={n.idRecurso}><h3>{n.titulo}</h3><p>{n.abiertoHoy ? 'Abierto hoy' : 'Cerrado temporalmente'} · Publicación: {n.estadoPublicacion} · Revisión: {n.estadoRevision}</p>{n.motivoRechazo && <p>{n.motivoRechazo}</p>}</li>)}</ul>
+        {!datos.cargandoNegocios && !datos.errorNegocios && !datos.negocios?.length && <p>Aún no tienes negocios asignados.</p>}
+        <Link className="perfil-ver-ruta" to="/mi-negocio">Gestionar mis negocios</Link>
+      </section> : <div className="perfil-principal" style={{ display: 'var(--perfil-disposicion-principal, contents)' }}>
       <section aria-labelledby="perfil-movilidad-titulo">
         <div className="perfil-seccion-cabecera">
           <h2 id="perfil-movilidad-titulo">Movilidad del mes · {datos.periodo}</h2>
@@ -324,7 +337,7 @@ export default function PerfilVista({
         </section>
       )}
 
-      </div>
+      </div>}
 
       <div className="perfil-acciones-cuenta">
         {!demostracion && onCambiarContrasena && (

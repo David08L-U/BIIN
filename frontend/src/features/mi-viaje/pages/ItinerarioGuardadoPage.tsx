@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useParams, useSearchParams } from 'react-router'
 import { useAuth } from '../../auth/useAuth'
 import { useConsultaApi } from '../../../hooks/useConsultaApi'
 import EstadoConsulta from '../../../components/ui/EstadoConsulta'
@@ -17,7 +17,7 @@ import { useOperacionItinerarioApi } from '../hooks/useOperacionItinerarioApi'
 import FormularioPlanApi from '../components/FormularioPlanApi'
 import ActividadEditableApi from '../components/ActividadEditableApi'
 import AgregarActividadApi from '../components/AgregarActividadApi'
-import { datosCrearPlan, validarPlanApi } from '../plan/planApi'
+import { configuracionInicial, datosCrearPlan, validarPlanApi } from '../plan/planApi'
 import { fechaHora } from '../../../utils/formatoDatos'
 import '../../../styles/planificador.css'
 
@@ -129,7 +129,8 @@ function EditarItinerario({
   recargar: () => void
 }) {
   const [itinerario, setItinerario] = useState(inicial)
-  const [config, setConfig] = useState({ nombre: inicial.nombre, inicio: inicial.inicio, fin: inicial.fin, presupuesto: inicial.presupuestoEstimado?.toString() ?? '', horaInicio: '09:00' })
+  const [params, setParams] = useSearchParams()
+  const [config, setConfig] = useState(() => configuracionInicial(new URLSearchParams({ nombre: inicial.nombre, inicio: inicial.inicio, fin: inicial.fin, presupuesto: inicial.presupuestoEstimado?.toString() ?? '', ...(params.has('tiempo') ? { tiempo: params.get('tiempo')! } : {}) }), inicial.nombre))
   const [errores, setErrores] = useState<string[]>([])
   const [quitar, setQuitar] = useState<number | null>(null)
   const actualizarConCache = (nuevo: ItinerarioDetalleDto) => {
@@ -156,7 +157,7 @@ function EditarItinerario({
     )}
     <header className="plan-cabecera"><div><p className="plan-ceja">Guardado en tu cuenta</p><h1>{itinerario.nombre}</h1></div></header><p className="viaje-fechas"><time dateTime={itinerario.inicio}>{fechaCalendario(itinerario.inicio)}</time> → <time dateTime={itinerario.fin}>{fechaCalendario(itinerario.fin)}</time></p><p className="plan-nota">Creado: {fechaHora(itinerario.fechaCreacion)} · Horarios de Yucatán.</p>
     <BotonGuardarOffline coleccion="itinerarios" id={id} titulo={itinerario.nombre} datos={itinerario} actualizadoEn={itinerario.fechaCreacion} />
-    <form onSubmit={guardar} noValidate><FormularioPlanApi config={config} cambiar={setConfig} personalizado guardado disabled={operacion.ocupado} /><button type="submit" className="plan-primario" disabled={operacion.ocupado}>Guardar datos del viaje</button></form>
+    <form onSubmit={guardar} noValidate><FormularioPlanApi config={config} cambiar={c => { setConfig(c); const nuevos = new URLSearchParams(params); if (c.tiempo) nuevos.set('tiempo', c.tiempo); setParams(nuevos, { replace: true }) }} personalizado guardado disabled={operacion.ocupado} /><button type="submit" className="plan-primario" disabled={operacion.ocupado}>Guardar datos del viaje</button></form>
     {!!errores.length && <div role="alert">{errores.map(e => <p key={e}>{e}</p>)}</div>}
     {operacion.error && <div role="alert" className="plan-error"><p>{operacion.error}</p>{operacion.incierto && <button type="button" onClick={recargar}>Recargar itinerario</button>}</div>}
     {operacion.ocupado && !operacion.incierto && <p role="status">Guardando cambio…</p>}
