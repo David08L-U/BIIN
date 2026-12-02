@@ -60,6 +60,7 @@ export function IdiomaProvider({ children }: { children: ReactNode }) {
           while (cache.size > 2000) cache.delete(cache.keys().next().value!)
         }
         if (!activo) return
+        setError(false)
         observer.disconnect()
         entradas.forEach(e => {
           const traducido = cache.get(e.texto)
@@ -84,7 +85,7 @@ export function IdiomaProvider({ children }: { children: ReactNode }) {
         }
       }
     }
-    const observer = new MutationObserver(() => { clearTimeout(timer); timer = setTimeout(() => { void traducir() }, 150) })
+    const observer = new MutationObserver(records => { if (records.every(r => (r.target instanceof Element ? r.target : r.target.parentElement)?.closest("[data-idioma-control]"))) return; clearTimeout(timer); timer = setTimeout(() => { void traducir() }, 150) })
     observer.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['placeholder', 'aria-label', 'title', 'alt'] })
     void traducir()
     return () => {
@@ -97,4 +98,5 @@ export function IdiomaProvider({ children }: { children: ReactNode }) {
   }, [idioma])
   return <Contexto.Provider value={{ idioma, cambiar: () => setIdioma(v => v === 'es' ? 'en' : 'es'), cargando, error }}>{children}</Contexto.Provider>
 }
+
 
