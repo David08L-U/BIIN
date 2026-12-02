@@ -1,3 +1,4 @@
+import Volver from '../../../components/ui/Volver'
 import { useEffect, useState, type FormEvent } from 'react'
 import Boton from '../../../components/ui/Boton'
 import Campo from '../../../components/ui/Campo'
@@ -128,11 +129,7 @@ export default function VerificacionCorreo({ pendiente, alVolver, alVerificar, a
         </Boton>
       </p>
 
-      <p>
-        <Boton type="button" variante="secundario" onClick={alVolver} disabled={enviando}>
-          Volver y corregir mis datos
-        </Boton>
-      </p>
+      <Volver nombre="Volver y corregir mis datos" onClick={alVolver} disabled={enviando} />
     </section>
   )
 }

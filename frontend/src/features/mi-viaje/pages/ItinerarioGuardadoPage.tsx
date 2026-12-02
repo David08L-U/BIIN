@@ -1,5 +1,6 @@
+import Volver from '../../../components/ui/Volver'
 import { useState, type FormEvent } from 'react'
-import { Link, useParams } from 'react-router'
+import { useParams } from 'react-router'
 import { useAuth } from '../../auth/useAuth'
 import { useConsultaApi } from '../../../hooks/useConsultaApi'
 import EstadoConsulta from '../../../components/ui/EstadoConsulta'
@@ -66,7 +67,7 @@ function CargarItinerario({ referencia, idUsuario }: { referencia: string; idUsu
   })
   return (
     <section className="plan plan-itinerario">
-      <Link to="/mi-viaje">← Mis itinerarios</Link>
+      <Volver to="/mi-viaje" nombre="Volver a Mis itinerarios" />
       <EstadoConsulta consulta={consulta} />
       {consulta.datos && (
         <EditarItinerario
