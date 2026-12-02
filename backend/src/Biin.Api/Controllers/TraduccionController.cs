@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.RateLimiting;
 namespace Biin.Api.Controllers;
 [ApiController]
 [Route("api/traduccion")]
-[EnableRateLimiting("autenticacion")]
+[EnableRateLimiting("traduccion")]
 public sealed class TraduccionController(ITraduccion servicio) : ControllerBase {
     public sealed record Solicitud(string[]? Textos, string? IdiomaDestino);
     [HttpPost]
@@ -20,3 +20,4 @@ public sealed class TraduccionController(ITraduccion servicio) : ControllerBase 
         catch (OperationCanceledException) when (!ct.IsCancellationRequested) { return Problem(statusCode: 504, detail: "El servicio de traducción tardó demasiado."); }
     }
 }
+
