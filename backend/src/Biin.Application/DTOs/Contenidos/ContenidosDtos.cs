@@ -189,4 +189,7 @@ public record RecursoExploradoDto(
     decimal? Longitud,
     IReadOnlyList<string> Categorias,
     DateTime ActualizadoEn,
-    double? DistanciaKm = null);
+    double? DistanciaKm = null,
+    bool? AbiertoHoy = null,
+    bool? AbiertoAhora = null,
+    IReadOnlyList<HorarioVisitaDto>? Horarios = null);

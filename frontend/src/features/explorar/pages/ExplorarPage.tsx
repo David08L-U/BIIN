@@ -1,3 +1,4 @@
+import { estadoNegocio, useHoraNegocio } from '../../../utils/estadoNegocio'
 import Volver from '../../../components/ui/Volver'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useConsultaApi } from '../../../hooks/useConsultaApi'
@@ -68,6 +69,7 @@ export function ExplorarDetalleJerarquicoPage() {
 }
 
 export function ExplorarDetallePage({ tipoForzado, idForzado }: { tipoForzado?: TipoContenido; idForzado?: string } = {}) {
+  const ahora = useHoraNegocio()
   const paramsRuta = useParams()
   const tipoDesdeCategoria = resolverCategoriaUrl(paramsRuta.categoria ?? paramsRuta.tipo)?.tipo
   const tipo = tipoForzado ?? tipoDesdeCategoria
@@ -92,7 +94,7 @@ export function ExplorarDetallePage({ tipoForzado, idForzado }: { tipoForzado?: 
   return <section className="explorar plan"><Volver to={destinoVolver} nombre="Volver a Explorar" /><EstadoConsulta consulta={consulta} />{contenido && <article className="plan-tarjeta explorar-detalle">{historica ? <FotoHistorica foto={historica} /> : <><FotografiaPublicada src={foto?.urlArchivo} alt={foto?.textoAlternativo || contenido.titulo} /><CreditosFotografia texto={descripcion.creditos} /></>}<p className="explorar-meta">{contenido.ubicacion.localidad}{contenido.ubicacion.municipio !== contenido.ubicacion.localidad && ` · ${contenido.ubicacion.municipio}`}</p><h1>{contenido.titulo}</h1><p>{descripcion.texto}</p><p>{contenido.ubicacion.direccionReferencia ?? 'Sin dirección de referencia publicada.'}</p><p>{contenido.categorias.map(c => c.nombre).join(' · ')}</p>
     {tipo === 'lugar' && <><p>Costo de acceso: {moneda(contenido.costoAcceso)}</p><p>{contenido.condicionesAcceso ?? 'Condiciones de acceso sin confirmar.'}</p></>}
     {tipo === 'negocio' && <>
-      {contenido.abiertoHoy === false && <p className="explorar-cerrado" role="status"><strong>Cerrado temporalmente hoy</strong></p>}
+      {<p className="explorar-cerrado" role="status"><strong>{estadoNegocio(contenido, ahora)}</strong></p>}
       <p>
         Precios aproximados:{' '}
         {contenido.precioMinimoAprox === null && contenido.precioMaximoAprox === null
@@ -124,6 +126,7 @@ export function ExplorarDetallePage({ tipoForzado, idForzado }: { tipoForzado?: 
   </article>}</section>
 }
 export default function ExplorarPage() {
+  const ahora = useHoraNegocio()
   const paramsRuta = useParams()
   const navegar = useNavigate()
   const [params, setParams] = useSearchParams()
@@ -203,7 +206,7 @@ export default function ExplorarPage() {
         : categoriaUrl
           ? `/explorar/${categoriaUrl}/${r.idRecurso}`
           : `/explorar/${r.tipo}/${r.idRecurso}`
-      return <article className="plan-tarjeta explorar-card" key={r.idRecurso}><PortadaContenido recurso={r} /><div className="explorar-card-top"><p className="explorar-meta">{r.localidad} · {r.tipo === 'negocio' ? 'Gastronomía' : r.tipo === 'lugar' ? 'Lugar' : 'Evento'}</p><BotonFavorito compacto idRecurso={r.idRecurso} titulo={r.titulo} guardado={ids.includes(r.idRecurso)} onCambiar={actualizar} cargando={cargandoFavoritos} /></div><h2>{r.titulo}</h2>{r.abiertoHoy === false && <p className="explorar-cerrado">Cerrado temporalmente hoy</p>}<p className="explorar-resumen">{resumirDescripcionPublicada(r.descripcion)}</p><p>{r.categorias.join(' · ')}</p><p className="explorar-nota">Actualizado: {fechaHora(r.actualizadoEn)}</p><Link to={{ pathname: rutaDetalle, search: params.size ? `?${params}` : '' }} aria-label={`Ver detalle de ${r.titulo}`}>Ver detalle<span aria-hidden="true"> →</span></Link></article>
+      return <article className="plan-tarjeta explorar-card" key={r.idRecurso}><PortadaContenido recurso={r} /><div className="explorar-card-top"><p className="explorar-meta">{r.localidad} · {r.tipo === 'negocio' ? 'Gastronomía' : r.tipo === 'lugar' ? 'Lugar' : 'Evento'}</p><BotonFavorito compacto idRecurso={r.idRecurso} titulo={r.titulo} guardado={ids.includes(r.idRecurso)} onCambiar={actualizar} cargando={cargandoFavoritos} /></div><h2>{r.titulo}</h2>{r.tipo === 'negocio' && <p className="explorar-cerrado">{estadoNegocio(r, ahora)}</p>}<p className="explorar-resumen">{resumirDescripcionPublicada(r.descripcion)}</p><p>{r.categorias.join(' · ')}</p><p className="explorar-nota">Actualizado: {fechaHora(r.actualizadoEn)}</p><Link to={{ pathname: rutaDetalle, search: params.size ? `?${params}` : '' }} aria-label={`Ver detalle de ${r.titulo}`}>Ver detalle<span aria-hidden="true"> →</span></Link></article>
     })}</div>
     {resultados && visibles.length === 0 && <p role="status">No hay contenidos publicados con esos filtros.</p>}
   </section>

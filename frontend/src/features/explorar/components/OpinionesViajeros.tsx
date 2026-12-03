@@ -129,8 +129,8 @@ function FormularioOpinion({ inicial, ruta, foto, cancelar, alTerminar }: {
         <span aria-hidden="true">{estrellas >= n ? '★' : '☆'}</span>
       </label>)}</div>
     </fieldset>
-    <label>Comentario<textarea value={comentario} onChange={e => setComentario(e.target.value)} required maxLength={1000} disabled={ocupado} /></label>
-    <label>Fotografías opcionales (hasta 3 JPEG o PNG de 2 MB)<input type="file" accept="image/jpeg,image/png" multiple disabled={ocupado} onChange={e => {
+    <label className="opinion-comentario">Comentario<textarea rows={6} placeholder="Comparte cómo fue tu visita y qué recomendarías…" value={comentario} onChange={e => setComentario(e.target.value)} required maxLength={1000} disabled={ocupado} /></label>
+    <div className="opinion-adjuntos"><p id="opinion-fotos-ayuda">Fotografías opcionales (hasta 3 JPEG o PNG de 2 MB)</p><label className="opinion-elegir"><span>Elegir archivos</span><span className="opinion-ayuda">Selecciona fotografías de tu visita</span><input aria-describedby="opinion-fotos-ayuda" aria-label="Elegir archivos" type="file" accept="image/jpeg,image/png" multiple disabled={ocupado} onChange={e => {
       const nuevas = Array.from(e.target.files ?? [])
       e.target.value = ''
       void operar(async () => {
@@ -138,19 +138,20 @@ function FormularioOpinion({ inicial, ruta, foto, cancelar, alTerminar }: {
         await validarFotos(nuevas)
         setArchivos([...archivos, ...nuevas])
       })
-    }} /></label>
-    <div className="opinion-fotos">
-      {conservar.map(id => <div key={id}><img src={foto(id)} alt="Fotografía publicada" /><button type="button" disabled={ocupado} onClick={() => setConservar(conservar.filter(f => f !== id))}>Quitar foto</button></div>)}
-      {archivos.map((archivo, i) => <div key={`${archivo.name}:${i}`}><Previsualizacion archivo={archivo} /><button type="button" disabled={ocupado} onClick={() => setArchivos(archivos.filter((_, indice) => indice !== i))}>Quitar foto</button></div>)}
+    }} /></label></div>
+    {(conservar.length > 0 || archivos.length > 0) && <button className="opinion-secundario opinion-quitar-todo" type="button" disabled={ocupado} onClick={() => { setConservar([]); setArchivos([]) }}>Quitar todo</button>}
+    <div className="opinion-fotos opinion-fotos-editor">
+      {conservar.map(id => <div key={id}><img src={foto(id)} alt="Fotografía publicada" /><button className="opinion-secundario" type="button" disabled={ocupado} onClick={() => setConservar(conservar.filter(f => f !== id))}>Quitar foto</button></div>)}
+      {archivos.map((archivo, i) => <div key={`${archivo.name}:${i}`}><Previsualizacion archivo={archivo} /><button className="opinion-secundario" type="button" disabled={ocupado} onClick={() => setArchivos(archivos.filter((_, indice) => indice !== i))}>Quitar foto</button></div>)}
     </div>
     {error && <p role="alert">{error}</p>}
-    <button type="submit" className="plan-primario" disabled={ocupado || confirmar}>{ocupado ? 'Procesando…' : inicial ? 'Guardar cambios' : 'Publicar opinión'}</button>
-    <button type="button" onClick={cancelar} disabled={ocupado}>Cancelar edición</button>
+    <div className="opinion-acciones"><button type="submit" className="plan-primario" disabled={ocupado || confirmar}>{ocupado ? 'Procesando…' : inicial ? 'Guardar cambios' : 'Publicar opinión'}</button>
+    <button className="opinion-secundario" type="button" onClick={cancelar} disabled={ocupado}>Cancelar edición</button>
     {inicial && !confirmar && <button type="button" onClick={() => setConfirmar(true)} disabled={ocupado}>Eliminar mi opinión</button>}
     {inicial && confirmar && <div>
       <p>¿Eliminar tu opinión y sus fotos?</p>
       <button type="button" disabled={ocupado} onClick={() => void operar(() => api.delete(`${ruta}/${inicial.idOpinion}`), 'Opinión eliminada.')}>Confirmar eliminación</button>
       <button type="button" disabled={ocupado} onClick={() => setConfirmar(false)}>Conservar opinión</button>
-    </div>}
+    </div>}</div>
   </form>
 }

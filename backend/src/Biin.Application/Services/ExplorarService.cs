@@ -2,6 +2,7 @@ using Biin.Application.Consultas;
 using Biin.Application.DTOs.Comun;
 using Biin.Application.DTOs.Contenidos;
 using Biin.Application.Interfaces;
+using Biin.Application.Mappings;
 using Biin.Application.Validators;
 using Biin.Domain.Entities;
 using Biin.Domain.Enums;
@@ -111,6 +112,11 @@ public class ExplorarService(IAppDbContext db, IReloj reloj)
             .GroupBy(c => c.IdRecurso)
             .ToDictionary(g => g.Key, g => (IReadOnlyList<string>)g.Select(c => c.Nombre).OrderBy(n => n).ToList());
 
+        var negocios = await db.Negocios.AsNoTracking()
+            .Include(n => n.Recurso).ThenInclude(r => r.HorariosVisita)
+            .Where(n => ids.Contains(n.IdRecurso)).ToDictionaryAsync(n => n.IdRecurso, ct);
+        var ahoraLocal = ZonaYucatan.ALocal(ahora);
+
         var items = seleccionados.Select(x => new RecursoExploradoDto(
             x.Recurso.IdRecurso,
             x.Recurso.Tipo,
@@ -122,7 +128,10 @@ public class ExplorarService(IAppDbContext db, IReloj reloj)
             x.Recurso.Longitud,
             categoriasPorRecurso.GetValueOrDefault(x.Recurso.IdRecurso, []),
             x.Recurso.ActualizadoEn,
-            x.DistanciaKm)).ToList();
+            x.DistanciaKm,
+            negocios.GetValueOrDefault(x.Recurso.IdRecurso)?.AbiertoHoy,
+            negocios.TryGetValue(x.Recurso.IdRecurso, out var negocio) ? ContenidosMapeo.AbiertoAhora(negocio, ahoraLocal) : null,
+            negocio is not null ? ContenidosMapeo.Horarios(negocio.Recurso) : null)).ToList();
 
         return new PaginaResultado<RecursoExploradoDto>(items, total, pagina, tamano);
     }

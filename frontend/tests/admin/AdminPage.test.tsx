@@ -1,4 +1,7 @@
-import { fireEvent, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { createMemoryRouter, RouterProvider } from 'react-router'
+import Layout from '../../src/components/layout/Layout'
+import { AuthContext } from '../../src/features/auth/authContextValor'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import AdminPage from '../../src/features/admin/pages/AdminPage'
 import { contexto, montar, pagina, simularApi } from '../api/fixtures'
@@ -145,4 +148,47 @@ describe('panel de administración (/admin, RF12 / CU-12)', () => {
     montar(<AdminPage />, '/admin/:seccion', '/admin/no-existe', contextoAdmin())
     expect(await screen.findByRole('heading', { name: /Página no encontrada/i })).toBeInTheDocument()
   })
+})
+
+it('abre una solicitud reciente en la cola real de aprobación', async () => {
+  simularApi(url => {
+    if (url.pathname === '/api/admin/contenidos/negocios/pendientes') return [{ idRecurso: 42, titulo: 'Cocina del pueblo', localidad: 'Izamal', categorias: ['Comida regional'], abiertoHoy: true, estadoRevision: 'pendiente', totalFotografias: 2, horarios: [] }]
+    if (url.pathname === '/api/admin/unidades') return []
+    return pagina([])
+  })
+  montar(<AdminPage />, '/admin', '/admin', contextoAdmin(), [
+    { path: '/admin/:seccion', element: <AdminPage /> },
+  ])
+  fireEvent.click(await screen.findByRole('button', { name: 'Revisar solicitud de Cocina del pueblo' }))
+  expect(await screen.findByText('#42 · Cocina del pueblo')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Aprobar y publicar' })).toBeInTheDocument()
+})
+
+it('integra el panel con una sola cabecera y conserva los accesos de cuenta', async () => {
+  simularApi(url => {
+    if (url.pathname === '/api/admin/unidades' || url.pathname.endsWith('/pendientes')) return []
+    return pagina([])
+  })
+  const auth = contextoAdmin()
+  const router = createMemoryRouter([{ element: <Layout />, children: [{ path: '/admin', element: <AdminPage /> }] }], { initialEntries: ['/admin'] })
+  render(<AuthContext.Provider value={auth}><RouterProvider router={router} /></AuthContext.Provider>)
+  expect(await screen.findByRole('heading', { name: 'Panel de administración' })).toBeInTheDocument()
+  expect(screen.getAllByRole('link', { name: /^BIIN$/ })).toHaveLength(1)
+  expect(screen.getByRole('img', { name: 'BIIN' })).toHaveAttribute('src', expect.stringContaining('biin-logo.png'))
+  expect(screen.queryByRole('navigation', { name: 'Navegación principal' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Abrir menú' })).not.toBeInTheDocument()
+  expect(screen.getAllByRole('main')).toHaveLength(1)
+  expect(screen.getByRole('link', { name: 'Ver sitio público ↗' })).toHaveAttribute('href', '/explorar')
+  expect(screen.getByRole('link', { name: 'Ver mi perfil' })).toHaveAttribute('href', '/perfil')
+  fireEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }))
+  expect(auth.cerrarSesion).toHaveBeenCalledTimes(1)
+})
+
+it.each(['/', '/rutas', '/mi-viaje'])('mantiene el logo oficial en la cabecera pública de %s', ruta => {
+  const auth = contextoAdmin()
+  const router = createMemoryRouter([{ element: <Layout />, children: [{ path: ruta, element: <h1>Contenido público</h1> }] }], { initialEntries: [ruta] })
+  render(<AuthContext.Provider value={auth}><RouterProvider router={router} /></AuthContext.Provider>)
+  expect(screen.getByRole('banner')).toContainElement(screen.getByRole('img', { name: 'BIIN' }))
+  expect(screen.getByRole('link', { name: /^BIIN$/ })).toHaveAttribute('href', '/')
+  expect(screen.getByRole('navigation', { name: 'Navegación principal' })).toBeInTheDocument()
 })

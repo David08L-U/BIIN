@@ -2,6 +2,12 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import NoEncontradoPage from '../../../components/layout/NoEncontradoPage'
 import { useAuth } from '../../auth/useAuth'
+import { Link } from 'react-router'
+import { SelectorIdioma } from '../../../i18n/SelectorIdioma'
+import LogoBiin from '../../../components/ui/LogoBiin'
+import FotografiaPublicada from '../../../components/ui/FotografiaPublicada'
+import { diasSemana } from '../../../utils/formatoDatos'
+import type { NegocioPendienteRevision } from '../types'
 import { adminApi } from '../api'
 import AdminRutasPanel from '../components/AdminRutasPanel'
 import AdminOperacionPanel from '../components/AdminOperacionPanel'
@@ -57,12 +63,15 @@ const SUBRUTAS_ADMIN = new Set<PestanaAdmin>([
 
 /** Panel principal de administración BIIN (/admin y /admin/:seccion, RF12 / CU-12 / RNF04). */
 export default function AdminPage() {
-  const { usuario } = useAuth()
+  const { usuario, cerrarSesion } = useAuth()
   const { seccion } = useParams()
   const navegar = useNavigate()
   const seccionInvalida = seccion !== undefined && !SUBRUTAS_ADMIN.has(seccion as PestanaAdmin)
   const pestana: PestanaAdmin = seccion === undefined ? 'resumen' : (seccion as PestanaAdmin)
   const [conteos, setConteos] = useState<ResumenConteos | null>(null)
+  const [pendientes, setPendientes] = useState<NegocioPendienteRevision[] | null>(null)
+  const [solicitudId, setSolicitudId] = useState<number | undefined>()
+  const [errorPendientes, setErrorPendientes] = useState<string | null>(null)
   const [errorResumen, setErrorResumen] = useState<string | null>(null)
 
   const irAPestana = (id: PestanaAdmin) => {
@@ -101,15 +110,30 @@ export default function AdminPage() {
     }
   }, [pestana, seccionInvalida])
 
+  useEffect(() => {
+    if (seccionInvalida || pestana !== 'resumen') return
+    const controller = new AbortController()
+    adminApi.contenidos.listarPendientesRevision(controller.signal)
+      .then(lista => { if (!controller.signal.aborted) { setPendientes(Array.isArray(lista) ? lista : []); setErrorPendientes(null) } })
+      .catch(e => { if (!controller.signal.aborted) setErrorPendientes(e instanceof Error ? e.message : 'No se pudieron cargar las solicitudes.') })
+    return () => controller.abort()
+  }, [pestana, seccionInvalida])
+
   if (seccionInvalida) return <NoEncontradoPage />
+
+  function revisar(id?: number) { setSolicitudId(id); irAPestana('contenidos') }
 
   return (
     <section className="admin-page" aria-labelledby="admin-titulo">
-      <header className="admin-header">
-        <h1 id="admin-titulo">Panel de administración</h1>
-        <p>
-          Sesión de {usuario?.nombre ?? 'administrador'} · Gestión de rutas, operación, contenidos, geografía, usuarios, bitácora y correo.
-        </p>
+      <header className="admin-topbar">
+        <Link className="admin-marca marca-logo" to="/"><LogoBiin tamaño="compacto" /></Link>
+        <span className="admin-area">Administración</span>
+        <Link className="admin-publico" to="/explorar">Ver sitio público ↗</Link>
+        <div className="admin-cuenta">
+          <Link className="admin-usuario" to="/perfil" aria-label="Ver mi perfil"><span aria-hidden="true">{usuario?.nombre?.slice(0, 1).toUpperCase() ?? 'A'}</span>{usuario?.nombre ?? 'Administrador'}</Link>
+          <button type="button" className="admin-salir" onClick={cerrarSesion}>Cerrar sesión</button>
+          <SelectorIdioma />
+        </div>
       </header>
 
       <nav className="admin-tabs" role="tablist" aria-label="Módulos de administración">
@@ -121,10 +145,17 @@ export default function AdminPage() {
             aria-selected={pestana === p.id}
             onClick={() => irAPestana(p.id)}
           >
-            {p.etiqueta}
+            {p.etiqueta}{p.id === 'contenidos' && pendientes && pendientes.length > 0 && <span className="admin-contador">{pendientes.length}</span>}
           </button>
         ))}
       </nav>
+
+      <header className="admin-header admin-panel-heading">
+        <div><p className="admin-eyebrow">GESTIÓN DE LA PLATAFORMA</p>
+        <h1 id="admin-titulo">{pestana === 'resumen' ? 'Panel de administración' : PESTANAS.find(p => p.id === pestana)?.etiqueta}</h1>
+        <p>{pestana === 'resumen' ? 'Una vista de BIIN: su comunidad, sus rutas y los negocios por descubrir.' : 'Consulta y administra la información de este módulo.'}</p></div>
+        <button type="button" className="admin-btn admin-btn--primario" onClick={() => pestana === 'resumen' ? revisar() : document.querySelector<HTMLFormElement>('.admin-page .admin-form')?.querySelector<HTMLInputElement>('input')?.focus()}>{pestana === 'resumen' ? 'Revisar contenidos' : 'Ir al formulario'}</button>
+      </header>
 
       {pestana === 'resumen' && (
         <section className="admin-card" aria-labelledby="admin-resumen-titulo">
@@ -132,24 +163,29 @@ export default function AdminPage() {
           {errorResumen && <p className="admin-error" role="alert">{errorResumen}</p>}
           <div className="admin-kpis">
             <div className="admin-kpi">
-              <strong>{conteos ? conteos.rutas : '—'}</strong>
               <span>Rutas registradas</span>
+              <strong>{conteos ? conteos.rutas : '—'}</strong>
+              <small>Conexiones entre destinos</small>
             </div>
             <div className="admin-kpi">
-              <strong>{conteos ? conteos.unidades : '—'}</strong>
               <span>Unidades / combis</span>
+              <strong>{conteos ? conteos.unidades : '—'}</strong>
+              <small>Transporte de la comunidad</small>
             </div>
             <div className="admin-kpi">
-              <strong>{conteos ? conteos.contenidos : '—'}</strong>
               <span>Lugares, negocios y eventos</span>
+              <strong>{conteos ? conteos.contenidos : '—'}</strong>
+              <small>Historias y sitios por descubrir</small>
             </div>
             <div className="admin-kpi">
-              <strong>{conteos ? conteos.recorridos : '—'}</strong>
               <span>Recorridos sugeridos</span>
+              <strong>{conteos ? conteos.recorridos : '—'}</strong>
+              <small>Experiencias para cada viajero</small>
             </div>
             <div className="admin-kpi">
-              <strong>{conteos ? conteos.usuarios : '—'}</strong>
               <span>Cuentas registradas</span>
+              <strong>{conteos ? conteos.usuarios : '—'}</strong>
+              <small>Personas que forman parte de BIIN</small>
             </div>
           </div>
           <div className="admin-actions">
@@ -169,9 +205,22 @@ export default function AdminPage() {
         </section>
       )}
 
+      {pestana === 'resumen' && <section className="admin-card admin-solicitudes" aria-labelledby="admin-solicitudes-titulo">
+        <div className="admin-item-head"><div><p className="admin-eyebrow">COLABORADORES</p><h2 id="admin-solicitudes-titulo">Solicitudes recientes por revisar</h2></div><button className="admin-btn" type="button" onClick={() => revisar()}>Ver todas</button></div>
+        {errorPendientes && <p className="admin-error" role="alert">{errorPendientes}</p>}
+        {!errorPendientes && pendientes === null && <p role="status">Cargando solicitudes…</p>}
+        {pendientes?.length === 0 && <p>No hay solicitudes pendientes de revisión.</p>}
+        <ul className="admin-solicitudes-lista">{pendientes?.slice(0, 5).map(n => <li className="admin-solicitud" key={n.idRecurso}>
+          <FotografiaPublicada compacta src={n.fotoPrincipal} alt={n.titulo} />
+          <div className="admin-solicitud-datos"><div className="admin-solicitud-titulo"><h3>{n.titulo}</h3><span className="admin-badge">{n.categorias.join(' · ') || 'Negocio'}</span></div>
+          <p>{n.localidad}</p><p className="admin-meta">{n.horarios?.length ? n.horarios.map(h => diasSemana[h.diaSemana] + ' ' + h.horaApertura.slice(0, 5) + '–' + h.horaCierre.slice(0, 5)).join(' · ') : 'Sin horarios confirmados'} · {n.totalFotografias ?? 0} fotos</p></div>
+          <button type="button" className="admin-btn admin-btn--primario" onClick={() => revisar(n.idRecurso)} aria-label={'Revisar solicitud de ' + n.titulo}>Revisar solicitud</button>
+        </li>)}</ul>
+      </section>}
+
       {pestana === 'rutas' && <AdminRutasPanel />}
       {pestana === 'operacion' && <AdminOperacionPanel />}
-      {pestana === 'contenidos' && <AdminContenidosPanel />}
+      {pestana === 'contenidos' && <AdminContenidosPanel idSolicitud={solicitudId} />}
       {pestana === 'recorridos' && <AdminRecorridosPanel />}
       {pestana === 'geografia' && <AdminGeografiaPanel />}
       {pestana === 'usuarios' && <AdminUsuariosPanel />}

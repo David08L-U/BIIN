@@ -123,7 +123,9 @@ npm install --prefix frontend
 npm run dev --prefix frontend
 ```
 
-Abre http://localhost:5173 en tu navegador. Las peticiones a `/api` se redirigen automáticamente al backend en `http://localhost:5080`.
+Abre http://localhost:5173 en tu navegador. Las peticiones a `/api` se redirigen automáticamente al backend en `http://localhost:5080`. Así, el login consulta la misma base local donde `crear_usuario.ps1` crea las cuentas.
+
+Para usar otra API, copia `frontend/.env.example` a `frontend/.env.local`, cambia `BIIN_API_TARGET` y reinicia Vite. Por ejemplo, puedes apuntarlo a `https://biin-api-h1l0.onrender.com`; en ese caso solo reconocerá cuentas creadas en la base de esa API. Si el correo ya existía al ejecutar `crear_usuario.ps1`, el script agrega el rol y conserva la contraseña anterior.
 
 ---
 

@@ -3,7 +3,7 @@ import { adminApi } from '../api'
 import type { ContenidoAdmin, EstadoEventoAdmin, NegocioPendienteRevision, TipoRecursoAdmin } from '../types'
 
 /** Gestión de Lugares, Negocios y Eventos + publicación, cola de aprobación de colaboradores y fotografías (RF12 / CU-12 / 17.2.3). */
-export default function AdminContenidosPanel() {
+export default function AdminContenidosPanel({ idSolicitud }: { idSolicitud?: number } = {}) {
   const [contenidos, setContenidos] = useState<ContenidoAdmin[]>([])
   const [pendientesRevision, setPendientesRevision] = useState<NegocioPendienteRevision[]>([])
   const [motivoRechazoPorId, setMotivoRechazoPorId] = useState<Record<number, string>>({})
@@ -218,7 +218,7 @@ export default function AdminContenidosPanel() {
             <h3>Pendientes de revisión de colaboradores ({pendientesRevision.length})</h3>
             <ul className="admin-list">
               {pendientesRevision.map(p => (
-                <li key={p.idRecurso} className="admin-item">
+                <li key={p.idRecurso} className={`admin-item ${p.idRecurso === idSolicitud ? 'admin-solicitud-seleccionada' : ''}`} tabIndex={p.idRecurso === idSolicitud ? -1 : undefined} ref={elemento => { if (elemento && p.idRecurso === idSolicitud) { elemento.scrollIntoView?.({ block: 'center' }); elemento.focus({ preventScroll: true }) } }}>
                   <div className="admin-item-head">
                     <strong>#{p.idRecurso} · {p.titulo}</strong>
                     <span className="admin-badge admin-badge--warn">pendiente revisión</span>

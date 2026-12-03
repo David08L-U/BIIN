@@ -1,4 +1,5 @@
 import Volver from '../../../components/ui/Volver'
+import { estadoNegocio, useHoraNegocio } from '../../../utils/estadoNegocio'
 import type { NegocioColaborador } from '../../colaborador/types'
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
@@ -75,6 +76,7 @@ export default function PerfilVista({
   onDesactivarCuenta,
   onQuitarFavorito,
 }: Props) {
+  const ahoraNegocio = useHoraNegocio()
   const navegar = useNavigate()
   const ubicacion = useLocation()
   const [aviso, setAviso] = useState('')
@@ -220,12 +222,12 @@ export default function PerfilVista({
         </div>
       </div>
 
-      {datos.esNegocio ? <section className="perfil-tarjeta" aria-labelledby="perfil-negocios-titulo">
+      {datos.esNegocio ? <section className="perfil-tarjeta perfil-negocios" aria-labelledby="perfil-negocios-titulo">
         <h2 id="perfil-negocios-titulo">Mis negocios asignados</h2>
         <p>Gestiona tu restaurante o comercio local, su publicación y la apertura del día.</p>
         {datos.cargandoNegocios && <p role="status">Cargando negocios…</p>}
         {datos.errorNegocios && <p role="alert">{datos.errorNegocios}</p>}
-        <ul>{datos.negocios?.map(n => <li key={n.idRecurso}><h3>{n.titulo}</h3><p>{n.abiertoHoy ? 'Abierto hoy' : 'Cerrado temporalmente'} · Publicación: {n.estadoPublicacion} · Revisión: {n.estadoRevision}</p>{n.motivoRechazo && <p>{n.motivoRechazo}</p>}</li>)}</ul>
+        <ul>{datos.negocios?.map(n => <li key={n.idRecurso}><h3>{n.titulo}</h3><p>{estadoNegocio(n, ahoraNegocio)} · Publicación: {n.estadoPublicacion} · Revisión: {n.estadoRevision === 'pendiente' ? 'En revisión por el admin' : n.estadoRevision}</p>{n.motivoRechazo && <p>{n.motivoRechazo}</p>}</li>)}</ul>
         {!datos.cargandoNegocios && !datos.errorNegocios && !datos.negocios?.length && <p>Aún no tienes negocios asignados.</p>}
         <Link className="perfil-ver-ruta" to="/mi-negocio">Gestionar mis negocios</Link>
       </section> : <div className="perfil-principal" style={{ display: 'var(--perfil-disposicion-principal, contents)' }}>

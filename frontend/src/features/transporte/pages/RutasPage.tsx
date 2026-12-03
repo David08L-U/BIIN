@@ -1,4 +1,4 @@
-import { Link, useOutletContext, useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import EstadoConsulta from '../../../components/ui/EstadoConsulta'
 import { fechaHora, moneda } from '../../../utils/formatoDatos'
 import { resumirDescripcionPublicada } from '../../../utils/descripcionPublicada'
@@ -6,7 +6,6 @@ import { useCatalogoRutasApi } from '../hooks/useCatalogoRutasApi'
 import '../../../styles/rutas.css'
 
 export default function RutasPage() {
-  const contexto = useOutletContext<{ abrirMenu: () => void } | undefined>()
   const [parametros, setParametros] = useSearchParams()
   const busqueda = parametros.get('q') ?? ''
   const filtro = parametros.get('tipo') ?? 'todas'
@@ -19,7 +18,7 @@ export default function RutasPage() {
     setParametros(nuevos, { replace: true })
   }
   return <section className="rutas-pagina">
-    <header className="rutas-barra"><button type="button" className="rutas-menu" onClick={contexto?.abrirMenu} aria-label="Abrir menú"><span className="biin-icon" aria-hidden="true">menu</span></button>
+    <header className="rutas-barra">
       <div className="rutas-buscador"><span className="biin-icon" aria-hidden="true">search</span><input type="search" aria-label="Buscar rutas o destinos" placeholder="Buscar rutas o destinos…" value={busqueda} onChange={e => cambiar('q', e.target.value)} />{(busqueda || destino) && <button type="button" aria-label="Limpiar búsqueda" onClick={() => cambiar('q', '')}>×</button>}</div>
     </header>
     <div className="rutas-saludo"><h1>¿A dónde viajaremos hoy?</h1><p>Consulta las rutas de transporte publicadas en BIIN.</p>{destino && <p>Destino: {destino}</p>}</div>

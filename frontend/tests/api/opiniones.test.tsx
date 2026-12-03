@@ -72,3 +72,16 @@ describe('opiniones del recurso publicado', () => {
     expect(fetch.mock.calls.filter(([, init]) => init?.method === 'DELETE').map(([url]) => url)).toEqual(['/api/explorar/721/opiniones/11'])
   })
 })
+
+it('quita todas las fotos existentes del payload al guardar', async () => {
+  const propia = { idOpinion: 11, autor: 'Viajero', fecha: '2026-11-29T16:30:00Z', comentario: 'Mi visita', estrellas: 4, propia: true, fotos: [12, 13] }
+  const fetch = simularApi((_url, init) => init.method === 'PUT' ? new Response(null, { status: 204 }) : { ...vacia, propia })
+  montar(<OpinionesViajeros idRecurso={721} />, '/explorar/lugar/721', '/explorar/lugar/721')
+  fireEvent.click(await screen.findByRole('button', { name: 'Editar o eliminar mi opinión' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Quitar todo' }))
+  expect(screen.queryByRole('button', { name: 'Quitar foto' })).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+  expect(await screen.findByText('Opinión guardada.')).toBeInTheDocument()
+  const envio = fetch.mock.calls.find(([, init]) => init?.method === 'PUT')!
+  expect((envio[1]!.body as FormData).getAll('conservarFotos')).toEqual([])
+})

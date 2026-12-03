@@ -154,6 +154,10 @@ public class CorreoInfraestructuraTests
     private static string ExtraerTextoDecodificado(string transcripcion)
     {
         var salida = new StringBuilder(transcripcion);
+        // Los asuntos UTF-8 de MailMessage viajan como encoded-word (RFC 2047).
+        foreach (System.Text.RegularExpressions.Match asunto in System.Text.RegularExpressions.Regex.Matches(
+            transcripcion, @"=\?utf-8\?B\?([^?]+)\?=", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+            salida.AppendLine(Encoding.UTF8.GetString(Convert.FromBase64String(asunto.Groups[1].Value)));
         var acumulador = new StringBuilder();
         foreach (var linea in transcripcion.Split(["\r\n", "\n"], StringSplitOptions.None))
         {

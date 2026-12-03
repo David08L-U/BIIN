@@ -22,6 +22,16 @@ public class ColaboradorNegociosController(ColaboradorNegociosService colaborado
     public Task<IReadOnlyList<NegocioColaboradorDto>> Listar(CancellationToken ct) =>
         colaboradores.ListarAsignadosAsync(User.IdUsuario(), User.IsInRole(Roles.Administrador), ct);
 
+    /// <summary>Crea un negocio propio y lo envía a revisión administrativa.</summary>
+    [HttpPost]
+    [ProducesResponseType<NegocioColaboradorDto>(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<NegocioColaboradorDto>> Crear([FromBody] CrearNegocioColaboradorRequest req, CancellationToken ct)
+    {
+        var creado = await colaboradores.CrearAsync(User.IdUsuario(), req, ct);
+        return Created($"/api/colaborador/negocios/{creado.IdRecurso}", creado);
+    }
+
     /// <summary>Actualiza la ficha del negocio asignado y la envía a revisión del administrador.</summary>
     [HttpPut("{id:int}")]
     [ProducesResponseType<NegocioColaboradorDto>(StatusCodes.Status200OK)]

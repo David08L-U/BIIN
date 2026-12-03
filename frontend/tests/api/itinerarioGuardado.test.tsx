@@ -72,7 +72,7 @@ describe('edición de itinerarios normalizados', () => {
     montar(<ItinerarioGuardadoPage />, '/mi-viaje/:idItinerario', '/mi-viaje/345')
     const descargar = await screen.findByRole('button', { name: 'Descargar itinerario' })
     fireEvent.change(screen.getByLabelText('Nombre del itinerario'), { target: { value: 'Borrador sin guardar' } })
-    expect(screen.getByRole('status')).toHaveTextContent('Hay datos sin guardar')
+    expect(screen.getByText(/^Hay datos sin guardar/)).toHaveAttribute('role', 'status')
     vi.mocked(generarPdfItinerario).mockRejectedValueOnce(new Error('fallo de prueba'))
     fireEvent.click(descargar)
     expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo generar el PDF')

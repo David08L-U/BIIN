@@ -61,7 +61,7 @@ describe('MiNegocioPage (Panel de Colaboradores)', () => {
     expect(screen.queryByText(/hotel|hospedaje|check-in/i)).not.toBeInTheDocument()
 
     // Switch rápido Abierto hoy -> Cerrado temporalmente
-    await user.click(screen.getByRole('button', { name: 'Abierto hoy' }))
+    await user.click(screen.getByRole('button', { name: 'Disponibilidad manual: activa' }))
     await waitFor(() => expect(diaSpy).toHaveBeenCalledWith(100, false))
     expect(await screen.findByRole('button', { name: 'Cerrado temporalmente' })).toBeInTheDocument()
 
@@ -87,16 +87,16 @@ describe('MiNegocioPage (Panel de Colaboradores)', () => {
     await waitFor(() => expect(guardar).toHaveBeenCalledWith(100, expect.objectContaining({ horarios: [{ diaSemana: 2, horaApertura: '10:00:00', horaCierre: '18:00:00' }] })))
   })
 
-  it('rechaza cierres anteriores a la apertura sin enviar cambios', async () => {
+  it('rechaza turnos sin duración antes de enviar cambios', async () => {
     vi.spyOn(colaboradorApi, 'listarMisNegocios').mockResolvedValue([NEGOCIO_MOCK])
     const guardar = vi.spyOn(colaboradorApi, 'actualizarNegocio')
     const user = userEvent.setup()
     render(<MiNegocioPage />)
     const cierre = await screen.findByLabelText('Cierre de Lunes, turno 1')
     await user.clear(cierre)
-    await user.type(cierre, '07:00')
+    await user.type(cierre, '08:00')
     await user.click(screen.getByRole('button', { name: 'Enviar cambios a revisión' }))
-    expect(await screen.findByText(/el cierre debe ser posterior a la apertura/)).toBeInTheDocument()
+    expect(await screen.findByText(/apertura y un cierre diferentes/)).toBeInTheDocument()
     expect(guardar).not.toHaveBeenCalled()
   })
 
@@ -130,6 +130,29 @@ describe('MiNegocioPage (Panel de Colaboradores)', () => {
     expect(screen.getByRole('region', { name: 'Vista previa del horario semanal' })).toHaveTextContent('Lunes08:00 – 22:00')
     expect(screen.getByRole('link', { name: /Abrir ficha publicada/ })).toHaveAttribute('href', '/explorar/negocio/100')
     expect(screen.queryByText(/una línea: día 0-6/)).not.toBeInTheDocument()
+  })
+
+  it('crea desde el estado vacío con catálogos y selecciona el negocio pendiente', async () => {
+    vi.spyOn(colaboradorApi, 'listarMisNegocios').mockResolvedValue([])
+    vi.spyOn(colaboradorApi, 'municipios').mockResolvedValue([{ idMunicipio: 1, nombre: 'Izamal' }])
+    vi.spyOn(colaboradorApi, 'categorias').mockResolvedValue([{ idCategoria: 10, nombre: 'Gastronomía' }])
+    vi.spyOn(colaboradorApi, 'localidades').mockResolvedValue([{ idLocalidad: 1, nombre: 'Izamal', idMunicipio: 1, municipio: 'Izamal' }])
+    const crear = vi.spyOn(colaboradorApi, 'crearNegocio').mockResolvedValue({ ...NEGOCIO_MOCK, estadoRevision: 'pendiente', estadoPublicacion: 'pendiente', motivoRechazo: null })
+    const user = userEvent.setup()
+    render(<MiNegocioPage />)
+    await user.click(await screen.findByRole('button', { name: 'Crear mi primer negocio' }))
+    await user.type(await screen.findByLabelText('Nombre del negocio'), 'Cocina Kinich')
+    await user.selectOptions(screen.getByLabelText('Municipio'), '1')
+    await waitFor(() => expect(screen.getByLabelText('Pueblo / localidad')).not.toBeDisabled())
+    await user.selectOptions(screen.getByLabelText('Pueblo / localidad'), '1')
+    await user.click(screen.getByRole('checkbox', { name: 'Gastronomía' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Abierto el Lunes' }))
+    await user.click(screen.getByRole('button', { name: 'Crear negocio y enviar a revisión' }))
+    await waitFor(() => expect(crear).toHaveBeenCalledWith(expect.objectContaining({ titulo: 'Cocina Kinich', idLocalidad: 1, idCategorias: [10], latitud: null, longitud: null,
+      horarios: [{ diaSemana: 1, horaApertura: '09:00:00', horaCierre: '18:00:00' }] })))
+    expect(await screen.findByText(/Negocio creado. En revisión por el admin/)).toBeInTheDocument()
+    expect(screen.getByLabelText('Nombre del negocio')).toHaveValue('Cocina Kinich')
+    expect(screen.getByText('En revisión por el admin')).toBeInTheDocument()
   })
 
   it('muestra aviso cuando el colaborador aún no tiene negocios asignados', async () => {

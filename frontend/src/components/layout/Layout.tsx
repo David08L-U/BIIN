@@ -22,6 +22,7 @@ export default function Layout() {
   const abrirMenu = () => menu.current?.showModal()
   const cerrarMenu = () => menu.current?.close()
 
+  const esAdministracion = /^\/admin(?:\/|$)/.test(pathname)
   const esAcceso = pathname === '/login' || pathname === '/registro'
   const esVistaPreviaPerfil = import.meta.env.DEV && /^\/vista-previa\/perfil\/?$/.test(pathname)
   const esPerfil = /^\/perfil\/?$/.test(pathname) || esVistaPreviaPerfil
@@ -50,6 +51,15 @@ export default function Layout() {
     )
   }
 
+  // El panel tiene cabecera y navegación propias; no hereda las del sitio público.
+  if (esAdministracion) {
+    return <div className="biin-admin-shell">
+      <a className="saltar" href="#contenido">Saltar al contenido</a>
+      <IndicadorOffline />
+      <main id="contenido"><Outlet /></main>
+    </div>
+  }
+
   return (
     <div className="biin-shell">
       <a className="saltar" href="#contenido">
@@ -58,9 +68,7 @@ export default function Layout() {
 
       <IndicadorOffline />
 
-      {pathname !== '/' &&
-        pathname !== '/rutas' &&
-        !esFlujoIzamal &&
+      {!esFlujoIzamal &&
         !esDetalleValladolid &&
         !esDetalleTekit &&
         !esDetalleHomun &&

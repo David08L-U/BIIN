@@ -34,7 +34,8 @@ public record NegocioColaboradorDto(
     IReadOnlyList<CategoriaResumenDto> Categorias,
     IReadOnlyList<FotografiaDto> Fotografias,
     IReadOnlyList<HorarioVisitaDto> Horarios,
-    DateTime ActualizadoEn);
+    DateTime ActualizadoEn,
+    bool? AbiertoAhora = null);
 
 public record ActualizarNegocioColaboradorRequest(
     [Required(ErrorMessage = "El nombre del negocio es obligatorio.")]
@@ -65,4 +66,23 @@ public record NegocioPendienteRevisionDto(
     bool AbiertoHoy,
     IReadOnlyList<string> Categorias,
     DetallesGiroDto? DetallesGiro,
-    DateTime ActualizadoEn);
+    DateTime ActualizadoEn,
+    bool? AbiertoAhora = null,
+    string? FotoPrincipal = null,
+    int TotalFotografias = 0,
+    IReadOnlyList<HorarioVisitaDto>? Horarios = null);
+
+/// <summary>Alta autónoma: las coordenadas omitidas se toman de una ubicación registrada de la localidad.</summary>
+public record CrearNegocioColaboradorRequest(
+    [Required, StringLength(150, MinimumLength = 3)] string Titulo,
+    string? Descripcion,
+    [StringLength(20)] string? Telefono,
+    decimal? PrecioMinimoAprox,
+    decimal? PrecioMaximoAprox,
+    [Range(1, int.MaxValue)] int IdLocalidad,
+    [Required, MinLength(1)] IReadOnlyList<int> IdCategorias,
+    string? DireccionReferencia = null,
+    decimal? Latitud = null,
+    decimal? Longitud = null,
+    DetallesGiroDto? DetallesGiro = null,
+    IReadOnlyList<HorarioVisitaDto>? Horarios = null);

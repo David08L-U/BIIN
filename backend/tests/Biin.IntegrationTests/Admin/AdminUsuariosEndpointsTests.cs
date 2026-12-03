@@ -33,6 +33,7 @@ public class AdminUsuariosEndpointsTests : IClassFixture<AdminUsuariosEndpointsT
     }
 
     [Theory]
+    [InlineData("POST", "/api/colaborador/negocios")]
     [InlineData("GET", "/api/usuarios/perfil")]
     [InlineData("PUT", "/api/usuarios/perfil")]
     [InlineData("DELETE", "/api/usuarios/perfil")]
@@ -55,6 +56,7 @@ public class AdminUsuariosEndpointsTests : IClassFixture<AdminUsuariosEndpointsT
     }
 
     [Theory]
+    [InlineData("POST", "/api/colaborador/negocios", new[] { Roles.Viajero })]
     [InlineData("GET", "/api/admin/roles", new[] { Roles.Viajero })]
     [InlineData("GET", "/api/admin/usuarios", new[] { Roles.Viajero })]
     [InlineData("GET", "/api/admin/usuarios/1", new[] { Roles.Viajero })]
@@ -86,6 +88,19 @@ public class AdminUsuariosEndpointsTests : IClassFixture<AdminUsuariosEndpointsT
         Assert.NotNull(problem);
         Assert.Equal(403, problem.Status);
         Assert.Equal("Acceso denegado", problem.Title);
+    }
+
+    [Theory]
+    [InlineData(Roles.Colaborador)]
+    [InlineData(Roles.Administrador)]
+    public async Task Alta_de_negocio_autoriza_colaborador_y_admin_y_valida_el_payload(string rol)
+    {
+        var usuario = new Usuario { IdUsuario = 2, Nombre = "Colaborador", Correo = "colaborador@biin.test" };
+        var (token, _) = _generador.Generar(usuario, [rol]);
+        using var client = _factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        var respuesta = await client.PostAsJsonAsync("/api/colaborador/negocios", new { });
+        Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
     }
 
     public class EndpointsFactory : WebApplicationFactory<Program>

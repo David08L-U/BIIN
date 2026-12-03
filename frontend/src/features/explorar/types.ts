@@ -7,6 +7,8 @@ export interface RecursoPublicado {
   localidad: string | null; municipio: string | null; latitud: number | null
   longitud: number | null; categorias: string[]; actualizadoEn: string
   abiertoHoy?: boolean
+  abiertoAhora?: boolean | null
+  horarios?: { diaSemana: number; horaApertura: string; horaCierre: string }[]
   fotoPrincipal?: string | null
 }
 /** Campos comunes y específicos de Lugar/Negocio/EventoDetalleDto. RF05-07. */
