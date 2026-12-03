@@ -71,6 +71,7 @@ export function ExplorarDetallePage() {
   </article>}</section>
 }
 export default function ExplorarPage() {
+  const ahora = useHoraNegocio()
   const [params, setParams] = useSearchParams()
   const filtroTipo = params.get('tipo') ?? ''
   const tipo = esTipoContenido(filtroTipo) ? filtroTipo : undefined
@@ -111,7 +112,7 @@ export default function ExplorarPage() {
     <EstadoConsulta consulta={catalogo} />
     {catalogo.datos && localidades.length === 0 && <p role="status">No se encontraron localidades.</p>}
     <EstadoConsulta consulta={consulta} />{resultados && <p role="status">{visibles.length} contenidos encontrados</p>}
-    <div className="explorar-grid">{visibles.map(r => <article className="plan-tarjeta explorar-card" key={r.idRecurso}><PortadaContenido recurso={r} /><div className="explorar-card-top"><p className="explorar-meta">{r.localidad} · {r.tipo === 'negocio' ? 'Gastronomía' : r.tipo === 'lugar' ? 'Lugar' : 'Evento'}</p><BotonFavorito compacto idRecurso={r.idRecurso} titulo={r.titulo} guardado={ids.includes(r.idRecurso)} onCambiar={actualizar} cargando={cargandoFavoritos} /></div><h2>{r.titulo}</h2>{r.tipo === 'negocio' && <p className="explorar-cerrado">{estadoNegocio(r)}</p>}<p className="explorar-resumen">{resumirDescripcionPublicada(r.descripcion)}</p><p>{r.categorias.join(' · ')}</p><p className="explorar-nota">Actualizado: {fechaHora(r.actualizadoEn)}</p><Link to={{ pathname: `/explorar/${r.tipo}/${r.idRecurso}`, search: params.size ? `?${params}` : "" }} aria-label={`Ver detalle de ${r.titulo}`}>Ver detalle<span aria-hidden="true"> →</span></Link></article>)}</div>
+    <div className="explorar-grid">{visibles.map(r => <article className="plan-tarjeta explorar-card" key={r.idRecurso}><PortadaContenido recurso={r} /><div className="explorar-card-top"><p className="explorar-meta">{r.localidad} · {r.tipo === 'negocio' ? 'Gastronomía' : r.tipo === 'lugar' ? 'Lugar' : 'Evento'}</p><BotonFavorito compacto idRecurso={r.idRecurso} titulo={r.titulo} guardado={ids.includes(r.idRecurso)} onCambiar={actualizar} cargando={cargandoFavoritos} /></div><h2>{r.titulo}</h2>{r.tipo === 'negocio' && <p className="explorar-cerrado">{estadoNegocio(r, ahora)}</p>}<p className="explorar-resumen">{resumirDescripcionPublicada(r.descripcion)}</p><p>{r.categorias.join(' · ')}</p><p className="explorar-nota">Actualizado: {fechaHora(r.actualizadoEn)}</p><Link to={{ pathname: `/explorar/${r.tipo}/${r.idRecurso}`, search: params.size ? `?${params}` : "" }} aria-label={`Ver detalle de ${r.titulo}`}>Ver detalle<span aria-hidden="true"> →</span></Link></article>)}</div>
     {resultados && visibles.length === 0 && <p role="status">No hay contenidos publicados con esos filtros.</p>}
   </section>
 }

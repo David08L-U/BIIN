@@ -11,8 +11,8 @@ export function abiertoEnHorario(horarios: Horario[], ahora: Date): boolean | nu
   const dia = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(valor('weekday'))
   const hora = valor('hour') + ':' + valor('minute') + ':' + valor('second')
   return horarios.some(h => {
-    const apertura = h.horaApertura.slice(0, 5) + ':00'
-    const cierre = h.horaCierre.slice(0, 5) + ':00'
+    const apertura = h.horaApertura.length === 5 ? h.horaApertura + ':00' : h.horaApertura.slice(0, 8)
+    const cierre = h.horaCierre.length === 5 ? h.horaCierre + ':00' : h.horaCierre.slice(0, 8)
     return cierre <= apertura
       ? (dia === h.diaSemana && hora >= apertura) || (dia === (h.diaSemana + 1) % 7 && hora < cierre)
       : dia === h.diaSemana && hora >= apertura && hora < cierre

@@ -227,7 +227,7 @@ export default function PerfilVista({
         <p>Gestiona tu restaurante o comercio local, su publicación y la apertura del día.</p>
         {datos.cargandoNegocios && <p role="status">Cargando negocios…</p>}
         {datos.errorNegocios && <p role="alert">{datos.errorNegocios}</p>}
-        <ul>{datos.negocios?.map(n => <li key={n.idRecurso}><h3>{n.titulo}</h3><p>{estadoNegocio(n, ahoraNegocio)} · Publicación: {n.estadoPublicacion} · Revisión: {n.estadoRevision}</p>{n.motivoRechazo && <p>{n.motivoRechazo}</p>}</li>)}</ul>
+        <ul>{datos.negocios?.map(n => <li key={n.idRecurso}><h3>{n.titulo}</h3><p>{estadoNegocio(n, ahoraNegocio)} · Publicación: {n.estadoPublicacion} · Revisión: {n.estadoRevision === 'pendiente' ? 'En revisión por el admin' : n.estadoRevision}</p>{n.motivoRechazo && <p>{n.motivoRechazo}</p>}</li>)}</ul>
         {!datos.cargandoNegocios && !datos.errorNegocios && !datos.negocios?.length && <p>Aún no tienes negocios asignados.</p>}
         <Link className="perfil-ver-ruta" to="/mi-negocio">Gestionar mis negocios</Link>
       </section> : <div className="perfil-principal" style={{ display: 'var(--perfil-disposicion-principal, contents)' }}>

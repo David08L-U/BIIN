@@ -51,3 +51,14 @@ export interface ActualizarNegocioColaboradorPayload {
   detallesGiro: DetallesGiro | null
   horarios?: HorarioVisitaColaborador[]
 }
+
+export interface CrearNegocioColaboradorPayload extends ActualizarNegocioColaboradorPayload {
+  idLocalidad: number
+  idCategorias: number[]
+  direccionReferencia: string | null
+  latitud: number | null
+  longitud: number | null
+}
+export interface MunicipioNegocio { idMunicipio: number; nombre: string }
+export interface LocalidadNegocio { idLocalidad: number; nombre: string; idMunicipio: number; municipio: string }
+export interface CategoriaNegocio { idCategoria: number; nombre: string }
