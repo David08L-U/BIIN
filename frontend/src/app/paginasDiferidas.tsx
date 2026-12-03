@@ -14,7 +14,6 @@ export const ExplorarPage = lazy(() => import('../features/explorar/pages/Explor
 export const ExplorarDetallePage = lazy(() =>
   import('../features/explorar/pages/ExplorarPage').then(m => ({ default: m.ExplorarDetallePage })),
 )
-export const ElegirItinerarioPage = lazy(() => import('../features/explorar/pages/ElegirItinerarioPage'))
 export const AdminPage = lazy(() => import('../features/admin/pages/AdminPage'))
 export const CupoPage = lazy(() => import('../features/cupo/pages/CupoPage'))
 export const MiNegocioPage = lazy(() => import('../features/colaborador/pages/MiNegocioPage'))

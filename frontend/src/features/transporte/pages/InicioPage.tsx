@@ -4,6 +4,7 @@ import { useAuth } from '../../auth/useAuth'
 import MapaInicio from '../components/MapaInicio'
 
 import EstadoConsulta from '../../../components/ui/EstadoConsulta'
+import LogoBiin from '../../../components/ui/LogoBiin'
 import { useCatalogoRutasApi } from '../hooks/useCatalogoRutasApi'
 import { fechaHora, moneda } from '../../../utils/formatoDatos'
 
@@ -108,8 +109,7 @@ export default function InicioPage() {
               type="submit"
               aria-label="Buscar destino"
             >
-              BIIN
-              <i />
+              <LogoBiin />
             </button>
           </label>
 

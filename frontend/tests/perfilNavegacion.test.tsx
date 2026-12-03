@@ -26,14 +26,14 @@ describe('regreso desde Perfil', () => {
   it('vuelve a la pantalla anterior de BIIN si existe historial', async () => {
     window.history.replaceState({ idx: 1 }, '', '/')
     renderPerfil(['/rutas', '/perfil'])
-    await userEvent.click(screen.getByRole('button', { name: 'Regresar a la pantalla anterior' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Volver a la pantalla anterior' }))
     expect(await screen.findByRole('heading', { name: 'Catálogo de rutas' })).toBeInTheDocument()
   })
 
   it('usa Inicio como respaldo para un enlace directo', async () => {
     window.history.replaceState({ idx: 0 }, '', '/')
     renderPerfil(['/perfil'])
-    await userEvent.click(screen.getByRole('button', { name: 'Regresar a la pantalla anterior' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Volver a la pantalla anterior' }))
     expect(await screen.findByRole('heading', { name: 'Inicio de BIIN' })).toBeInTheDocument()
   })
 })

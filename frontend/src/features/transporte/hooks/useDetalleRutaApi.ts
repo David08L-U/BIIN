@@ -1,5 +1,5 @@
 import { useConsultaApi } from '../../../hooks/useConsultaApi'
-import { guardarRutaOffline, obtenerRutaOffline } from '../../../offline'
+import { obtenerRutaOffline } from '../../../offline'
 import { ApiError } from '../../../services/api'
 import { idPositivo } from '../../../utils/consultaApi'
 import { rutasApi } from '../api'
@@ -17,7 +17,6 @@ async function obtenerRutaConRespaldoOffline(
 ): Promise<{ ruta: RutaDetalle; origenOffline: OrigenOfflineInfo | null }> {
   try {
     const ruta = await rutasApi.obtener(id, signal)
-    void guardarRutaOffline(id, ruta.titulo, ruta, ruta.actualizadoEn).catch(() => {})
     return { ruta, origenOffline: null }
   } catch (error) {
     if (error instanceof ApiError && error.estado === 0) {

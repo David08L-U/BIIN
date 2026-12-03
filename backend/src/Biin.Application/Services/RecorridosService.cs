@@ -80,7 +80,9 @@ public class RecorridosService(IAppDbContext db)
 
         var recorrido = await db.RecorridosSugeridos
             .AsNoTracking()
+            .AsSplitQuery()
             .Include(r => r.LocalidadBase).ThenInclude(l => l.Municipio)
+            .Include(r => r.Etapas).ThenInclude(e => e.Recurso).ThenInclude(r => r.Categorias).ThenInclude(c => c.Categoria)
             .Include(r => r.Etapas)
                 .ThenInclude(e => e.Recurso)
                     .ThenInclude(rec => rec.Fotografias)
@@ -145,7 +147,10 @@ public class RecorridosService(IAppDbContext db)
             ubicacion?.Localidad?.Nombre,
             foto,
             disponible,
-            aviso);
+            aviso,
+            disponible ? rec.Evento?.Inicio : null,
+            disponible ? rec.Evento?.Fin : null,
+            disponible && rec.EsCenote());
     }
 
     private static Ubicacion? ResolverUbicacion(Recurso rec) =>

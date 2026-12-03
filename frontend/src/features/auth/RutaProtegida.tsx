@@ -1,3 +1,4 @@
+import Volver from '../../components/ui/Volver'
 import { Navigate, Outlet, useLocation } from 'react-router'
 import type { Rol } from '../../types/auth'
 import { useAuth } from './useAuth'
@@ -23,9 +24,7 @@ export default function RutaProtegida({
         <button type="button" onClick={() => void reintentarRestauracion()}>
           Reintentar
         </button>
-        <button type="button" onClick={cerrarSesion}>
-          Volver a iniciar sesión
-        </button>
+        <Volver nombre="Volver a iniciar sesión" onClick={cerrarSesion} />
       </section>
     )
   }

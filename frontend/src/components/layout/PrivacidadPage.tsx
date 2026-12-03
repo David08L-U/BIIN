@@ -1,3 +1,4 @@
+import Volver from '../ui/Volver'
 import { Link } from 'react-router'
 import LogoBiin from '../ui/LogoBiin'
 
@@ -63,7 +64,7 @@ export default function PrivacidadPage() {
       </section>
 
       <nav aria-label="Navegación de privacidad" style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
-        <Link to="/">Volver al inicio</Link>
+        <Volver to="/" nombre="Volver al inicio" />
         <Link to="/login">Iniciar sesión</Link>
       </nav>
     </article>

@@ -1,11 +1,15 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useAuth } from '../features/auth/useAuth'
 import {
   contarElementosOffline,
   formatearFechaActualizacionOffline,
   guardarItinerarioOffline,
   guardarRutaOffline,
+  guardarRecorridoOffline,
+  obtenerRecorridoOffline,
   obtenerItinerarioOffline,
   obtenerRutaOffline,
+  observarCopiasOffline,
   type ColeccionOffline,
 } from './db'
 import { useEstadoConexion } from './useEstadoConexion'
@@ -17,18 +21,23 @@ import '../styles/offline.css'
  */
 export function IndicadorOffline() {
   const { sinConexion } = useEstadoConexion()
-  const [resumen, setResumen] = useState<{ rutas: number; itinerarios: number } | null>(null)
+  const { usuario } = useAuth()
+  const idUsuario = usuario?.idUsuario
+  const [resumen, setResumen] = useState<{ rutas: number; itinerarios: number; recorridos: number } | null>(null)
 
   useEffect(() => {
     if (!sinConexion) return
     let activo = true
-    void contarElementosOffline().then((conteo) => {
+    const actualizar = () => void contarElementosOffline(idUsuario).then(conteo => {
       if (activo) setResumen(conteo)
     })
+    actualizar()
+    const dejar = observarCopiasOffline(actualizar)
     return () => {
       activo = false
+      dejar()
     }
-  }, [sinConexion])
+  }, [sinConexion, idUsuario])
 
   if (!sinConexion) return null
 
@@ -44,7 +53,7 @@ export function IndicadorOffline() {
               <>
                 {' '}
                 Disponible: {resumen.rutas} {resumen.rutas === 1 ? 'ruta' : 'rutas'} y{' '}
-                {resumen.itinerarios} {resumen.itinerarios === 1 ? 'itinerario' : 'itinerarios'}.
+                {resumen.itinerarios} {resumen.itinerarios === 1 ? 'itinerario' : 'itinerarios'}, además de {resumen.recorridos} {resumen.recorridos === 1 ? 'recorrido' : 'recorridos'}.
               </>
             )}{' '}
             El cupo en vivo no se actualiza sin internet.
@@ -74,30 +83,45 @@ export function BotonGuardarOffline<T>({
   datos,
   actualizadoEn,
 }: BotonGuardarOfflineProps<T>) {
+  const { usuario } = useAuth()
+  const idUsuario = usuario?.idUsuario
+  const bloqueo = useRef(false)
+  const [error, setError] = useState('')
   const [guardadoEn, setGuardadoEn] = useState<string | null>(null)
   const [guardando, setGuardando] = useState(false)
 
   useEffect(() => {
     let activo = true
-    const consulta =
-      coleccion === 'rutas' ? obtenerRutaOffline<T>(id) : obtenerItinerarioOffline<T>(id)
-    void consulta.then((reg) => {
-      if (activo && reg) setGuardadoEn(reg.guardadoEn)
-    })
+    const actualizar = () => {
+      const consulta = coleccion === 'rutas' ? obtenerRutaOffline<T>(id)
+        : coleccion === 'recorridos' ? obtenerRecorridoOffline<T>(id)
+        : idUsuario === undefined ? Promise.resolve(null) : obtenerItinerarioOffline<T>(idUsuario, id)
+      void consulta.then(reg => { if (activo) setGuardadoEn(reg?.guardadoEn ?? null) })
+    }
+    actualizar()
+    const dejar = observarCopiasOffline(actualizar)
     return () => {
       activo = false
+      dejar()
     }
-  }, [coleccion, id])
+  }, [coleccion, id, idUsuario])
 
   async function manejarGuardar() {
+    if (bloqueo.current || (coleccion === 'itinerarios' && idUsuario === undefined)) return
+    bloqueo.current = true
     setGuardando(true)
+    setError('')
     try {
       const reg =
         coleccion === 'rutas'
           ? await guardarRutaOffline(id, titulo, datos, actualizadoEn)
-          : await guardarItinerarioOffline(id, titulo, datos, actualizadoEn)
+          : coleccion === 'recorridos' ? await guardarRecorridoOffline(id, titulo, datos, actualizadoEn)
+          : await guardarItinerarioOffline(idUsuario!, id, titulo, datos, actualizadoEn)
       setGuardadoEn(reg.guardadoEn)
+    } catch {
+      setError('No se pudo guardar la copia en este dispositivo.')
     } finally {
+      bloqueo.current = false
       setGuardando(false)
     }
   }
@@ -116,6 +140,7 @@ export function BotonGuardarOffline<T>({
             ? 'Actualizar copia sin conexión'
             : 'Guardar para ver sin conexión'}
       </button>
+      {error && <p role="alert">{error}</p>}
       {guardadoEn && (
         <span className="offline-fecha" role="status" aria-live="polite">
           Guardado · Actualizado el {formatearFechaActualizacionOffline(guardadoEn)}

@@ -1,4 +1,4 @@
-import { useIdioma } from './IdiomaContext'
+import { useIdioma } from './useIdioma'
 import './selector-idioma.css'
 
 export function SelectorIdioma() {

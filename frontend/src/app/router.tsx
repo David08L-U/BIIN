@@ -10,7 +10,6 @@ import {
   AdminPage,
   CupoPage,
   DetalleRutaPage,
-  ElegirItinerarioPage,
   ExplorarDetallePage,
   ExplorarPage,
   ItinerarioGuardadoPage,
@@ -74,8 +73,9 @@ export const router = createBrowserRouter([
       { path: 'explorar', element: conSuspenso(<ExplorarPage />) },
       {
         path: 'recorridos',
-        element: conSuspenso(<ElegirItinerarioPage />),
+        element: conSuspenso(<PlanificadorPage modo="recomendado" />),
       },
+      { path: 'recorridos/personalizar', element: conSuspenso(<PlanificadorPage modo="personalizado" />) },
       {
         path: 'asistente',
         element: conSuspenso(

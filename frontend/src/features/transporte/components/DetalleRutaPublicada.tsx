@@ -1,6 +1,6 @@
-import { Link, useLocation } from 'react-router'
-import FotografiaPublicada from '../../../components/ui/FotografiaPublicada'
-import CreditosFotografia from '../../../components/ui/CreditosFotografia'
+import Volver from '../../../components/ui/Volver'
+import BotonFavorito from '../../mi-viaje/components/BotonFavorito'
+import { useIdsFavoritos } from '../../mi-viaje/hooks/useIdsFavoritos'
 import { separarDescripcionPublicada } from '../../../utils/descripcionPublicada'
 import MapaRecorrido from '../../../maps/MapaRecorrido'
 import { BotonGuardarOffline, formatearFechaActualizacionOffline } from '../../../offline'
@@ -8,11 +8,11 @@ import { fechaHora, moneda } from '../../../utils/formatoDatos'
 import type { RutaDetalle } from '../types'
 import { ordenarParadas, tarifaCompleta } from '../datosRuta'
 import type { OrigenOfflineInfo } from '../hooks/useDetalleRutaApi'
-import { useFavoritoRuta } from '../hooks/useFavoritoRuta'
 import HorariosRuta from './HorariosRuta'
-import TarifasRuta from './TarifasRuta'
+import OpcionesRegreso from './OpcionesRegreso'
 import SalidasRuta from './SalidasRuta'
 import RecorridosDestino from '../../recorridos/components/RecorridosDestino'
+import FotoDestino from '../../recorridos/components/FotoDestino'
 import '../../../styles/destino.css'
 
 /** Una sola composición para cualquier ruta publicada; sin variantes por pueblo. RF03 / CU-03 / RF11. */
@@ -23,25 +23,16 @@ export default function DetalleRutaPublicada({
   ruta: RutaDetalle
   origenOffline?: OrigenOfflineInfo | null
 }) {
-  const ubicacion = useLocation()
   const paradas = ordenarParadas(ruta)
   const destino = paradas.at(-1)
   const origen = paradas.find(p => p.permiteAbordar)
-  const foto = [...ruta.fotografias].sort((a, b) => a.orden - b.orden)[0]
   const descripcion = separarDescripcionPublicada(ruta.descripcion)
-  const { favorito, ocupado, requiereSesion, alternarFavorito, aviso } = useFavoritoRuta(ruta.idRuta)
-  const desde = `${ubicacion.pathname}${ubicacion.search}${ubicacion.hash}`
+  const favoritos = useIdsFavoritos()
   return <article className="destino-detalle" aria-labelledby="destino-titulo">
-    <header className="destino-barra"><Link className="destino-boton-icono" to="/rutas" aria-label="Volver al catálogo de rutas"><span className="biin-icon" aria-hidden="true">arrow_back</span></Link>
+    <header className="destino-barra"><Volver to="/rutas" nombre="Volver al catálogo de rutas" />
       <span className="destino-estado-salida">{ruta.codigo}</span>
-      <button type="button" className="destino-boton-icono destino-favorito" aria-label={favorito ? 'Quitar ruta de favoritos' : 'Guardar ruta en favoritos'} aria-pressed={favorito} disabled={ocupado} onClick={() => void alternarFavorito()}><span className="biin-icon" aria-hidden="true">{favorito ? 'favorite' : 'favorite_border'}</span></button>
+      <BotonFavorito compacto ruta titulo="ruta" idRecurso={ruta.idRuta} guardado={favoritos.ids.includes(ruta.idRuta)} cargando={favoritos.cargando} onCambiar={favoritos.actualizar} />
     </header>
-    {aviso && (
-      <p className="destino-nota-favorito" role="status">
-        {aviso}
-        {requiereSesion && <> <Link to="/login" state={{ desde }}>Iniciar sesión</Link></>}
-      </p>
-    )}
     {origenOffline && (
       <div className="offline-copia-aviso" role="status">
         <strong>Mostrando copia guardada sin conexión</strong>
@@ -64,8 +55,16 @@ export default function DetalleRutaPublicada({
       {ruta.puntosRecorrido.length < 2 && <p className="destino-nota-recorrido">No hay un recorrido por carretera publicado. El mapa muestra únicamente las paradas registradas.</p>}
       {paradas.length ? <ol className="destino-paradas">{paradas.map((p, indice) => <li key={p.orden} className={`destino-parada destino-parada-${indice === 0 ? 'origen' : indice === paradas.length - 1 ? 'destino' : 'intermedia'}`}><span className="destino-marcador" aria-hidden="true" /><div><strong>{p.localidad}</strong><p>{p.direccionReferencia ?? 'Sin referencia publicada.'}</p><small>{[p.permiteAbordar && 'Permite abordar', p.permiteDescender && 'Permite descender'].filter(Boolean).join(' · ') || 'Parada de referencia'}</small></div></li>)}</ol> : <p>Sin paradas publicadas.</p>}
     </section>
-    <div className="destino-servicios"><HorariosRuta horarios={ruta.horarios} /><TarifasRuta ruta={ruta} /><SalidasRuta salidas={ruta.proximasSalidas} /></div>
+    <div className="destino-servicios"><HorariosRuta horarios={ruta.horarios} /><OpcionesRegreso ruta={ruta} /><SalidasRuta salidas={ruta.proximasSalidas} /></div>
     </div>
-    <section className="destino-tarjeta destino-cultura"><FotografiaPublicada src={foto?.urlArchivo} alt={foto?.textoAlternativo || ruta.titulo} /><CreditosFotografia texto={descripcion.creditos} /><div className="destino-planificador"><h2>Descubre {destino?.localidad ?? ruta.titulo} a tu ritmo</h2><RecorridosDestino idLocalidad={destino?.idLocalidad} idRuta={ruta.idRuta} /></div></section>
+    <section className="destino-tarjeta destino-planificador" aria-labelledby="crear-itinerario-destino">
+      {destino && <FotoDestino key={destino.idLocalidad} idLocalidad={destino.idLocalidad} nombre={destino.localidad} />}
+      <div className="destino-planificador-cuerpo">
+        <h2 id="crear-itinerario-destino"><span className="biin-icon" aria-hidden="true">calendar_month</span>Hacer mi itinerario</h2>
+        <p>Elige cuánto tiempo quieres quedarte y cómo prefieres organizar tu visita.</p>
+        {destino ? <RecorridosDestino idLocalidad={destino.idLocalidad} idRuta={ruta.idRuta} nombre={destino.localidad} /> :
+          <p role="status">La ruta no tiene una parada de destino publicada.</p>}
+      </div>
+    </section>
   </article>
 }

@@ -5,6 +5,7 @@ using Biin.Application.Interfaces;
 using Biin.Infrastructure.ExternalServices.Correo;
 using DnsClient;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -125,11 +126,14 @@ public class CorreoInfraestructuraTests
         Assert.Contains("RCPT TO:<viajero@biin.test>", recibido, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("654321", ExtraerTextoDecodificado(recibido));
 
+        using var serviciosHttp = new ServiceCollection().AddHttpClient().BuildServiceProvider();
         var diagnostico = new DiagnosticoCorreoService(
             opciones,
             new EntornoFalso("Production"),
             new RelojFijo(Expira),
-            NullLogger<SmtpEnvioCorreo>.Instance);
+            serviciosHttp.GetRequiredService<IHttpClientFactory>(),
+            NullLogger<SmtpEnvioCorreo>.Instance,
+            NullLogger<BrevoEnvioCorreo>.Instance);
 
         var estado = diagnostico.ObtenerEstado();
         Assert.True(estado.Configurado);

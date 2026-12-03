@@ -1,3 +1,4 @@
+import Volver from '../../../components/ui/Volver'
 import { useState, type FormEvent } from 'react'
 import Boton from '../../../components/ui/Boton'
 import Campo from '../../../components/ui/Campo'
@@ -207,11 +208,7 @@ export default function RecuperacionContrasena({ correoInicial = '', onVolver }:
         </form>
       )}
 
-      <p className="auth-cambiar">
-        <button type="button" className="auth-enlace" onClick={() => onVolver()}>
-          Volver a iniciar sesión
-        </button>
-      </p>
+      <div className="auth-cambiar"><Volver nombre="Volver a iniciar sesión" onClick={() => onVolver()} /></div>
     </section>
   )
 }

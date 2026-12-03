@@ -38,7 +38,10 @@ public record EtapaRecorridoDto(
     string? Localidad,
     string? FotoPrincipal,
     bool Disponible,
-    string? Aviso);
+    string? Aviso,
+    DateTime? InicioPublicado = null,
+    DateTime? FinPublicado = null,
+    bool EsCenote = false);
 
 public record RecorridoDetalleDto(
     int IdRecorrido,

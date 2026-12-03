@@ -63,15 +63,18 @@ describe('descripciones y créditos publicados', () => {
     expect(screen.getByRole('link', { name: 'Ver ruta a Destino de prueba' })).toHaveAttribute('href', '/rutas/901')
   })
 
-  it('conserva los avisos y créditos en el detalle de ruta', async () => {
-    simularApi(url => url.pathname === '/api/rutas/901' ? { ...ruta(), descripcion } : pagina([]))
+  it('conserva los avisos y omite la fotografía y sus créditos en el detalle de ruta', async () => {
+    const fotografias = [{ idFotografia: 1, urlArchivo: '/foto-ruta.jpg', textoAlternativo: 'Foto de la ruta', orden: 1 }]
+    simularApi(url => url.pathname === '/api/rutas/901' ? { ...ruta(), descripcion, fotografias } : pagina([]))
     montar(<DetalleRutaPage />, '/rutas/:id', '/rutas/901', contexto(null))
     expect(await screen.findByText(texto)).toBeInTheDocument()
-    expect(screen.getByText('Fotografía: Autora de prueba — CC BY 2.0')).toBeInTheDocument()
+    expect(screen.queryByText(/CC BY 2.0/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('img', { name: 'Foto de la ruta' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Ver foto completa/ })).not.toBeInTheDocument()
   })
 
   it('muestra el mismo resumen compacto en Explorar y conserva el nombre accesible del enlace', async () => {
-    simularApi(() => pagina([{ idRecurso: 721, tipo: 'lugar', titulo: '[PRUEBA] Sitio', descripcion, localidad: 'Destino de prueba', categorias: ['Cultura'], actualizadoEn: '2026-11-27T18:00:00Z' }]))
+    simularApi(url => url.pathname === '/api/catalogos/localidades' ? [] : pagina([{ idRecurso: 721, tipo: 'lugar', titulo: '[PRUEBA] Sitio', descripcion, localidad: 'Destino de prueba', categorias: ['Cultura'], actualizadoEn: '2026-11-27T18:00:00Z' }]))
     montar(<ExplorarPage />, '/explorar', '/explorar', contexto(null))
     expect(await screen.findByText('Servicio ficticio para pruebas.')).toBeInTheDocument()
     expect(screen.queryByText(/CC BY 2.0/)).not.toBeInTheDocument()

@@ -1,9 +1,7 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { api } from '../services/api'
+import { ContextoIdioma } from './useIdioma'
 
-type Estado = { idioma: 'es' | 'en'; cambiar: () => void; cargando: boolean; error: boolean }
-const Contexto = createContext<Estado>({ idioma: 'es', cambiar: () => {}, cargando: false, error: false })
-export const useIdioma = () => useContext(Contexto)
 const cache = new Map<string, string>()
 export function IdiomaProvider({ children }: { children: ReactNode }) {
   const [idioma, setIdioma] = useState<'es' | 'en'>('es')
@@ -11,7 +9,6 @@ export function IdiomaProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState(false)
   useEffect(() => {
     document.documentElement.lang = idioma
-    setError(false)
     if (idioma === 'es') return
     let activo = true
     let ocupado = false
@@ -93,10 +90,12 @@ export function IdiomaProvider({ children }: { children: ReactNode }) {
       clearTimeout(timer)
       observer.disconnect()
       restaurar.forEach(f => f())
-      setCargando(false)
     }
   }, [idioma])
-  return <Contexto.Provider value={{ idioma, cambiar: () => setIdioma(v => v === 'es' ? 'en' : 'es'), cargando, error }}>{children}</Contexto.Provider>
+  function cambiar() {
+    setError(false)
+    setCargando(false)
+    setIdioma(v => v === 'es' ? 'en' : 'es')
+  }
+  return <ContextoIdioma.Provider value={{ idioma, cambiar, cargando, error }}>{children}</ContextoIdioma.Provider>
 }
-
-

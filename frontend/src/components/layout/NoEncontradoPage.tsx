@@ -1,3 +1,4 @@
+import Volver from '../ui/Volver'
 import { Link } from 'react-router'
 import LogoBiin from '../ui/LogoBiin'
 
@@ -19,9 +20,7 @@ export default function NoEncontradoPage() {
           aria-label="Opciones para continuar"
           style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', justifyContent: 'center', marginTop: '8px' }}
         >
-          <Link className="boton boton--primario" to="/" style={{ textDecoration: 'none' }}>
-            Volver al inicio
-          </Link>
+          <Volver to="/" nombre="Volver al inicio" />
           <Link className="boton boton--secundario" to="/rutas" style={{ textDecoration: 'none' }}>
             Ver rutas
           </Link>

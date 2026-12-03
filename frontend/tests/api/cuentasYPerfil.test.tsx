@@ -4,9 +4,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import MiViajePage from '../../src/features/mi-viaje/pages/MiViajePage'
 import PerfilPage from '../../src/features/perfil/pages/PerfilPage'
 import { AuthContext } from '../../src/features/auth/authContextValor'
+import * as offline from '../../src/offline'
 import { contexto, itinerario, montar, simularApi } from './fixtures'
 
-afterEach(() => { vi.unstubAllGlobals(); localStorage.clear() })
+afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); localStorage.clear() })
 const resumen = () => ({ ...itinerario(), totalActividades: 2 })
 
 describe('viajes por cuenta y perfil', () => {
@@ -25,6 +26,34 @@ describe('viajes por cuenta y perfil', () => {
     expect(fetch.mock.calls.filter(c => c[1]?.method === 'DELETE')).toHaveLength(0)
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar eliminación' }))
     expect(await screen.findByText('Todavía no tienes itinerarios guardados en tu cuenta.')).toBeInTheDocument()
+  })
+  it('conserva el itinerario cuando falla DELETE y reintenta solo la limpieza local si el servidor confirma', async () => {
+    let borrar = false
+    let existe = true
+    const limpiar = vi.spyOn(offline, 'eliminarItinerarioOffline').mockRejectedValueOnce(new Error('IndexedDB'))
+      .mockResolvedValueOnce(undefined)
+    const fetch = simularApi((url, init) => {
+      if (init.method === 'DELETE') {
+        if (!borrar) return new Response(JSON.stringify({ detail: 'No se pudo eliminar en el servidor' }), { status: 503 })
+        existe = false
+        return new Response(null, { status: 204 })
+      }
+      return url.pathname === '/api/itinerarios' && existe ? [resumen()] : []
+    })
+    montar(<MiViajePage />, '/mi-viaje', '/mi-viaje')
+    fireEvent.click(await screen.findByRole('button', { name: 'Eliminar itinerario' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar eliminación' }))
+    expect(await screen.findByText('No se pudo eliminar en el servidor')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Abrir y editar itinerario' })).toBeInTheDocument()
+    expect(limpiar).not.toHaveBeenCalled()
+    borrar = true
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar eliminación' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Reintentar limpieza local' }))
+    expect(screen.queryByRole('link', { name: 'Abrir y editar itinerario' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Eliminar copia de este dispositivo' }))
+    expect(await screen.findByText('Copia eliminada de este dispositivo.')).toBeInTheDocument()
+    expect(limpiar.mock.calls).toEqual([[1, 345], [1, 345]])
+    expect(fetch.mock.calls.filter(([, init]) => init?.method === 'DELETE')).toHaveLength(2)
   })
   it('descarta la respuesta pendiente de la cuenta anterior', async () => {
     let resolver!: (valor: unknown) => void

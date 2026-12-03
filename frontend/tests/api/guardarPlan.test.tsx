@@ -5,7 +5,7 @@ import { itinerariosApi } from '../../src/features/mi-viaje/api'
 import { ApiError } from '../../src/services/api'
 import { itinerario, recorrido } from './fixtures'
 
-const config = { nombre: 'Visita de prueba', inicio: '2026-12-01', fin: '2026-12-02', presupuesto: '0', horaInicio: '09:30' }
+const config = { nombre: 'Visita de prueba', inicio: '2090-12-01', fin: '2090-12-02', horaInicio: '09:30' }
 afterEach(() => { vi.restoreAllMocks(); localStorage.clear() })
 
 describe('guardado con la API existente', () => {
@@ -13,7 +13,7 @@ describe('guardado con la API existente', () => {
     const crear = vi.spyOn(itinerariosApi, 'crearDesdeRecorrido').mockResolvedValue(itinerario())
     const { result } = renderHook(() => useGuardarPlanApi())
     await act(async () => { await result.current.guardar(recorrido(777), config, [1, 2], false) })
-    expect(crear).toHaveBeenCalledWith(777, { nombre: 'Visita de prueba', inicio: '2026-12-01', fin: '2026-12-02', presupuestoEstimado: 0, horaInicioLocal: '09:30:00' })
+    expect(crear).toHaveBeenCalledWith(777, { nombre: 'Visita de prueba', inicio: config.inicio, fin: config.fin, horaInicioLocal: '09:30:00' })
   })
   it('persiste la selección personalizada en su orden con ids de recursos', async () => {
     const crear = vi.spyOn(itinerariosApi, 'crear').mockResolvedValue(itinerario())

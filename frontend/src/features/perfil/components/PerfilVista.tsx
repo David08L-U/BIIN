@@ -1,3 +1,4 @@
+import Volver from '../../../components/ui/Volver'
 import type { NegocioColaborador } from '../../colaborador/types'
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
@@ -158,10 +159,8 @@ export default function PerfilVista({
 
   return <section className="perfil" aria-labelledby="perfil-titulo">
     <header className="perfil-cabecera">
-      <button type="button" className="perfil-volver" aria-label="Regresar a la pantalla anterior"
-        onClick={() => regresarEnBIIN(navegar, (ubicacion.state as { desde?: string } | null)?.desde, datos.esNegocio ? '/mi-negocio' : '/') }>
-        <Icono nombre="arrow_back" />
-      </button>
+      <Volver nombre="Volver a la pantalla anterior"
+        onClick={() => regresarEnBIIN(navegar, (ubicacion.state as { desde?: string } | null)?.desde, datos.esNegocio ? '/mi-negocio' : '/')} />
       <h1 id="perfil-titulo">Mi perfil</h1>
     </header>
 

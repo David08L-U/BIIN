@@ -163,18 +163,52 @@ public class ItinerariosServiceTests
     }
 
     [Fact]
-    public async Task Editar_fechas_advierte_actividades_que_quedan_fuera_y_eliminar_borra_todo()
+    public async Task Editar_fechas_rechaza_actividades_que_quedan_fuera_y_eliminar_borra_todo()
     {
         var it = await _servicio.CrearAsync(Viajera, Fin_de_semana());
         await _servicio.AgregarActividadAsync(Viajera, it.IdItinerario, new AgregarActividadRequest(_d.Vaqueria.IdRecurso));
 
-        var movido = await _servicio.ActualizarAsync(Viajera, it.IdItinerario, new ActualizarItinerarioRequest(
-            "Otro fin de semana", new DateOnly(2026, 12, 19), new DateOnly(2026, 12, 20)));
-        Assert.Contains(movido.Advertencias, a => a.Tipo == AnalizadorItinerario.FueraDeFechas);
+        await Assert.ThrowsAsync<ReglaNegocioException>(() => _servicio.ActualizarAsync(Viajera, it.IdItinerario, new ActualizarItinerarioRequest(
+            "Otro fin de semana", new DateOnly(2026, 12, 19), new DateOnly(2026, 12, 20))));
 
         await _servicio.EliminarAsync(Viajera, it.IdItinerario);
         Assert.Empty(await _servicio.ListarAsync(Viajera));
         Assert.Empty(_db.Set<ActividadItinerario>().Items);
+    }
+
+    [Fact]
+    public async Task VisitaPorJornadas_distribuye_etapas_y_no_inserta_si_la_duracion_es_insuficiente()
+    {
+        _d.CenotePublicado.HorariosVisita.Clear();
+        var recorrido = SembrarRecorrido(55, "Visita por jornadas", EstadoPublicacion.Publicado,
+            (_d.CenotePublicado, 1, 180), (_d.CocinaHomun, 2, 120));
+        var req = new CrearVisitaPorJornadasRequest("Visita especial", new DateOnly(2026, 12, 12),
+            new TimeOnly(9, 0), "medio-dia", "personalizado", OrdenesEtapas: [2, 1]);
+        await Assert.ThrowsAsync<ReglaNegocioException>(() => _servicio.CrearVisitaPorJornadasAsync(Viajera, recorrido.IdRecorrido, req));
+        Assert.Empty(await _servicio.ListarAsync(Viajera));
+        Assert.Empty(_db.Set<ActividadItinerario>().Items);
+
+        var creado = await _servicio.CrearVisitaPorJornadasAsync(Viajera, recorrido.IdRecorrido, req with { Modalidad = "fin-de-semana" });
+        Assert.Equal(2, creado.Jornadas.Count);
+        Assert.Equal(creado.Jornadas[0].Fecha.AddDays(1), creado.Jornadas[1].Fecha);
+        Assert.Equal(SabadoUtc(9).AddMinutes(120), Assert.Single(creado.Jornadas[0].Actividades).FinPrevisto);
+        Assert.Equal(SabadoUtc(9).AddDays(1).AddMinutes(180), Assert.Single(creado.Jornadas[1].Actividades).FinPrevisto);
+        Assert.Single(await _servicio.ListarAsync(Viajera));
+    }
+
+    [Fact]
+    public async Task Crear_revalida_la_hora_y_el_dia_local_mientras_el_historico_sigue_disponible()
+    {
+        var reloj = new RelojFijo(new DateTime(2026, 12, 12, 18, 0, 0, DateTimeKind.Utc));
+        var servicio = new ItinerariosService(_db, reloj);
+        var datos = Fin_de_semana();
+        var creado = await servicio.CrearAsync(Viajera, datos);
+        var recorrido = SembrarRecorrido(56, "Horario publicado", EstadoPublicacion.Publicado, (_d.CenotePublicado, 1, 30));
+        var req = new CrearVisitaPorJornadasRequest("Visita de hoy", datos.Inicio, new TimeOnly(11, 59), "medio-dia", "recomendado");
+        await Assert.ThrowsAsync<ReglaNegocioException>(() => servicio.CrearVisitaPorJornadasAsync(Viajera, recorrido.IdRecorrido, req));
+        reloj.AhoraUtc = new DateTime(2026, 12, 13, 6, 0, 0, DateTimeKind.Utc);
+        await Assert.ThrowsAsync<ReglaNegocioException>(() => servicio.CrearAsync(Viajera, datos));
+        Assert.Equal(creado.IdItinerario, (await servicio.ObtenerAsync(Viajera, creado.IdItinerario)).IdItinerario);
     }
 
     [Fact]

@@ -88,7 +88,8 @@
 .plan-ventana legend { font-size: 14px; }
 .plan-fecha-consecutiva { font-size: 12px; line-height: 16px; font-weight: 700; }
 .plan-modos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
-.plan-modos a { display: grid; place-items: center; min-height: 44px; border: 1px solid #d3c3be99; border-radius: 8px; padding: 6px; background: var(--color-superficie-suave); text-align: center; text-decoration: none; }
+.plan-modos :is(a, span) { display: grid; place-items: center; min-height: 44px; border: 1px solid #d3c3be99; border-radius: 8px; padding: 6px; background: var(--color-superficie-suave); text-align: center; text-decoration: none; }
+.plan-modos span[aria-disabled='true'] { color: var(--color-texto-suave); }
 .plan-modos a[aria-current='page'] { border-color: var(--color-secundario); background: var(--color-secundario); color: var(--color-superficie); }
 .plan-jornada { margin-block: 16px; }
 .plan .plan-selector > .plan-lugar { margin-block: 8px; }
@@ -111,10 +112,10 @@
   gap: 8px;
   width: 100%;
   min-height: 48px;
-  border: 1px solid var(--color-primario);
+  border: 1px solid var(--color-accion);
   border-radius: 8px;
   padding: 12px 16px;
-  background: var(--color-primario);
+  background: var(--color-accion);
   color: var(--color-superficie);
   font-size: 14px;
   line-height: 18px;
@@ -122,7 +123,7 @@
   text-decoration: none;
 }
 .plan a.plan-primario { color: var(--color-superficie); }
-.plan-primario:hover { background: var(--color-primario); }
+.plan-primario:hover { background: var(--color-accion-hover); }
 .plan-conexion { position: relative; overflow: hidden; margin-top: 16px; }
 .plan-conexion::before { content: ''; position: absolute; inset: 0 0 auto; height: 4px; background: linear-gradient(to right, var(--color-acento), #73584e66, var(--color-acento)); }
 .plan-conexion-titulo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 2px 0 14px; }
@@ -160,9 +161,10 @@
 .plan-mapa .plan-imagen { height: 176px; border: 0; border-radius: 0; }
 .plan-mapa > a { display: flex; justify-content: flex-end; align-items: center; gap: 6px; padding: 12px 16px; font-size: 12px; font-weight: 700; }
 .plan-consejos { margin-top: 24px; }
+.plan-resultado { scroll-margin-top: 100px; }
 .plan-consejos > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
-.plan-consejos article { display: flex; flex-direction: column; gap: 12px; padding: 14px; }
-.plan-consejos article > .biin-icon { color: var(--color-acento-texto); }
+.plan-consejos article { display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: var(--radio); }
+.plan-consejos article > svg { color: var(--color-acento-texto); }
 .plan-consejos h3 { font-family: var(--fuente-aplicacion); font-size: 12px; line-height: 16px; }
 .plan-consejos p { color: var(--color-texto-suave); font-size: 12px; line-height: 18px; }
 .plan-resumen-final { display: grid; gap: 12px; margin: 24px -16px 0; padding: 16px; border-top: 1px solid #d3c3be4d; background: #ffffffed; font-size: 12px; line-height: 16px; }
@@ -204,8 +206,13 @@
 .plan-personalizar .plan-resumen-final { margin-inline: -20px; padding-inline: 20px; }
 .plan-restablecer { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 38px; border: 0; background: transparent; color: var(--color-acento-texto); font-size: 11px; }
 .plan-mis-viajes > p { margin-top: 12px; }
-.plan-mis-viajes ul { display: grid; gap: 12px; padding: 0; margin: 24px 0; list-style: none; }
-.plan-mis-viajes li { display: grid; gap: 12px; }
+.plan-mis-viajes ul { display: grid; gap: 10px; padding: 0; margin: 16px 0; list-style: none; }
+.plan-mis-viajes li { display: grid; gap: 8px; padding: 14px; }
+.plan-mis-viajes :is(.viaje-abrir, .favoritos-filtros button.activo) {
+  background: var(--color-superficie-suave);
+  color: var(--color-cafe);
+  border-color: var(--color-borde);
+}
 .iz-lugares-seleccionados { margin-top: 16px; padding: 12px; border: 1px solid var(--color-borde-tarjeta); border-radius: 12px; background: var(--color-superficie); }
 .iz-lugares-seleccionados h2 { margin-bottom: 8px; }
 .iz-lugares-seleccionados ul { display: grid; gap: 8px; padding: 0; margin: 0; list-style: none; }
@@ -221,6 +228,38 @@
   .plan-itinerario .plan-icono-boton { width: 36px; height: 40px; }
   .plan-campos { grid-template-columns: minmax(0, 1fr); }
   .plan-consejos > div { grid-template-columns: minmax(0, 1fr); }
+}
+
+.plan-itinerario {
+  display: grid;
+  gap: 16px;
+  max-width: 1184px;
+  margin-inline: auto;
+}
+
+.plan-itinerario > form,
+.plan-itinerario > form > .plan-tarjeta {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.plan-itinerario > :is(.plan-consejos, .plan-mapa, .plan-linea) {
+  margin-top: 0;
+}
+
+.plan-itinerario .plan-consejos h3 {
+  font-size: 16px;
+  line-height: 22px;
+}
+
+.plan-itinerario .plan-consejos p {
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.plan-itinerario fieldset {
+  min-width: 0;
 }
 
 .plan-distribucion,
@@ -298,6 +337,10 @@
 
   .plan-distribucion > .formulario-api {
     margin: 0;
+  }
+
+  .plan-distribucion--formulario {
+    grid-template-columns: minmax(0, 640px);
   }
 
   .plan-distribucion .formulario-api-fila {

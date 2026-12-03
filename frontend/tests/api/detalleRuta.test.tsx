@@ -1,20 +1,111 @@
-import { act, fireEvent, screen } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import PlanificadorPage from '../../src/features/mi-viaje/pages/PlanificadorPage'
 import DetalleRutaPage from '../../src/features/transporte/pages/DetalleRutaPage'
-import { montar, pagina, resumenRecorrido, resumenRuta, ruta, simularApi } from './fixtures'
+import { montar, pagina, recorrido, resumenRecorrido, resumenRuta, ruta, simularApi } from './fixtures'
 
 vi.mock('../../src/maps/MapaRecorrido', () => ({ default: () => <div>Mapa de prueba</div> }))
 afterEach(() => { vi.unstubAllGlobals(); localStorage.clear() })
 
 describe('un detalle para todos los destinos', () => {
+  it('integra la foto acreditada y las actividades disponibles dentro de la tarjeta', async () => {
+    const detalle = recorrido(551, 'Izamal')
+    detalle.etapas[1].disponible = false
+    const foto = { orden: 1, urlArchivo: '/foto-izamal.jpg', textoAlternativo: 'Convento de Izamal' }
+    simularApi(url => {
+      if (url.pathname === '/api/rutas/901') return ruta(901, 'Izamal')
+      if (url.pathname === '/api/recorridos/551') return detalle
+      if (url.pathname === '/api/explorar') return pagina([{ idRecurso: 721, tipo: 'lugar', fotoPrincipal: foto.urlArchivo }])
+      if (url.pathname === '/api/lugares/721') return {
+        idRecurso: 721, titulo: foto.textoAlternativo, descripcion: 'Convento publicado.\nFotografía: Autora de prueba — CC BY 2.0',
+        ubicacion: { idLocalidad: 802, municipio: 'Izamal' }, fotografias: [foto],
+      }
+      return pagina([resumenRecorrido()])
+    })
+    montar(<DetalleRutaPage />, '/rutas/:id', '/rutas/901')
+    const tarjeta = await screen.findByRole('region', { name: 'Hacer mi itinerario' })
+    const imagen = await within(tarjeta).findByAltText(foto.textoAlternativo)
+    fireEvent.load(imagen)
+    expect(within(tarjeta).getByRole('img', { name: foto.textoAlternativo })).toHaveAttribute('src', foto.urlArchivo)
+    expect(within(tarjeta).getByText(/Autora de prueba/, { selector: 'summary' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Ver foto completa/ })).not.toBeInTheDocument()
+    expect(await within(tarjeta).findByText(detalle.etapas[0].titulo)).toBeInTheDocument()
+    expect(within(tarjeta).queryByText(detalle.etapas[1].titulo)).not.toBeInTheDocument()
+    fireEvent.error(imagen)
+    expect(within(tarjeta).queryByRole('img')).not.toBeInTheDocument()
+    expect(within(tarjeta).getByText('Descubre Izamal a tu ritmo').parentElement).not.toHaveClass('con-foto')
+    expect(within(tarjeta).getByText('No se pudo cargar la fotografía de referencia de Izamal.')).toBeInTheDocument()
+  })
+  it('consulta Mérida en el regreso aunque la API entregue las paradas desordenadas', async () => {
+    const regreso = ruta(14, 'Mérida')
+    regreso.paradas[0] = { ...regreso.paradas[0], localidad: 'Izamal', idLocalidad: 3 }
+    regreso.paradas[1] = { ...regreso.paradas[1], idLocalidad: 1 }
+    regreso.paradas.reverse()
+    const fetch = simularApi(url => url.pathname === '/api/rutas/14' ? regreso :
+      pagina([{ ...resumenRecorrido(1), localidadBase: 'Izamal', idLocalidadBase: 3 }]))
+    montar(<DetalleRutaPage />, '/rutas/:id', '/rutas/14?recorrido=1')
+    const tarjeta = await screen.findByRole('region', { name: 'Hacer mi itinerario' })
+    expect(within(tarjeta).getByText('Descubre Mérida a tu ritmo')).toBeInTheDocument()
+    fireEvent.load(within(tarjeta).getByAltText('Plaza Grande en Mérida, Yucatán'))
+    expect(within(tarjeta).getByRole('img', { name: 'Plaza Grande en Mérida, Yucatán' })).toHaveAttribute('src', expect.stringContaining('merida-plaza-grande'))
+    expect(within(tarjeta).getByText(/Sharon Hahn Darlin/, { selector: 'summary' })).toBeInTheDocument()
+    expect(await within(tarjeta).findByText(/no hay recorridos sugeridos publicados/)).toBeInTheDocument()
+    expect(within(tarjeta).getByRole('button', { name: 'Itinerario recomendado en Mérida' })).toBeDisabled()
+    expect(within(tarjeta).getByRole('button', { name: 'Personalizar mi itinerario' })).toBeDisabled()
+    const solicitudes = fetch.mock.calls.map(([entrada]) => new URL(String(entrada), 'https://biin.test'))
+    expect(solicitudes.filter(url => url.pathname === '/api/recorridos').map(url => url.searchParams.get('idLocalidadBase'))).toEqual(['1'])
+    expect(solicitudes.some(url => url.pathname.startsWith('/api/recorridos/'))).toBe(false)
+  })
   it.each(['Izamal', 'Valladolid', 'Tekit', 'Homún', 'Ticul', 'Destino adicional'])('lee %s del servidor con el mismo componente', async destino => {
     const fetch = simularApi(url => url.pathname === '/api/rutas/901' ? ruta(901, destino) : pagina([resumenRecorrido()]))
     montar(<DetalleRutaPage />, '/rutas/:id', '/rutas/901')
     expect(await screen.findByRole('heading', { name: `[PRUEBA] Ruta a ${destino}` })).toBeInTheDocument()
     expect(fetch.mock.calls.some(c => c[0] === '/api/rutas/901')).toBe(true)
-    expect(await screen.findByRole('link', { name: 'Personalizar mi itinerario' })).toHaveAttribute('href', '/rutas/901/personalizar?recorrido=551')
-    expect(screen.getByText('Sin tarifas vigentes publicadas.')).toBeInTheDocument()
+    const tarjeta = screen.getByRole('region', { name: 'Hacer mi itinerario' })
+    expect(within(tarjeta).getByText(`Descubre ${destino} a tu ritmo`)).toBeInTheDocument()
+    const volver = screen.getByRole('link', { name: 'Volver al catálogo de rutas' })
+    expect(volver).toHaveAttribute('href', '/rutas')
+    expect(volver.querySelector('svg')).toHaveAttribute('stroke-width', '2.75')
+    expect(await screen.findByRole('link', { name: 'Personalizar mi itinerario' })).toHaveAttribute('href', '/rutas/901/personalizar?recorrido=551&duracion=dia-completo')
+    expect(screen.queryByRole('heading', { name: 'Tarifas aproximadas' })).not.toBeInTheDocument()
+    expect(screen.queryByText('Sin tarifas vigentes publicadas.')).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Tarifa del recorrido completo' })).toBeInTheDocument()
   })
+  it.each([
+    ['Itinerario recomendado en Pueblo de prueba', 'itinerario', 'recomendado'],
+    ['Personalizar mi itinerario', 'personalizar', 'personalizado'],
+  ] as const)('abre %s con el destino y recorrido de la ruta', async (etiqueta, segmento, modo) => {
+    const destino = 'Pueblo de prueba'
+    const detalle = recorrido(777, destino)
+    const resumen = { ...resumenRecorrido(777), localidadBase: destino }
+    const fetch = simularApi(url => {
+      if (url.pathname === '/api/rutas/902') return ruta(902, destino)
+      if (url.pathname === '/api/recorridos/777') return detalle
+      return pagina(url.searchParams.get('idLocalidadBase') === '802' ? [resumen] : [])
+    })
+    const { router } = montar(<DetalleRutaPage />, '/rutas/:id', '/rutas/902', undefined, [
+      { path: '/rutas/:id/' + segmento, element: <PlanificadorPage modo={modo} /> },
+    ])
+    fireEvent.click(await screen.findByRole('radio', { name: /Fin de semana/ }))
+    expect(router.state.location.pathname).toBe('/rutas/902')
+    const continuar = await screen.findByRole('link', { name: etiqueta })
+    expect(continuar.querySelector('svg')).toHaveAttribute('stroke-width', '2.5')
+    fireEvent.click(continuar)
+    expect(await screen.findByRole('heading', { name: detalle.titulo })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/rutas/902/' + segmento)
+    expect(router.state.location.search).toBe('?recorrido=777&duracion=fin-de-semana')
+    expect(fetch.mock.calls.some(c => c[0] === '/api/recorridos/777')).toBe(true)
+  })
+  it.each([['medio-dia', /Medio día/], ['dia-completo', /Día completo/], ['fin-de-semana', /Fin de semana/]])('envía %s a ambos modos con el recorrido publicado', async (duracion, etiqueta) => {
+    simularApi(url => url.pathname === '/api/rutas/901' ? ruta() : pagina([resumenRecorrido()]))
+    montar(<DetalleRutaPage />, '/rutas/:id', '/rutas/901')
+    const opcion = await screen.findByRole('radio', { name: etiqueta })
+    fireEvent.click(opcion)
+    expect(opcion).toBeChecked()
+    expect(await screen.findByRole('link', { name: 'Itinerario recomendado en Destino de prueba' })).toHaveAttribute('href', `/rutas/901/itinerario?recorrido=551&duracion=${duracion}`)
+    expect(screen.getByRole('link', { name: 'Personalizar mi itinerario' })).toHaveAttribute('href', `/rutas/901/personalizar?recorrido=551&duracion=${duracion}`)
+  })
+
   it('explica la ausencia de trazo aunque haya paradas publicadas', async () => {
     const datos = ruta()
     datos.puntosRecorrido = []
@@ -45,6 +136,7 @@ describe('un detalle para todos los destinos', () => {
     })
     const { router } = montar(<DetalleRutaPage />, '/rutas/:id', '/rutas/901')
     const favorito = await screen.findByRole('button', { name: 'Guardar ruta en favoritos' })
+    await waitFor(() => expect(favorito).toBeEnabled())
     fireEvent.click(favorito)
     expect(await screen.findByRole('button', { name: 'Quitar ruta de favoritos' })).toHaveAttribute('aria-pressed', 'true')
     await act(async () => router.navigate('/rutas/902'))
@@ -70,7 +162,7 @@ describe('un detalle para todos los destinos', () => {
     expect(screen.getByText('2027-01-01')).toBeInTheDocument()
     expect(screen.queryByText('09:20')).not.toBeInTheDocument()
     expect(screen.getAllByText('Hora de Yucatán')).toHaveLength(1)
-    expect(await screen.findByRole('link', { name: 'Ver itinerario recomendado' })).toHaveAttribute('href', '/rutas/901/itinerario?recorrido=551')
+    expect(await screen.findByRole('link', { name: 'Itinerario recomendado en Destino de prueba' })).toHaveAttribute('href', '/rutas/901/itinerario?recorrido=551&duracion=dia-completo')
   })
   it('muestra 404 y permite reintentar sin inventar un destino', async () => {
     let falla = true

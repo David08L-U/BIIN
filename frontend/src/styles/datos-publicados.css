@@ -93,9 +93,29 @@
 }
 
 .favorito-aviso {
-  margin: 0;
+  position: fixed;
+  z-index: 1200;
+  inset-inline-start: 50%;
+  bottom: calc(var(--alto-navegacion, 80px) + 16px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  pointer-events: none;
+}
+
+.favorito-aviso--visible {
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--color-cafe, #552818);
+  color: white;
+  box-shadow: var(--sombra-tarjeta);
   font-size: 13px;
-  color: var(--color-texto-suave);
+}
+
+.favorito-aviso a {
+  margin-inline-start: 8px;
+  color: inherit;
+  pointer-events: auto;
 }
 
 .favoritos-seccion {

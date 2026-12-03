@@ -2,6 +2,8 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
+const apiDesarrollo = { target: 'https://biin-api-h1l0.onrender.com', changeOrigin: true }
+
 export default defineConfig({
   plugins: [react()],
   build: {
@@ -26,10 +28,10 @@ export default defineConfig({
   },
   server: {
     port: 5173,
-    // En desarrollo, /api y /uploads se reenvían al backend de ASP.NET Core
+    // Usa la misma API de Render que el proxy de Netlify.
     proxy: {
-      '/api': 'http://localhost:5080',
-      '/uploads': 'http://localhost:5080',
+      '/api': apiDesarrollo,
+      '/uploads': apiDesarrollo,
     },
   },
   test: {

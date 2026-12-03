@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { router as configurado } from '../../src/app/router'
@@ -20,13 +20,15 @@ describe('rutas reales de la aplicación', () => {
     const router = createMemoryRouter(configurado.routes, { initialEntries: [url] })
     render(<AuthContext.Provider value={contexto()}><RouterProvider router={router} /></AuthContext.Provider>)
     expect(await screen.findByRole('heading', { name: titulo }, { timeout: 4000 })).toBeInTheDocument()
-    expect(screen.getByRole('navigation', { name: 'Navegación principal' })).toBeInTheDocument()
+    const navegacion = screen.getByRole('navigation', { name: 'Navegación principal' })
+    expect(within(navegacion).getByRole('button', { name: 'Cambiar a inglés' })).toBeInTheDocument()
   })
   it('protege el detalle de itinerarios y conserva retorno a la cuenta', async () => {
     const fetch = simularApi(() => [])
     const router = createMemoryRouter(configurado.routes, { initialEntries: ['/mi-viaje/345'] })
     render(<AuthContext.Provider value={contexto(null)}><RouterProvider router={router} /></AuthContext.Provider>)
     expect(await screen.findByRole('heading', { name: 'Ingresa a tu cuenta' }, { timeout: 4000 })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Cambiar a inglés' })).toBeInTheDocument()
     expect(router.state.location.state.desde).toBe('/mi-viaje/345')
     expect(fetch).not.toHaveBeenCalled()
   })
