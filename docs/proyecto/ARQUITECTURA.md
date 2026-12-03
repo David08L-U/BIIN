@@ -430,3 +430,25 @@ Tres áreas del dominio (ver FigJam → Zona 2 → Versión 2 → Diagramas de c
 | PWA, rendimiento, accesibilidad | **Lighthouse** | Instalación, offline, tiempos de carga, contraste (RNF01, 03, 06, 07) |
 | Funcionales | Plan basado en trazabilidad RF → HU → CU | Que cada RF se cumpla |
 | Usabilidad | Pruebas con usuarios | Al menos 4 de 5 completan las tareas principales (RNF02) |
+
+### Combis persistentes (RF04 / CU-04)
+
+La gestión del operador usa `unidades` mediante EF Core y los endpoints
+`GET/POST /api/operador/unidades` y `PUT /api/operador/unidades/{id}`.
+Las unidades anteriores sin propietario siguen compartidas; solo el propietario
+puede editar una combi propia. La asignación de salidas reutiliza esos IDs.
+
+La migración `database/schema/010_combis_identificador_unico.sql` amplía
+`identificador` de 30 a 40 caracteres para coincidir con los formularios y servicios,
+y agrega unicidad por `upper(btrim(identificador))`, también ante concurrencia.
+No elimina ni normaliza registros existentes. Si ya hay identificadores equivalentes,
+la transacción se detiene para revisión manual. Ambos servicios consultan duplicados
+ignorando espacios externos; las violaciones concurrentes se traducen a HTTP 409
+por el middleware existente.
+
+Aplicar con `./database/actualizar_bd.ps1` usando la configuración local vigente,
+sin recrear la base. El script también aplica la migración previa 009 de propiedad.
+Puede repetirse. Para verificar sin conservar datos de prueba:
+`dotnet test backend/tests/Biin.IntegrationTests -c Release --filter FullyQualifiedName~CombisPersistenciaBdTests`
+con `BIIN_PRUEBAS_BD` configurada. La prueba usa transacción con rollback y contextos
+nuevos para leer creación y actualización, permisos y protección SQL de duplicados.

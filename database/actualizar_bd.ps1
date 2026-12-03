@@ -13,6 +13,7 @@
       006: negocios de colaboradores
       008: fotos de perfil y recursos
       009: propiedad de combis del operador
+      010: identificadores de combis de hasta 40 caracteres y unicidad normalizada
 
 .EXAMPLE
     ./database/actualizar_bd.ps1
@@ -33,7 +34,8 @@ $scripts = @(
     'database/schema/005_verificacion_correo.sql',
     'database/schema/006_colaboradores_negocios.sql',
     'database/schema/008_fotos_perfil_y_recursos.sql',
-    'database/schema/009_combis_operador.sql'
+    'database/schema/009_combis_operador.sql',
+    'database/schema/010_combis_identificador_unico.sql'
 )
 foreach ($s in $scripts) {
     Write-Host "  Ejecutando $s"

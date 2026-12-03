@@ -38,7 +38,7 @@ public class AdminOperacionService(IAppDbContext db, IBitacoraAdmin bitacora)
         ValidarCapacidad(req.Capacidad);
 
         var idLower = identificador.ToLowerInvariant();
-        if (await db.Unidades.AnyAsync(u => u.Identificador.ToLower() == idLower, ct))
+        if (await db.Unidades.AnyAsync(u => u.Identificador.Trim().ToLower() == idLower, ct))
             throw new ConflictoException($"Ya existe una unidad con el identificador «{identificador}».");
 
         var unidad = new Unidad
@@ -73,7 +73,7 @@ public class AdminOperacionService(IAppDbContext db, IBitacoraAdmin bitacora)
             ?? throw new NoEncontradoException("Unidad no encontrada.");
 
         var idLower = identificador.ToLowerInvariant();
-        if (await db.Unidades.AnyAsync(u => u.IdUnidad != idUnidad && u.Identificador.ToLower() == idLower, ct))
+        if (await db.Unidades.AnyAsync(u => u.IdUnidad != idUnidad && u.Identificador.Trim().ToLower() == idLower, ct))
             throw new ConflictoException($"Ya existe otra unidad con el identificador «{identificador}».");
 
         unidad.Identificador = identificador;

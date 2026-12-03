@@ -37,7 +37,7 @@ public class CupoService(
         var identificador = (req.Identificador ?? "").Trim().ToUpperInvariant();
         if (identificador.Length is < 2 or > 40) throw new ReglaNegocioException("El identificador debe tener entre 2 y 40 caracteres.");
         if (req.Capacidad is < 1 or > 60) throw new ReglaNegocioException("La capacidad debe estar entre 1 y 60 asientos.");
-        if (await db.Unidades.AnyAsync(u => u.IdUnidad != (idUnidad ?? 0) && u.Identificador.ToUpper() == identificador, ct))
+        if (await db.Unidades.AnyAsync(u => u.IdUnidad != (idUnidad ?? 0) && u.Identificador.Trim().ToUpper() == identificador, ct))
             throw new ConflictoException("Ya existe una combi con ese identificador.");
         if (idUnidad.HasValue && await db.Salidas.AnyAsync(s => s.IdUnidad == idUnidad &&
             (s.Estado == EstadoSalida.EnCurso || (s.Estado == EstadoSalida.Programada && s.SalidaProgramada >= reloj.AhoraUtc)) &&
