@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import EditorNegocioColaborador from '../components/EditorNegocioColaborador'
 import FormularioCrearNegocio from '../components/FormularioCrearNegocio'
-import ResumenNegocio from '../components/ResumenNegocio'
 import { ApiError } from '../../../services/api'
 import { colaboradorApi } from '../api'
 import type {
@@ -80,7 +79,7 @@ export default function MiNegocioPage() {
       <header className="colab-encabezado">
         <div>
           <p className="colab-eyebrow">Panel de Colaboradores · Mi Negocio</p>
-          <h1 id="colab-titulo">Mi negocio</h1>
+          <h1 id="colab-titulo">Gestión de mi negocio</h1>
           <p className="colab-subtitulo">
             Actualiza tu restaurante o comercio local, productos, precios y horarios. Los cambios de ficha pasan por revisión
             del administrador; el estado de apertura diaria se aplica al instante.
@@ -136,9 +135,6 @@ export default function MiNegocioPage() {
           <button type="button" className="colab-btn-primario" onClick={() => setCreando(true)}>Crear mi primer negocio</button>
         </div>
       ) : (
-        <>
-        <ResumenNegocio key={`${negocioActivo.idRecurso}:${negocioActivo.estadoPublicacion}`} negocio={negocioActivo} />
-        <div id="colab-edicion" tabIndex={-1}>
         <EditorNegocioColaborador
           key={`${negocioActivo.idRecurso}:${negocioActivo.actualizadoEn}`}
           negocio={negocioActivo}
@@ -182,8 +178,6 @@ export default function MiNegocioPage() {
             }
           }}
         />
-        </div>
-        </>
       )}
     </section>
   )

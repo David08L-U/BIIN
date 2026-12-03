@@ -4,7 +4,6 @@ import userEvent from '@testing-library/user-event'
 import MiNegocioPage from '../../src/features/colaborador/pages/MiNegocioPage'
 import { colaboradorApi } from '../../src/features/colaborador/api'
 import type { NegocioColaborador } from '../../src/features/colaborador/types'
-import { api, ApiError } from '../../src/services/api'
 
 const NEGOCIO_MOCK: NegocioColaborador = {
   idRecurso: 100,
@@ -38,10 +37,7 @@ const NEGOCIO_MOCK: NegocioColaborador = {
 }
 
 describe('MiNegocioPage (Panel de Colaboradores)', () => {
-  beforeEach(() => {
-    vi.restoreAllMocks()
-    vi.spyOn(api, 'get').mockResolvedValue({ items: [], cantidad: 0, promedio: null })
-  })
+  beforeEach(() => vi.restoreAllMocks())
   afterEach(() => vi.restoreAllMocks())
 
   it('muestra campos de restaurante, motivo de rechazo, switch de apertura y envía cambios a revisión', async () => {
@@ -163,33 +159,5 @@ describe('MiNegocioPage (Panel de Colaboradores)', () => {
     vi.spyOn(colaboradorApi, 'listarMisNegocios').mockResolvedValue([])
     render(<MiNegocioPage />)
     expect(await screen.findByText(/Aún no tienes negocios asignados/i)).toBeInTheDocument()
-  })
-
-  it('muestra indicadores y opiniones reales y conserva el acceso al editor', async () => {
-    vi.spyOn(colaboradorApi, 'listarMisNegocios').mockResolvedValue([NEGOCIO_MOCK])
-    vi.mocked(api.get).mockResolvedValue({ cantidad: 1, promedio: 4, items: [{ idOpinion: 7, autor: 'Visitante de prueba', estrellas: 4, comentario: 'Comentario de prueba', fecha: '2026-12-01T18:00:00Z' }] })
-    render(<MiNegocioPage />)
-    expect(await screen.findByText('Comentario de prueba')).toBeInTheDocument()
-    expect(screen.getByText('4 / 5')).toBeInTheDocument()
-    expect(screen.getByText('80%')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Editar mi ficha/ })).toHaveAttribute('href', '#colab-edicion')
-    expect(api.get).toHaveBeenCalledWith('/explorar/100/opiniones?pagina=1', expect.any(AbortSignal))
-  })
-
-  it('no consulta opiniones ni ofrece ficha pública para un negocio pendiente', async () => {
-    vi.spyOn(colaboradorApi, 'listarMisNegocios').mockResolvedValue([{ ...NEGOCIO_MOCK, estadoPublicacion: 'pendiente' }])
-    render(<MiNegocioPage />)
-    expect(await screen.findByText(/Las opiniones estarán disponibles/)).toBeInTheDocument()
-    expect(api.get).not.toHaveBeenCalled()
-    expect(screen.queryByRole('link', { name: /Abrir ficha publicada/ })).not.toBeInTheDocument()
-  })
-
-  it('distingue las opiniones no disponibles de una lista vacía y permite reintentar errores de red', async () => {
-    vi.spyOn(colaboradorApi, 'listarMisNegocios').mockResolvedValue([NEGOCIO_MOCK])
-    vi.mocked(api.get).mockRejectedValueOnce(new ApiError(503, 'No disponible')).mockResolvedValueOnce({ items: [], cantidad: 0, promedio: null })
-    const user = userEvent.setup()
-    render(<MiNegocioPage />)
-    await user.click(await screen.findByRole('button', { name: 'Reintentar opiniones' }))
-    expect(await screen.findByText('Aún no hay opiniones sobre tu negocio.')).toBeInTheDocument()
   })
 })
