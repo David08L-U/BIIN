@@ -43,6 +43,7 @@ $scripts = @(
     'database/schema/006_colaboradores_negocios.sql',
     'database/schema/008_fotos_perfil_y_recursos.sql',
     'database/schema/009_combis_operador.sql',
+    'database/schema/010_combis_identificador_unico.sql',
     'database/triggers/001_reglas.sql',
     'database/seed/001_catalogos.sql'
 )
