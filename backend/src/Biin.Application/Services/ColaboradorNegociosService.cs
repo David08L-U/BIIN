@@ -75,22 +75,7 @@ public class ColaboradorNegociosService(
         var negocio = await CargarConSeguimientoAsync(idNegocio, ct);
         await AsegurarAutorizadoAsync(idUsuario, esAdmin, idNegocio, ct);
 
-        var titulo = ValidacionContenido.NormalizarTitulo(req.Titulo);
-        var descripcion = ValidacionContenido.NormalizarTextoOpcional(req.Descripcion, ValidacionContenido.DescripcionMax, "La descripción");
-        var telefono = ValidacionContenido.NormalizarTextoOpcional(req.Telefono, 20, "El teléfono");
-
-        if (req.PrecioMinimoAprox is < 0 || req.PrecioMaximoAprox is < 0)
-            throw new ReglaNegocioException("Los precios aproximados no pueden ser negativos.");
-        if (req.PrecioMinimoAprox.HasValue && req.PrecioMaximoAprox.HasValue &&
-            req.PrecioMinimoAprox.Value > req.PrecioMaximoAprox.Value)
-            throw new ReglaNegocioException("El precio mínimo no puede ser mayor al máximo.");
-
-        if (req.DetallesGiro?.TarifaNocheDesde is < 0 || req.DetallesGiro?.TarifaNocheHasta is < 0)
-            throw new ReglaNegocioException("Las tarifas por noche no pueden ser negativas.");
-        if (req.DetallesGiro?.TarifaNocheDesde is not null && req.DetallesGiro?.TarifaNocheHasta is not null &&
-            req.DetallesGiro.TarifaNocheDesde > req.DetallesGiro.TarifaNocheHasta)
-            throw new ReglaNegocioException("La tarifa por noche mínima no puede ser mayor a la máxima.");
-
+        var (titulo, descripcion, telefono) = ValidarDatos(req);
         negocio.Recurso.Titulo = titulo;
         negocio.Recurso.Descripcion = descripcion;
         negocio.Telefono = telefono;
@@ -103,7 +88,6 @@ public class ColaboradorNegociosService(
 
         if (req.Horarios is not null)
         {
-            ValidacionHorariosNegocio.Validar(req.Horarios);
             foreach (var h in negocio.Recurso.HorariosVisita.ToList())
             {
                 negocio.Recurso.HorariosVisita.Remove(h);
@@ -240,6 +224,79 @@ public class ColaboradorNegociosService(
             idNegocio.ToString(),
             new { estadoRevision = "rechazado", motivo = motivoLimpio });
 
+        await db.SaveChangesAsync(ct);
+        return MapearColaborador(negocio);
+    }
+
+    private static (string Titulo, string? Descripcion, string? Telefono) ValidarDatos(ActualizarNegocioColaboradorRequest req)
+    {
+        var titulo = ValidacionContenido.NormalizarTitulo(req.Titulo);
+        var descripcion = ValidacionContenido.NormalizarTextoOpcional(req.Descripcion, ValidacionContenido.DescripcionMax, "La descripción");
+        var telefono = ValidacionContenido.NormalizarTextoOpcional(req.Telefono, 20, "El teléfono");
+
+        if (req.PrecioMinimoAprox is < 0 || req.PrecioMaximoAprox is < 0)
+            throw new ReglaNegocioException("Los precios aproximados no pueden ser negativos.");
+        if (req.PrecioMinimoAprox.HasValue && req.PrecioMaximoAprox.HasValue &&
+            req.PrecioMinimoAprox.Value > req.PrecioMaximoAprox.Value)
+            throw new ReglaNegocioException("El precio mínimo no puede ser mayor al máximo.");
+
+        if (req.DetallesGiro?.TarifaNocheDesde is < 0 || req.DetallesGiro?.TarifaNocheHasta is < 0)
+            throw new ReglaNegocioException("Las tarifas por noche no pueden ser negativas.");
+        if (req.DetallesGiro?.TarifaNocheDesde is not null && req.DetallesGiro?.TarifaNocheHasta is not null &&
+            req.DetallesGiro.TarifaNocheDesde > req.DetallesGiro.TarifaNocheHasta)
+            throw new ReglaNegocioException("La tarifa por noche mínima no puede ser mayor a la máxima.");
+
+        if (req.Horarios is not null) ValidacionHorariosNegocio.Validar(req.Horarios);
+        return (titulo, descripcion, telefono);
+    }
+
+    /// <summary>Crea una ficha pendiente y la asigna a su colaborador sin conceder permisos de publicación.</summary>
+    public async Task<NegocioColaboradorDto> CrearAsync(int idUsuario, CrearNegocioColaboradorRequest req, CancellationToken ct = default)
+    {
+        var usuario = await db.Usuarios.Include(u => u.Roles).ThenInclude(ur => ur.Rol)
+            .SingleOrDefaultAsync(u => u.IdUsuario == idUsuario && u.Activo, ct)
+            ?? throw new NoAutenticadoException("Usuario no encontrado.");
+        if (!usuario.Roles.Any(ur => ur.Rol.Nombre == Roles.Colaborador || ur.Rol.Nombre == Roles.Administrador))
+            throw new AccesoDenegadoException("Solo colaboradores y administradores pueden crear negocios.");
+        var datos = new ActualizarNegocioColaboradorRequest(req.Titulo, req.Descripcion, req.Telefono,
+            req.PrecioMinimoAprox, req.PrecioMaximoAprox, req.DetallesGiro, req.Horarios);
+        var (titulo, descripcion, telefono) = ValidarDatos(datos);
+        var localidad = await db.Localidades.Include(l => l.Municipio).SingleOrDefaultAsync(l => l.IdLocalidad == req.IdLocalidad, ct)
+            ?? throw new ReglaNegocioException("Selecciona una localidad válida.");
+        var idsCategorias = (req.IdCategorias ?? []).Distinct().ToList();
+        var categorias = await db.Categorias.Where(c => idsCategorias.Contains(c.IdCategoria)).ToListAsync(ct);
+        if (idsCategorias.Count == 0 || categorias.Count != idsCategorias.Count)
+            throw new ReglaNegocioException("Selecciona al menos una categoría válida.");
+        if (req.Latitud.HasValue != req.Longitud.HasValue)
+            throw new ReglaNegocioException("Captura tanto latitud como longitud, o deja ambas vacías.");
+        var referencia = ValidacionContenido.NormalizarTextoOpcional(req.DireccionReferencia, 250, "La dirección de referencia");
+        var baseLocalidad = req.Latitud.HasValue ? null : await db.Ubicaciones.AsNoTracking()
+            .Where(u => u.IdLocalidad == req.IdLocalidad).OrderBy(u => u.IdUbicacion).FirstOrDefaultAsync(ct);
+        if (!req.Latitud.HasValue && baseLocalidad is null)
+            throw new ReglaNegocioException("Esta localidad aún no tiene coordenadas registradas. Captura las coordenadas del negocio.");
+        var (latitud, longitud) = ValidacionGeografia.ValidarEnYucatan(
+            req.Latitud ?? baseLocalidad!.Latitud, req.Longitud ?? baseLocalidad!.Longitud);
+        var ubicacion = new Ubicacion { Localidad = localidad, IdLocalidad = localidad.IdLocalidad,
+            DireccionReferencia = referencia, Latitud = latitud, Longitud = longitud };
+        var recurso = new Recurso { Tipo = TipoRecurso.Negocio, Titulo = titulo, Descripcion = descripcion,
+            IdCreador = idUsuario, Creador = usuario, EstadoPublicacion = EstadoPublicacion.Pendiente, ActualizadoEn = reloj.AhoraUtc };
+        foreach (var categoria in categorias)
+            recurso.Categorias.Add(new RecursoCategoria { Recurso = recurso, Categoria = categoria, IdCategoria = categoria.IdCategoria });
+        foreach (var h in req.Horarios ?? [])
+            recurso.HorariosVisita.Add(new HorarioVisita { Recurso = recurso, DiaSemana = h.DiaSemana, HoraApertura = h.HoraApertura, HoraCierre = h.HoraCierre });
+        var negocio = new Negocio { Recurso = recurso, Ubicacion = ubicacion, Telefono = telefono,
+            PrecioMinimoAprox = req.PrecioMinimoAprox, PrecioMaximoAprox = req.PrecioMaximoAprox,
+            DetallesGiro = SerializarDetallesGiro(req.DetallesGiro), EstadoRevision = EstadoRevisionNegocio.Pendiente, AbiertoHoy = true };
+        recurso.Negocio = negocio;
+        var asignacion = new ColaboradorNegocio { Usuario = usuario, IdUsuario = idUsuario, Negocio = negocio, CreadoEn = reloj.AhoraUtc };
+        negocio.Colaboradores.Add(asignacion);
+        db.Ubicaciones.Add(ubicacion);
+        db.Recursos.Add(recurso);
+        db.Negocios.Add(negocio);
+        db.ColaboradorNegocios.Add(asignacion);
+        await db.SaveChangesAsync(ct);
+        bitacora.Registrar(idUsuario, AccionesBitacora.Crear, "negocios", recurso.IdRecurso.ToString(),
+            new { origen = "colaborador", estadoRevision = "pendiente", titulo });
         await db.SaveChangesAsync(ct);
         return MapearColaborador(negocio);
     }

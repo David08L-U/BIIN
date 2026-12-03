@@ -130,7 +130,8 @@ public class ExplorarService(IAppDbContext db, IReloj reloj)
             x.Recurso.ActualizadoEn,
             x.DistanciaKm,
             negocios.GetValueOrDefault(x.Recurso.IdRecurso)?.AbiertoHoy,
-            negocios.TryGetValue(x.Recurso.IdRecurso, out var negocio) ? ContenidosMapeo.AbiertoAhora(negocio, ahoraLocal) : null)).ToList();
+            negocios.TryGetValue(x.Recurso.IdRecurso, out var negocio) ? ContenidosMapeo.AbiertoAhora(negocio, ahoraLocal) : null,
+            negocio is not null ? ContenidosMapeo.Horarios(negocio.Recurso) : null)).ToList();
 
         return new PaginaResultado<RecursoExploradoDto>(items, total, pagina, tamano);
     }

@@ -191,4 +191,5 @@ public record RecursoExploradoDto(
     DateTime ActualizadoEn,
     double? DistanciaKm = null,
     bool? AbiertoHoy = null,
-    bool? AbiertoAhora = null);
+    bool? AbiertoAhora = null,
+    IReadOnlyList<HorarioVisitaDto>? Horarios = null);

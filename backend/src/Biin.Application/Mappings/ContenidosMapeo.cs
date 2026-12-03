@@ -46,6 +46,7 @@ public static class ContenidosMapeo
     public static bool? AbiertoAhora(Negocio n, DateTime ahoraLocal) =>
         n.AbiertoHoy ? AbiertoAhora(n.Recurso, ahoraLocal) : false;
 
+    /// <summary>Null si no hay horarios registrados: no se presenta como cerrado algo que no se sabe (RNF07).</summary>
     public static bool? AbiertoAhora(Recurso r, DateTime ahoraLocal) =>
         r.HorariosVisita.Count == 0 ? null : HorarioVisita.EstaAbierto(r.HorariosVisita, ahoraLocal);
 }
