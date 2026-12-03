@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '../../auth/useAuth'
 import { Link } from 'react-router'
+import { SelectorIdioma } from '../../../i18n/SelectorIdioma'
 import FotografiaPublicada from '../../../components/ui/FotografiaPublicada'
 import { diasSemana } from '../../../utils/formatoDatos'
 import type { NegocioPendienteRevision } from '../types'
@@ -48,7 +49,7 @@ interface ResumenConteos {
 
 /** Panel principal de administración BIIN (/admin, RF12 / CU-12 / RNF04). */
 export default function AdminPage() {
-  const { usuario } = useAuth()
+  const { usuario, cerrarSesion } = useAuth()
   const [pestana, setPestana] = useState<PestanaAdmin>('resumen')
   const [conteos, setConteos] = useState<ResumenConteos | null>(null)
   const [pendientes, setPendientes] = useState<NegocioPendienteRevision[] | null>(null)
@@ -105,7 +106,11 @@ export default function AdminPage() {
         <Link className="admin-marca" to="/">BIIN</Link>
         <span className="admin-area">Administración</span>
         <Link className="admin-publico" to="/explorar">Ver sitio público ↗</Link>
-        <span className="admin-usuario"><span aria-hidden="true">{usuario?.nombre?.slice(0, 1).toUpperCase() ?? 'A'}</span>{usuario?.nombre ?? 'Administrador'}</span>
+        <div className="admin-cuenta">
+          <Link className="admin-usuario" to="/perfil" aria-label="Ver mi perfil"><span aria-hidden="true">{usuario?.nombre?.slice(0, 1).toUpperCase() ?? 'A'}</span>{usuario?.nombre ?? 'Administrador'}</Link>
+          <button type="button" className="admin-salir" onClick={cerrarSesion}>Cerrar sesión</button>
+          <SelectorIdioma />
+        </div>
       </header>
 
       <nav className="admin-tabs" role="tablist" aria-label="Módulos de administración">

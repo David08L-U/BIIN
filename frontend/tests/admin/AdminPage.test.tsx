@@ -1,4 +1,7 @@
-import { fireEvent, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { createMemoryRouter, RouterProvider } from 'react-router'
+import Layout from '../../src/components/layout/Layout'
+import { AuthContext } from '../../src/features/auth/authContextValor'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import AdminPage from '../../src/features/admin/pages/AdminPage'
 import { contexto, montar, pagina, simularApi } from '../api/fixtures'
@@ -139,4 +142,23 @@ it('abre una solicitud reciente en la cola real de aprobación', async () => {
   fireEvent.click(await screen.findByRole('button', { name: 'Revisar solicitud de Cocina del pueblo' }))
   expect(await screen.findByText('#42 · Cocina del pueblo')).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Aprobar y publicar' })).toBeInTheDocument()
+})
+
+it('integra el panel con una sola cabecera y conserva los accesos de cuenta', async () => {
+  simularApi(url => {
+    if (url.pathname === '/api/admin/unidades' || url.pathname.endsWith('/pendientes')) return []
+    return pagina([])
+  })
+  const auth = contextoAdmin()
+  const router = createMemoryRouter([{ element: <Layout />, children: [{ path: '/admin', element: <AdminPage /> }] }], { initialEntries: ['/admin'] })
+  render(<AuthContext.Provider value={auth}><RouterProvider router={router} /></AuthContext.Provider>)
+  expect(await screen.findByRole('heading', { name: 'Panel de administración' })).toBeInTheDocument()
+  expect(screen.getAllByRole('link', { name: 'BIIN', exact: true })).toHaveLength(1)
+  expect(screen.queryByRole('navigation', { name: 'Navegación principal' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Abrir menú' })).not.toBeInTheDocument()
+  expect(screen.getAllByRole('main')).toHaveLength(1)
+  expect(screen.getByRole('link', { name: 'Ver sitio público ↗' })).toHaveAttribute('href', '/explorar')
+  expect(screen.getByRole('link', { name: 'Ver mi perfil' })).toHaveAttribute('href', '/perfil')
+  fireEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }))
+  expect(auth.cerrarSesion).toHaveBeenCalledTimes(1)
 })
