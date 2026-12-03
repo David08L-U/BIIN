@@ -208,6 +208,9 @@ export interface UsuarioAdmin {
 }
 
 export interface NegocioPendienteRevision {
+  fotoPrincipal?: string | null
+  totalFotografias?: number
+  horarios?: Array<{ diaSemana: number; horaApertura: string; horaCierre: string }>
   idRecurso: number
   titulo: string
   descripcion: string | null

@@ -67,4 +67,7 @@ public record NegocioPendienteRevisionDto(
     IReadOnlyList<string> Categorias,
     DetallesGiroDto? DetallesGiro,
     DateTime ActualizadoEn,
-    bool? AbiertoAhora = null);
+    bool? AbiertoAhora = null,
+    string? FotoPrincipal = null,
+    int TotalFotografias = 0,
+    IReadOnlyList<HorarioVisitaDto>? Horarios = null);

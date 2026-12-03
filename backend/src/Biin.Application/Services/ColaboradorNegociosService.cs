@@ -183,7 +183,11 @@ public class ColaboradorNegociosService(
             n.AbiertoHoy,
             ContenidosMapeo.NombresCategorias(n.Recurso),
             ParsearDetallesGiro(n.DetallesGiro),
-            n.Recurso.ActualizadoEn)).ToList();
+            n.Recurso.ActualizadoEn,
+            ContenidosMapeo.AbiertoAhora(n, ZonaYucatan.ALocal(reloj.AhoraUtc)),
+            ContenidosMapeo.FotoPrincipal(n.Recurso),
+            n.Recurso.Fotografias.Count,
+            ContenidosMapeo.Horarios(n.Recurso))).ToList();
     }
 
     public async Task<NegocioColaboradorDto> AprobarNegocioAsync(
