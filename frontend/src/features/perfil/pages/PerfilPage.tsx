@@ -1,13 +1,21 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { authApi } from '../../auth/api'
 import { useAuth } from '../../auth/useAuth'
 import { useConsultaApi } from '../../../hooks/useConsultaApi'
-import { itinerariosApi } from '../../mi-viaje/api'
+import { ApiError } from '../../../services/api'
+import {
+  listarItinerariosOffline,
+  listarRecorridosOffline,
+  observarCopiasOffline,
+  type RegistroOffline,
+} from '../../../offline'
+import { itinerariosApi, type ItinerarioDetalleDto, type ItinerarioResumenDto } from '../../mi-viaje/api'
 import { favoritosApi, rutaDeFavorito } from '../../mi-viaje/favoritosApi'
+import type { RecorridoDetalle } from '../../recorridos/types'
 import { colaboradorApi } from '../../colaborador/api'
 import { perfilApi } from '../api'
-import PerfilVista from '../components/PerfilVista'
+import PerfilVista, { type ItinerarioPerfil } from '../components/PerfilVista'
 
 export default function PerfilPage() {
   const { usuario, accesoGoogle = false, cerrarSesion, actualizarUsuario } = useAuth()
@@ -45,6 +53,15 @@ export default function PerfilPage() {
   )
 }
 
+async function listarItinerariosPerfil(signal: AbortSignal): Promise<{ items: ItinerarioResumenDto[]; desdeOffline: boolean }> {
+  try {
+    return { items: await itinerariosApi.listar(signal), desdeOffline: false }
+  } catch (error) {
+    if (error instanceof ApiError && error.estado === 0) return { items: [], desdeOffline: true }
+    throw error
+  }
+}
+
 function PerfilCuenta({
   esNegocio,
   idUsuario,
@@ -67,10 +84,76 @@ function PerfilCuenta({
   onDesactivarCuenta: (contrasenaActual: string) => Promise<void>
 }) {
   const [periodo] = useState(() => new Date().toLocaleDateString('es-MX', { month: 'long' }))
-  const consulta = useConsultaApi(`perfil-viajes:${idUsuario}:${esNegocio}`, signal => esNegocio ? Promise.resolve([]) : itinerariosApi.listar(signal))
+  const [copiasItinerarios, setCopiasItinerarios] = useState<RegistroOffline<ItinerarioDetalleDto>[]>([])
+  const [copiasRecorridos, setCopiasRecorridos] = useState<RegistroOffline<RecorridoDetalle>[]>([])
+  const consulta = useConsultaApi(`perfil-viajes:${idUsuario}:${esNegocio}`, signal =>
+    esNegocio ? Promise.resolve({ items: [], desdeOffline: false }) : listarItinerariosPerfil(signal),
+  )
   const consultaFavoritos = useConsultaApi(`perfil-favoritos:${idUsuario}:${esNegocio}`, signal => esNegocio ? Promise.resolve([]) : favoritosApi.listar(undefined, signal))
   const negocios = useConsultaApi(`perfil-negocios:${idUsuario}:${esNegocio}`, signal => esNegocio ? colaboradorApi.listarMisNegocios(signal) : Promise.resolve([]))
-  const recientes = [...(consulta.datos ?? [])].sort((a, b) => Date.parse(b.fechaCreacion) - Date.parse(a.fechaCreacion)).slice(0, 2)
+
+  useEffect(() => {
+    if (esNegocio) return
+    let cancelado = false
+    const actualizar = () => {
+      void Promise.all([
+        listarItinerariosOffline<ItinerarioDetalleDto>(idUsuario).catch(() => []),
+        listarRecorridosOffline<RecorridoDetalle>().catch(() => []),
+      ]).then(([itinerarios, recorridos]) => {
+        if (!cancelado) {
+          setCopiasItinerarios(itinerarios)
+          setCopiasRecorridos(recorridos)
+        }
+      })
+    }
+    actualizar()
+    const dejar = observarCopiasOffline(actualizar)
+    const alReconectar = () => {
+      consulta.reintentar()
+      consultaFavoritos.reintentar()
+    }
+    window.addEventListener('online', alReconectar)
+    return () => {
+      cancelado = true
+      dejar()
+      window.removeEventListener('online', alReconectar)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [esNegocio, idUsuario])
+
+  const recientesServidor = [...(consulta.datos?.items ?? [])]
+    .sort((a, b) => Date.parse(b.fechaCreacion) - Date.parse(a.fechaCreacion))
+  const idsServidor = new Set(recientesServidor.map(i => i.idItinerario))
+
+  const itinerariosCombinados: ItinerarioPerfil[] = [
+    ...recientesServidor.map(i => ({
+      id: `itinerario:${i.idItinerario}`,
+      nombre: i.nombre,
+      paradas: i.totalActividades,
+      url: `/mi-viaje/${i.idItinerario}`,
+      icono: 'navigation',
+      guardadoEn: i.fechaCreacion,
+    })),
+    ...copiasItinerarios
+      .filter(c => !idsServidor.has(c.id))
+      .map(c => ({
+        id: `offline-itinerario:${c.id}`,
+        nombre: c.titulo,
+        paradas: c.datos?.actividades?.length ?? 0,
+        url: `/mi-viaje/${c.id}`,
+        icono: 'navigation',
+        guardadoEn: c.guardadoEn,
+      })),
+    ...copiasRecorridos.map(r => ({
+      id: `offline-recorrido:${r.id}`,
+      nombre: r.titulo,
+      paradas: r.datos?.etapas?.length ?? 0,
+      url: `/recorridos/${r.id}/itinerario`,
+      icono: 'route',
+      guardadoEn: r.guardadoEn,
+    })),
+  ].slice(0, 4)
+
   const favoritosRecientes = (consultaFavoritos.datos ?? []).slice(0, 4)
   return (
     <>
@@ -87,7 +170,7 @@ function PerfilCuenta({
           movilidad: [null, null, null],
           cargandoItinerarios: consulta.cargando,
           errorItinerarios: consulta.error,
-          itinerarios: recientes.map(i => ({ id: String(i.idItinerario), nombre: i.nombre, paradas: i.totalActividades, url: `/mi-viaje/${i.idItinerario}`, icono: 'navigation', guardadoEn: i.fechaCreacion })),
+          itinerarios: itinerariosCombinados,
           favoritos: favoritosRecientes.map(f => ({ idRecurso: f.idRecurso, titulo: f.titulo, tipo: f.tipo, localidad: f.localidad, disponible: f.disponible, url: rutaDeFavorito(f) })),
           cargandoFavoritos: consultaFavoritos.cargando,
         }}
