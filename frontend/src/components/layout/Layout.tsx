@@ -67,9 +67,7 @@ export default function Layout() {
 
       <IndicadorOffline />
 
-      {pathname !== '/' &&
-        pathname !== '/rutas' &&
-        !esFlujoIzamal &&
+      {!esFlujoIzamal &&
         !esDetalleValladolid &&
         !esDetalleTekit &&
         !esDetalleHomun &&

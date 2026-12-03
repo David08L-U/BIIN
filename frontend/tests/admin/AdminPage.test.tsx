@@ -153,7 +153,8 @@ it('integra el panel con una sola cabecera y conserva los accesos de cuenta', as
   const router = createMemoryRouter([{ element: <Layout />, children: [{ path: '/admin', element: <AdminPage /> }] }], { initialEntries: ['/admin'] })
   render(<AuthContext.Provider value={auth}><RouterProvider router={router} /></AuthContext.Provider>)
   expect(await screen.findByRole('heading', { name: 'Panel de administración' })).toBeInTheDocument()
-  expect(screen.getAllByRole('link', { name: 'BIIN', exact: true })).toHaveLength(1)
+  expect(screen.getAllByRole('link', { name: /^BIIN$/ })).toHaveLength(1)
+  expect(screen.getByRole('img', { name: 'BIIN' })).toHaveAttribute('src', expect.stringContaining('biin-logo.png'))
   expect(screen.queryByRole('navigation', { name: 'Navegación principal' })).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Abrir menú' })).not.toBeInTheDocument()
   expect(screen.getAllByRole('main')).toHaveLength(1)
@@ -161,4 +162,13 @@ it('integra el panel con una sola cabecera y conserva los accesos de cuenta', as
   expect(screen.getByRole('link', { name: 'Ver mi perfil' })).toHaveAttribute('href', '/perfil')
   fireEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }))
   expect(auth.cerrarSesion).toHaveBeenCalledTimes(1)
+})
+
+it.each(['/', '/rutas', '/mi-viaje'])('mantiene el logo oficial en la cabecera pública de %s', ruta => {
+  const auth = contextoAdmin()
+  const router = createMemoryRouter([{ element: <Layout />, children: [{ path: ruta, element: <h1>Contenido público</h1> }] }], { initialEntries: [ruta] })
+  render(<AuthContext.Provider value={auth}><RouterProvider router={router} /></AuthContext.Provider>)
+  expect(screen.getByRole('banner')).toContainElement(screen.getByRole('img', { name: 'BIIN' }))
+  expect(screen.getByRole('link', { name: /^BIIN$/ })).toHaveAttribute('href', '/')
+  expect(screen.getByRole('navigation', { name: 'Navegación principal' })).toBeInTheDocument()
 })

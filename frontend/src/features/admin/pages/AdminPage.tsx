@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useAuth } from '../../auth/useAuth'
 import { Link } from 'react-router'
 import { SelectorIdioma } from '../../../i18n/SelectorIdioma'
+import LogoBiin from '../../../components/ui/LogoBiin'
 import FotografiaPublicada from '../../../components/ui/FotografiaPublicada'
 import { diasSemana } from '../../../utils/formatoDatos'
 import type { NegocioPendienteRevision } from '../types'
@@ -103,7 +104,7 @@ export default function AdminPage() {
   return (
     <section className="admin-page" aria-labelledby="admin-titulo">
       <header className="admin-topbar">
-        <Link className="admin-marca" to="/">BIIN</Link>
+        <Link className="admin-marca marca-logo" to="/"><LogoBiin tamaño="compacto" /></Link>
         <span className="admin-area">Administración</span>
         <Link className="admin-publico" to="/explorar">Ver sitio público ↗</Link>
         <div className="admin-cuenta">
