@@ -103,6 +103,7 @@ public class ColaboradorNegociosService(
 
         if (req.Horarios is not null)
         {
+            ValidacionHorariosNegocio.Validar(req.Horarios);
             foreach (var h in negocio.Recurso.HorariosVisita.ToList())
             {
                 negocio.Recurso.HorariosVisita.Remove(h);
@@ -113,8 +114,7 @@ public class ColaboradorNegociosService(
             {
                 if (h.DiaSemana is < 0 or > 6)
                     throw new ReglaNegocioException("El día de la semana debe estar entre 0 y 6.");
-                if (h.HoraCierre <= h.HoraApertura)
-                    throw new ReglaNegocioException("La hora de cierre debe ser posterior a la de apertura.");
+
 
                 var nuevo = new HorarioVisita
                 {
@@ -274,7 +274,7 @@ public class ColaboradorNegociosService(
             ?? throw new NoEncontradoException("Negocio no encontrado.");
     }
 
-    private static NegocioColaboradorDto MapearColaborador(Negocio n) => new(
+    private NegocioColaboradorDto MapearColaborador(Negocio n) => new(
         n.IdRecurso,
         n.Recurso.Titulo,
         n.Recurso.Descripcion,
@@ -290,5 +290,6 @@ public class ColaboradorNegociosService(
         ContenidosMapeo.Categorias(n.Recurso),
         ContenidosMapeo.Fotografias(n.Recurso),
         ContenidosMapeo.Horarios(n.Recurso),
-        n.Recurso.ActualizadoEn);
+        n.Recurso.ActualizadoEn,
+        ContenidosMapeo.AbiertoAhora(n, ZonaYucatan.ALocal(reloj.AhoraUtc)));
 }

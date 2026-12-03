@@ -102,7 +102,7 @@ public class NegociosService(IAppDbContext db, IReloj reloj)
             ContenidosMapeo.Categorias(n.Recurso),
             ContenidosMapeo.Fotografias(n.Recurso),
             ContenidosMapeo.Horarios(n.Recurso),
-            n.AbiertoHoy ? ContenidosMapeo.AbiertoAhora(n.Recurso, ahoraLocal) : false,
+            ContenidosMapeo.AbiertoAhora(n, ahoraLocal),
             n.Recurso.ActualizadoEn,
             n.AbiertoHoy,
             ColaboradorNegociosService.ParsearDetallesGiro(n.DetallesGiro));
@@ -131,7 +131,7 @@ public class NegociosService(IAppDbContext db, IReloj reloj)
         n.PrecioMaximoAprox,
         ContenidosMapeo.NombresCategorias(n.Recurso),
         ContenidosMapeo.FotoPrincipal(n.Recurso),
-        n.AbiertoHoy ? ContenidosMapeo.AbiertoAhora(n.Recurso, ahoraLocal) : false,
+        ContenidosMapeo.AbiertoAhora(n, ahoraLocal),
         n.Recurso.ActualizadoEn,
         distanciaKm,
         n.AbiertoHoy);

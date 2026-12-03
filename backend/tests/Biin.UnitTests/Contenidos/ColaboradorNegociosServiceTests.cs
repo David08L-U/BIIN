@@ -120,6 +120,26 @@ public class ColaboradorNegociosServiceTests
                 new ActualizarNegociosColaboradorRequest([101])));
     }
 
+    [Fact]
+    public async Task Apertura_usa_hora_yucateca_y_respeta_cierre_manual()
+    {
+        var n = _db.Set<Negocio>().Items.Single(n => n.IdRecurso == 100);
+        n.Recurso.HorariosVisita.Add(new HorarioVisita { DiaSemana = 1, HoraApertura = new(11, 0), HoraCierre = new(13, 0) });
+        Assert.True((await _servicio.ListarAsignadosAsync(10, false)).Single().AbiertoAhora);
+        _reloj.AhoraUtc = _reloj.AhoraUtc.AddHours(2);
+        Assert.False((await _servicio.ListarAsignadosAsync(10, false)).Single().AbiertoAhora);
+        Assert.False((await _servicio.CambiarEstadoDiaAsync(10, false, 100, false)).AbiertoAhora);
+    }
+
+    [Fact]
+    public void Horarios_validan_cruce_semanal_y_turnos_contiguos()
+    {
+        Biin.Application.Validators.ValidacionHorariosNegocio.Validar([
+            new(6, new(22, 0), new(2, 0)), new(0, new(2, 0), new(4, 0))]);
+        Assert.Throws<ReglaNegocioException>(() => Biin.Application.Validators.ValidacionHorariosNegocio.Validar([
+            new(6, new(22, 0), new(2, 0)), new(0, new(1, 0), new(4, 0))]));
+    }
+
     private void SembrarEscenario()
     {
         var municipio = new Municipio { IdMunicipio = 1, Nombre = "Izamal" };

@@ -34,7 +34,8 @@ public record NegocioColaboradorDto(
     IReadOnlyList<CategoriaResumenDto> Categorias,
     IReadOnlyList<FotografiaDto> Fotografias,
     IReadOnlyList<HorarioVisitaDto> Horarios,
-    DateTime ActualizadoEn);
+    DateTime ActualizadoEn,
+    bool? AbiertoAhora = null);
 
 public record ActualizarNegocioColaboradorRequest(
     [Required(ErrorMessage = "El nombre del negocio es obligatorio.")]
@@ -65,4 +66,5 @@ public record NegocioPendienteRevisionDto(
     bool AbiertoHoy,
     IReadOnlyList<string> Categorias,
     DetallesGiroDto? DetallesGiro,
-    DateTime ActualizadoEn);
+    DateTime ActualizadoEn,
+    bool? AbiertoAhora = null);
