@@ -368,3 +368,9 @@
 .operador-formulario fieldset { border: 0; padding: 0; display: grid; gap: 1rem; margin-bottom: 1rem; }
 .operador-formulario label { display: grid; gap: .4rem; font-weight: 600; }
 .operador-formulario input, .operador-formulario select { padding: .85rem; border: 1px solid #dacabb; border-radius: 10px; font: inherit; width: 100%; box-sizing: border-box; background: #fffdfa; }
+
+.operador-combis { list-style: none; padding: 0; display: grid; gap: .75rem; }
+.operador-combis li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1rem; border: 1px solid #ead7c6; border-radius: 12px; }
+.operador-combis p { margin: .35rem 0; }
+.operador-formulario .operador-check { display: flex; align-items: center; }
+.operador-formulario .operador-check input { width: auto; }

@@ -14,8 +14,16 @@ namespace Biin.Api.Controllers;
 public class OperadorCupoController(CupoService cupo) : ControllerBase
 {
     [HttpGet("unidades")]
-    public Task<IReadOnlyList<UnidadOperadorDto>> ListarUnidades(CancellationToken ct) =>
-        cupo.ListarUnidadesAsync(User.IdUsuario(), ct);
+    public Task<IReadOnlyList<UnidadOperadorDto>> ListarUnidades(CancellationToken ct, [FromQuery] bool incluirInactivas = false) =>
+        cupo.ListarUnidadesAsync(User.IdUsuario(), ct, incluirInactivas);
+
+    [HttpPost("unidades")]
+    public async Task<ActionResult<UnidadOperadorDto>> CrearCombi(GuardarCombiOperadorRequest solicitud, CancellationToken ct) =>
+        StatusCode(StatusCodes.Status201Created, await cupo.GuardarCombiAsync(User.IdUsuario(), null, solicitud, ct));
+
+    [HttpPut("unidades/{idUnidad:int}")]
+    public Task<UnidadOperadorDto> ActualizarCombi(int idUnidad, GuardarCombiOperadorRequest solicitud, CancellationToken ct) =>
+        cupo.GuardarCombiAsync(User.IdUsuario(), idUnidad, solicitud, ct);
 
     [HttpPost("salidas")]
     public async Task<ActionResult<SalidaOperadorDto>> CrearSalida(CrearSalidaOperadorRequest solicitud, CancellationToken ct)

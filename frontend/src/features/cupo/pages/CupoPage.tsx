@@ -1,3 +1,4 @@
+import MisCombis from './MisCombis'
 import FormularioSalida from './FormularioSalida'
 import { useCallback, useEffect, useState } from 'react'
 import { ApiError } from '../../../services/api'
@@ -44,6 +45,7 @@ function construirAtajosAsientos(capacidad: number): number[] {
 
 export default function CupoPage({ servicios = serviciosOperador }: { servicios?: typeof serviciosOperador }) {
   const { actualizarEstadoSalidaOperador, listarRutasOperador, listarSalidasOperador, registrarReporteCupo } = servicios
+  const [viendoCombis, setViendoCombis] = useState(false)
   const [creando, setCreando] = useState(false)
   const [filtroEstado, setFiltroEstado] = useState<EstadoSalidaOperador | null>(null)
   const [rutas, setRutas] = useState<RutaOperador[]>([])
@@ -189,7 +191,8 @@ export default function CupoPage({ servicios = serviciosOperador }: { servicios?
         </div>
 
         <div className="cupo-controles-globales">
-          <button type="button" className="cupo-btn-estado" disabled={cargando || rutas.length === 0 || creando || guardandoId !== null} onClick={() => setCreando(true)}>+ Asignar salida</button>
+          <button type="button" className="cupo-btn-estado" disabled={guardandoId !== null} onClick={() => { setCreando(false); setViendoCombis(true) }}>Mis combis</button>
+          <button type="button" className="cupo-btn-estado" disabled={cargando || rutas.length === 0 || creando || guardandoId !== null} onClick={() => { setViendoCombis(false); setCreando(true) }}>+ Asignar salida</button>
           <div className="cupo-vigencia" role="group" aria-label="Vigencia del reporte">
             <span className="cupo-vigencia-label">Vigencia del cupo:</span>
             {VIGENCIAS_MINUTOS.map((min) => (
@@ -271,6 +274,7 @@ export default function CupoPage({ servicios = serviciosOperador }: { servicios?
         </div>
       )}
 
+      {viendoCombis && <MisCombis servicios={servicios} cerrar={() => setViendoCombis(false)} />}
       {creando && <FormularioSalida rutas={rutas} servicios={servicios} cancelar={() => setCreando(false)} alCrear={salida => {
         setCreando(false); setRutaSeleccionada(null); setFiltroEstado(null)
         setSalidas(prev => [...prev, salida].sort((a, b) => a.salidaProgramada.localeCompare(b.salidaProgramada)))

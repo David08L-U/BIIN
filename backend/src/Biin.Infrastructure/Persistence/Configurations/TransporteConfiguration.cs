@@ -61,6 +61,7 @@ public class UnidadConfiguration : IEntityTypeConfiguration<Unidad>
     public void Configure(EntityTypeBuilder<Unidad> b)
     {
         b.ToTable("unidades");
+        b.HasOne<Usuario>().WithMany().HasForeignKey(x => x.IdOperador).OnDelete(DeleteBehavior.SetNull);
         b.HasKey(x => x.IdUnidad);
     }
 }

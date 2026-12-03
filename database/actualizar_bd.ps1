@@ -28,7 +28,8 @@ if ($existe -ne '1') {
 
 $scripts = @(
     'database/schema/005_verificacion_correo.sql',
-    'database/schema/006_colaboradores_negocios.sql'
+    'database/schema/006_colaboradores_negocios.sql',
+    'database/schema/008_combis_operador.sql'
 )
 foreach ($s in $scripts) {
     Write-Host "  Ejecutando $s"

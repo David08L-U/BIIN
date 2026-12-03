@@ -151,6 +151,37 @@ public class CupoServiceTests
         await Assert.ThrowsAsync<ReglaNegocioException>(() => _servicio.CrearSalidaAsync(10, new CrearSalidaOperadorRequest(1, 1, _reloj.AhoraUtc.AddMinutes(-1))));
     }
 
+    [Fact]
+    public async Task GuardarCombi_crea_con_propietario_y_no_permite_editar_ajenas()
+    {
+        var nueva = await _servicio.GuardarCombiAsync(10, null, new GuardarCombiOperadorRequest(" combi-02 ", 12));
+        Assert.True(nueva.EsPropia);
+        Assert.Equal("COMBI-02", nueva.Identificador);
+        Assert.Equal(10, _db.Unidades.Single(u => u.Identificador == "COMBI-02").IdOperador);
+        await Assert.ThrowsAsync<AccesoDenegadoException>(() => _servicio.GuardarCombiAsync(10, 1, new GuardarCombiOperadorRequest("COMBI-01", 15)));
+        Assert.DoesNotContain(await _servicio.ListarUnidadesAsync(20), u => u.Identificador == "COMBI-02");
+    }
+
+    [Fact]
+    public async Task GuardarCombi_valida_duplicados_capacidad_y_salidas_pendientes()
+    {
+        await Assert.ThrowsAsync<ConflictoException>(() => _servicio.GuardarCombiAsync(10, null, new GuardarCombiOperadorRequest("combi-01", 15)));
+        await Assert.ThrowsAsync<ReglaNegocioException>(() => _servicio.GuardarCombiAsync(10, null, new GuardarCombiOperadorRequest("COMBI-02", 61)));
+        _db.Unidades.Single(u => u.IdUnidad == 1).IdOperador = 10;
+        await Assert.ThrowsAsync<ReglaNegocioException>(() => _servicio.GuardarCombiAsync(10, 1, new GuardarCombiOperadorRequest("COMBI-01", 15, false)));
+        await Assert.ThrowsAsync<ReglaNegocioException>(() => _servicio.GuardarCombiAsync(10, 1, new GuardarCombiOperadorRequest("COMBI-01", 10)));
+        var actualizada = await _servicio.GuardarCombiAsync(10, 1, new GuardarCombiOperadorRequest("COMBI-NUEVA", 16));
+        Assert.Equal(16, actualizada.Capacidad);
+        Assert.True(actualizada.EsPropia);
+    }
+
+    [Fact]
+    public async Task CrearSalida_rechaza_combi_de_otro_operador()
+    {
+        _db.Unidades.Single(u => u.IdUnidad == 1).IdOperador = 20;
+        await Assert.ThrowsAsync<ReglaNegocioException>(() => _servicio.CrearSalidaAsync(10, new CrearSalidaOperadorRequest(1, 1, _reloj.AhoraUtc.AddHours(3))));
+    }
+
     private void SembrarEscenario()
     {
         var recurso1 = new Recurso { IdRecurso = 1, Titulo = "Mérida - Homún", Tipo = TipoRecurso.Ruta };

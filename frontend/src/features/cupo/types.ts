@@ -41,5 +41,7 @@ export interface ReporteCupoRespuesta {
   estadoCupo: EstadoCupoOperador
 }
 
-export interface UnidadOperador { idUnidad: number; identificador: string; capacidad: number }
+export interface UnidadOperador { idUnidad: number; identificador: string; capacidad: number; activa?: boolean; esPropia?: boolean }
 export interface CrearSalidaPayload { idRuta: number; idUnidad: number; salidaProgramada: string; capacidadHabilitada?: number }
+
+export interface GuardarCombiPayload { identificador: string; capacidad: number; activa: boolean }

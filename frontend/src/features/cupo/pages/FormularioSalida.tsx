@@ -38,7 +38,7 @@ export default function FormularioSalida({ rutas, servicios, cancelar, alCrear }
       <label>Ruta y sentido<select name="ruta" required defaultValue={rutas[0]?.idRuta ?? ''}>{rutas.map(r => <option key={r.idRuta} value={r.idRuta}>{r.nombre}</option>)}</select></label>
       <label>Combi<select name="unidad" required defaultValue=""><option value="" disabled>Selecciona una combi</option>{unidades.map(u => <option key={u.idUnidad} value={u.idUnidad}>{u.identificador} · {u.capacidad} asientos</option>)}</select></label>
       <label>Fecha y hora de salida<input name="horario" type="datetime-local" required /></label>
-      <p>{cargando ? 'Cargando combis…' : unidades.length === 0 ? 'No hay combis activas. Solicita al administrador que registre una unidad.' : 'La salida usará la capacidad de la combi seleccionada.'}</p>
+      <p>{cargando ? 'Cargando combis…' : unidades.length === 0 ? 'No hay combis activas. Abre Mis combis para registrar o activar una unidad.' : 'La salida usará la capacidad de la combi seleccionada.'}</p>
       <button className="cupo-btn-estado" disabled={!unidades.length}>{guardando ? 'Guardando…' : 'Guardar salida'}</button>
     </fieldset>
     <button type="button" className="cupo-pill" onClick={cancelar} disabled={guardando}>Cancelar</button>
