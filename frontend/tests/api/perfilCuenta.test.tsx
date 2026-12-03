@@ -91,7 +91,7 @@ describe('gestión de cuenta en perfil y navegación por rol (RF01 / CU-01)', ()
     }
     const { unmount } = montar(<Layout />, '/', '/', adminAuth)
     expect(screen.getByRole('navigation', { name: 'Navegación principal' })).toHaveTextContent('Admin')
-    expect(screen.getByRole('navigation', { name: 'Navegación principal' })).not.toHaveTextContent('Cupo')
+    expect(screen.getByRole('navigation', { name: 'Navegación principal' })).not.toHaveTextContent('Mi operación')
     unmount()
 
     const operadorAuth = {
@@ -100,8 +100,10 @@ describe('gestión de cuenta en perfil y navegación por rol (RF01 / CU-01)', ()
       tieneRol: (rol: string) => rol === 'operador',
     }
     const vistaOp = montar(<Layout />, '/', '/', operadorAuth)
-    expect(screen.getByRole('navigation', { name: 'Navegación principal' })).toHaveTextContent('Cupo')
+    expect(screen.getByRole('navigation', { name: 'Navegación principal' })).toHaveTextContent('Mi operación')
     expect(screen.getByRole('navigation', { name: 'Navegación principal' })).not.toHaveTextContent('Admin')
+    expect(screen.getByRole('navigation', { name: 'Navegación principal' })).not.toHaveTextContent('Mi viaje')
+    expect(screen.getByRole('navigation', { name: 'Navegación principal' })).not.toHaveTextContent('Inicio')
     vistaOp.unmount()
 
     montar(<Layout />, '/', '/', contexto(null))
@@ -110,7 +112,7 @@ describe('gestión de cuenta en perfil y navegación por rol (RF01 / CU-01)', ()
     expect(nav).toHaveTextContent('Rutas')
     expect(nav).toHaveTextContent('Explorar')
     expect(nav).not.toHaveTextContent('Admin')
-    expect(nav).not.toHaveTextContent('Cupo')
+    expect(nav).not.toHaveTextContent('Mi operación')
   })
 })
 

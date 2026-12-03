@@ -23,6 +23,7 @@ import {
   PrivacidadPage,
   RegistroPage,
   VistaPreviaPerfilPage,
+  VistaPreviaOperadorPage,
 } from './paginasDiferidas'
 
 function conSuspenso(nodo: ReactNode) {
@@ -38,6 +39,9 @@ export const router = createBrowserRouter([
     element: <EntradaApp />,
     children: [
       ...(import.meta.env.DEV ? [{
+        path: 'vista-previa/operador',
+        element: conSuspenso(<VistaPreviaOperadorPage />),
+      }, {
         path: 'vista-previa/perfil',
         element: conSuspenso(<VistaPreviaPerfilPage />),
       }] : []),

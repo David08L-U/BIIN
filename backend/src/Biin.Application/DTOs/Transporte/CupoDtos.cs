@@ -40,3 +40,7 @@ public record ReporteCupoDto(
 
 public record ActualizarEstadoSalidaOperadorRequest(
     EstadoSalida Estado);
+
+public record UnidadOperadorDto(int IdUnidad, string Identificador, int Capacidad, bool Activa = true, bool EsPropia = false);
+public record GuardarCombiOperadorRequest(string Identificador, int Capacidad, bool Activa = true);
+public record CrearSalidaOperadorRequest(int IdRuta, int IdUnidad, DateTime SalidaProgramada, int? CapacidadHabilitada = null);

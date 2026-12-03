@@ -1,3 +1,4 @@
+import RutasOperadorPerfil from './RutasOperadorPerfil'
 import Volver from '../../../components/ui/Volver'
 import { estadoNegocio, useHoraNegocio } from '../../../utils/estadoNegocio'
 import { SelectorIdioma } from '../../../i18n/SelectorIdioma'
@@ -26,6 +27,7 @@ export interface FavoritoPerfil {
 }
 
 export interface DatosPerfil {
+  esOperador?: boolean
   esNegocio?: boolean
   negocios?: NegocioColaborador[]
   cargandoNegocios?: boolean
@@ -168,7 +170,7 @@ export default function PerfilVista({
   return <section className="perfil" aria-labelledby="perfil-titulo">
     <header className="perfil-cabecera">
       <Volver nombre="Volver a la pantalla anterior"
-        onClick={() => regresarEnBIIN(navegar, (ubicacion.state as { desde?: string } | null)?.desde, datos.esNegocio ? '/mi-negocio' : '/')} />
+        onClick={() => regresarEnBIIN(navegar, (ubicacion.state as { desde?: string } | null)?.desde, datos.esOperador ? '/cupo' : datos.esNegocio ? '/mi-negocio' : '/')} />
       <h1 id="perfil-titulo">Mi perfil</h1>
     </header>
 
@@ -267,13 +269,13 @@ export default function PerfilVista({
         </div>
         <div className="perfil-identidad-texto">
           <h2>{datos.nombre}</h2>
-          <p className="perfil-cuenta"><Icono nombre="person" />{datos.esNegocio ? 'Cuenta de negocio · Colaborador' : demostracion ? 'Cuenta de ejemplo' : datos.accesoGoogle ? 'Cuenta vinculada con Google' : 'Cuenta BIIN'}</p>
+          <p className="perfil-cuenta"><Icono nombre="person" />{datos.esOperador ? 'Cuenta de operador' : datos.esNegocio ? 'Cuenta de negocio · Colaborador' : demostracion ? 'Cuenta de ejemplo' : datos.accesoGoogle ? 'Cuenta vinculada con Google' : 'Cuenta BIIN'}</p>
           <p className="perfil-contacto"><Icono nombre="mail" /><span>{datos.correo}</span></p>
           <p className="perfil-contacto"><Icono nombre="call" /><span>{datos.telefono ?? 'Teléfono no disponible'}</span></p>
         </div>
       </div>
 
-      {datos.esNegocio ? <section className="perfil-tarjeta perfil-negocios" aria-labelledby="perfil-negocios-titulo">
+      {datos.esOperador ? <RutasOperadorPerfil /> : datos.esNegocio ? <section className="perfil-tarjeta perfil-negocios" aria-labelledby="perfil-negocios-titulo">
         <h2 id="perfil-negocios-titulo">Mis negocios asignados</h2>
         <p>Gestiona tu restaurante o comercio local, su publicación y la apertura del día.</p>
         {datos.cargandoNegocios && <p role="status">Cargando negocios…</p>}

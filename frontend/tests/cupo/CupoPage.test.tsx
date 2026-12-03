@@ -31,6 +31,7 @@ const SALIDAS_MOCK: SalidaOperador[] = [
 describe('CupoPage (RF04 / CU-04)', () => {
   beforeEach(() => {
     vi.restoreAllMocks()
+    vi.spyOn(cupoApi, 'obtenerRutaOperador').mockRejectedValue(new Error('Sin recorrido de prueba'))
   })
 
   afterEach(() => {
@@ -82,7 +83,7 @@ describe('CupoPage (RF04 / CU-04)', () => {
     const user = userEvent.setup()
     render(<CupoPage />)
 
-    const botonIniciar = await screen.findByRole('button', { name: 'Iniciar viaje' })
+    const botonIniciar = await screen.findByRole('button', { name: 'Registrar salida' })
     await user.click(botonIniciar)
 
     await waitFor(() => {
@@ -98,6 +99,50 @@ describe('CupoPage (RF04 / CU-04)', () => {
 
     render(<CupoPage />)
 
-    expect(await screen.findByText(/Sin salidas próximas asignadas/i)).toBeInTheDocument()
+    expect(await screen.findByText(/Aún no tienes rutas asignadas/i)).toBeInTheDocument()
   })
+
+  it('registra llegada únicamente cuando la combi está en curso', async () => {
+    vi.spyOn(cupoApi, 'listarRutasOperador').mockResolvedValue(RUTAS_MOCK)
+    vi.spyOn(cupoApi, 'listarSalidasOperador').mockResolvedValue([{ ...SALIDAS_MOCK[0], estado: 'en_curso' }])
+    const cambiar = vi.spyOn(cupoApi, 'actualizarEstadoSalidaOperador').mockResolvedValue({ ...SALIDAS_MOCK[0], estado: 'finalizada' })
+    const user = userEvent.setup()
+    render(<CupoPage />)
+    await user.click(await screen.findByRole('button', { name: 'Registrar llegada' }))
+    await waitFor(() => expect(cambiar).toHaveBeenCalledWith(100, 'finalizada'))
+    expect(screen.queryByRole('button', { name: 'Registrar llegada' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Cancelar salida' })).not.toBeInTheDocument()
+  })
+
+  it('filtra movimientos y no permite registrar llegada antes de salir', async () => {
+    vi.spyOn(cupoApi, 'listarRutasOperador').mockResolvedValue(RUTAS_MOCK)
+    vi.spyOn(cupoApi, 'listarSalidasOperador').mockResolvedValue(SALIDAS_MOCK)
+    const user = userEvent.setup()
+    render(<CupoPage />)
+    await screen.findByRole('button', { name: 'Registrar salida' })
+    expect(screen.queryByRole('button', { name: 'Registrar llegada' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /Llegadas/ }))
+    expect(screen.getByText('Sin movimientos en esta categoría')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /Todos los movimientos/ }))
+    expect(screen.getByRole('button', { name: 'Registrar salida' })).toBeInTheDocument()
+  })
+  it('permite al operador asignar una combi a una salida de su ruta', async () => {
+    vi.spyOn(cupoApi, 'listarRutasOperador').mockResolvedValue(RUTAS_MOCK)
+    vi.spyOn(cupoApi, 'listarSalidasOperador').mockResolvedValueOnce([]).mockResolvedValue(SALIDAS_MOCK)
+    vi.spyOn(cupoApi, 'listarUnidadesOperador').mockResolvedValue([{ idUnidad: 5, identificador: 'COMBI-01', capacidad: 15 }])
+    const crear = vi.spyOn(cupoApi, 'crearSalidaOperador').mockResolvedValue(SALIDAS_MOCK[0])
+    const user = userEvent.setup()
+    render(<CupoPage />)
+    const abrir = await screen.findByRole('button', { name: '+ Asignar salida' })
+    await waitFor(() => expect(abrir).toBeEnabled())
+    await user.click(abrir)
+    await screen.findByRole('option', { name: 'COMBI-01 · 15 asientos' })
+    await user.selectOptions(screen.getByLabelText('Combi'), '5')
+    const horario = screen.getByLabelText('Fecha y hora de salida')
+    await user.type(horario, '2026-12-07T12:30')
+    await user.click(screen.getByRole('button', { name: 'Guardar salida' }))
+    await waitFor(() => expect(crear).toHaveBeenCalledWith({ idRuta: 1, idUnidad: 5, salidaProgramada: '2026-12-07T18:30:00.000Z' }))
+    expect(await screen.findByRole('button', { name: 'Registrar salida' })).toBeInTheDocument()
+  })
+
 })

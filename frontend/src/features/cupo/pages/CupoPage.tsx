@@ -1,11 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import RutaOperacion from './RutaOperacion'
+import { entradaYucatan, hoyYucatan } from '../../../utils/formatoDatos'
+import MisCombis from './MisCombis'
+import FormularioSalida from './FormularioSalida'
+import { useCallback, useEffect, useState } from 'react'
 import { ApiError } from '../../../services/api'
-import {
-  actualizarEstadoSalidaOperador,
-  listarRutasOperador,
-  listarSalidasOperador,
-  registrarReporteCupo,
-} from '../api'
+import * as serviciosOperador from '../api'
 import type { EstadoSalidaOperador, RutaOperador, SalidaOperador } from '../types'
 import '../../../styles/cupo.css'
 
@@ -24,6 +23,7 @@ function formatearHoraLocal(iso: string): string {
   return fecha.toLocaleTimeString('es-MX', {
     hour: '2-digit',
     minute: '2-digit',
+    timeZone: 'America/Merida',
   })
 }
 
@@ -35,6 +35,7 @@ function formatearFechaHoraCorta(iso: string): string {
     month: 'short',
     hour: '2-digit',
     minute: '2-digit',
+    timeZone: 'America/Merida',
   })
 }
 
@@ -44,7 +45,13 @@ function construirAtajosAsientos(capacidad: number): number[] {
   return unicos.sort((a, b) => a - b)
 }
 
-export default function CupoPage() {
+export default function CupoPage({ servicios = serviciosOperador }: { servicios?: typeof serviciosOperador }) {
+  const { actualizarEstadoSalidaOperador, listarRutasOperador, listarSalidasOperador, registrarReporteCupo } = servicios
+  const [fechaOperacion, setFechaOperacion] = useState(hoyYucatan)
+  const [borradorSalida, setBorradorSalida] = useState<{ idRuta: number; horario: string } | undefined>()
+  const [viendoCombis, setViendoCombis] = useState(false)
+  const [creando, setCreando] = useState(false)
+  const [filtroEstado, setFiltroEstado] = useState<EstadoSalidaOperador | null>(null)
   const [rutas, setRutas] = useState<RutaOperador[]>([])
   const [salidas, setSalidas] = useState<SalidaOperador[]>([])
   const [rutaSeleccionada, setRutaSeleccionada] = useState<number | null>(null)
@@ -63,7 +70,7 @@ export default function CupoPage() {
     try {
       const [listaRutas, listaSalidas] = await Promise.all([
         listarRutasOperador(signal),
-        listarSalidasOperador(idRutaFiltro ? { idRuta: idRutaFiltro } : undefined, signal),
+        listarSalidasOperador({ fecha: fechaOperacion, ...(idRutaFiltro ? { idRuta: idRutaFiltro } : {}) }, signal),
       ])
       setRutas(listaRutas)
       setSalidas(listaSalidas)
@@ -80,14 +87,14 @@ export default function CupoPage() {
     } finally {
       setCargando(false)
     }
-  }, [])
+  }, [fechaOperacion, listarRutasOperador, listarSalidasOperador])
 
   useEffect(() => {
     const controller = new AbortController()
     let cancelado = false
     Promise.all([
       listarRutasOperador(controller.signal),
-      listarSalidasOperador(rutaSeleccionada ? { idRuta: rutaSeleccionada } : undefined, controller.signal),
+      listarSalidasOperador({ fecha: fechaOperacion, ...(rutaSeleccionada ? { idRuta: rutaSeleccionada } : {}) }, controller.signal),
     ])
       .then(([listaRutas, listaSalidas]) => {
         if (cancelado) return
@@ -113,11 +120,12 @@ export default function CupoPage() {
       cancelado = true
       controller.abort()
     }
-  }, [rutaSeleccionada])
+  }, [rutaSeleccionada, fechaOperacion, listarRutasOperador, listarSalidasOperador])
 
-  const salidasVisibles = useMemo(() => salidas, [salidas])
+  const salidasVisibles = filtroEstado ? salidas.filter(s => s.estado === filtroEstado) : salidas
 
   async function reportarAsientos(salida: SalidaOperador, asientos: number) {
+    if (guardandoId !== null || !['programada', 'en_curso'].includes(salida.estado)) return
     setGuardandoId(salida.idSalida)
     setError(null)
     setAviso(null)
@@ -150,6 +158,11 @@ export default function CupoPage() {
   }
 
   async function cambiarEstado(salida: SalidaOperador, nuevoEstado: EstadoSalidaOperador) {
+    if (guardandoId !== null) return
+    const transicionValida =
+      (salida.estado === 'programada' && nuevoEstado === 'en_curso') ||
+      (salida.estado === 'en_curso' && nuevoEstado === 'finalizada')
+    if (!transicionValida) return
     setGuardandoId(salida.idSalida)
     setError(null)
     setAviso(null)
@@ -172,23 +185,26 @@ export default function CupoPage() {
     <section className="cupo-pagina" aria-labelledby="cupo-titulo">
       <header className="cupo-encabezado">
         <div>
-          <p className="cupo-eyebrow">Operación en vivo · CU-04</p>
+          <p className="cupo-eyebrow">Panel del operador · Transporte</p>
           <h1 id="cupo-titulo" className="cupo-titulo">
-            Reporte rápido de cupo
+            Salidas y llegadas
           </h1>
           <p className="cupo-subtitulo">
-            Selecciona una salida y toca los asientos disponibles para actualizar el cupo en 2 clics.
+            Registra los movimientos de tus combis, de Mérida al pueblo y de regreso.
           </p>
         </div>
 
         <div className="cupo-controles-globales">
+          <button type="button" className="cupo-btn-estado" disabled={guardandoId !== null} onClick={() => { setCreando(false); setViendoCombis(true) }}>Mis combis</button>
+          <button type="button" className="cupo-btn-estado" disabled={cargando || rutas.length === 0 || creando || guardandoId !== null} onClick={() => { setViendoCombis(false); setBorradorSalida({ idRuta: rutaSeleccionada ?? rutas[0].idRuta, horario: '' }); setCreando(true) }}>+ Asignar salida</button>
           <div className="cupo-vigencia" role="group" aria-label="Vigencia del reporte">
-            <span className="cupo-vigencia-label">Vigencia:</span>
+            <span className="cupo-vigencia-label">Vigencia del cupo:</span>
             {VIGENCIAS_MINUTOS.map((min) => (
               <button
                 key={min}
                 type="button"
                 className={`cupo-pill ${vigenciaMinutos === min ? 'activo' : ''}`}
+                aria-pressed={vigenciaMinutos === min}
                 onClick={() => setVigenciaMinutos(min)}
               >
                 {min} min
@@ -207,11 +223,31 @@ export default function CupoPage() {
         </div>
       </header>
 
-      {rutas.length > 1 && (
+      <aside className="operador-guia">
+        <strong>Tus rutas, en ambos sentidos</strong>
+        <p>Registra la salida al partir y la llegada al destino. El administrador te asigna cada sentido; tú asignas las combis y programas sus salidas.</p>
+      </aside>
+      <nav className="operador-resumen" aria-label="Filtrar movimientos">
+        {([
+          [null, 'Todos los movimientos'],
+          ['programada', 'Por salir'],
+          ['en_curso', 'En camino'],
+          ['finalizada', 'Llegadas'],
+        ] as const).map(([estado, etiqueta]) => (
+          <button key={estado ?? 'todos'} type="button" aria-pressed={filtroEstado === estado}
+            onClick={() => setFiltroEstado(estado)}>
+            <span>{etiqueta}</span>
+            <strong>{cargando ? '—' : salidas.filter(s => estado === null || s.estado === estado).length}</strong>
+          </button>
+        ))}
+      </nav>
+
+      {rutas.length > 0 && (
         <nav className="cupo-filtro-rutas" aria-label="Filtrar por ruta asignada">
           <button
             type="button"
             className={`cupo-pill ${rutaSeleccionada === null ? 'activo' : ''}`}
+            aria-pressed={rutaSeleccionada === null}
             onClick={() => setRutaSeleccionada(null)}
           >
             Todas mis rutas ({rutas.length})
@@ -221,6 +257,7 @@ export default function CupoPage() {
               key={ruta.idRuta}
               type="button"
               className={`cupo-pill ${rutaSeleccionada === ruta.idRuta ? 'activo' : ''}`}
+              aria-pressed={rutaSeleccionada === ruta.idRuta}
               onClick={() => setRutaSeleccionada(ruta.idRuta)}
             >
               {ruta.codigo} · {ruta.nombre}
@@ -228,6 +265,14 @@ export default function CupoPage() {
           ))}
         </nav>
       )}
+
+      {!viendoCombis && !creando && rutas.length > 0 && <>
+        {rutaSeleccionada === null && <p className="operacion-nota">Mostrando el recorrido de {rutas[0].codigo}. Selecciona una ruta para concentrar sus movimientos.</p>}
+        <RutaOperacion idRuta={rutaSeleccionada ?? rutas[0].idRuta} rutas={rutas} fecha={fechaOperacion} servicios={servicios}
+          cambiarFecha={fecha => { setCargando(true); setFechaOperacion(fecha) }}
+          cambiarRuta={id => { setCargando(true); setRutaSeleccionada(id) }}
+          programar={(idRuta, horario) => { setBorradorSalida({ idRuta, horario }); setCreando(true); setViendoCombis(false) }} />
+      </>}
 
       {aviso && (
         <div className="cupo-alerta cupo-alerta-exito" role="status">
@@ -241,14 +286,20 @@ export default function CupoPage() {
         </div>
       )}
 
+      {viendoCombis && <MisCombis servicios={servicios} cerrar={() => setViendoCombis(false)} />}
+      {creando && <FormularioSalida key={(borradorSalida?.idRuta ?? 0) + (borradorSalida?.horario ?? "")} inicial={borradorSalida} rutas={rutas} servicios={servicios} cancelar={() => setCreando(false)} alCrear={salida => {
+        setCreando(false); setFechaOperacion(entradaYucatan(salida.salidaProgramada).slice(0, 10)); setRutaSeleccionada(salida.idRuta); setFiltroEstado(null)
+        setSalidas(prev => [...prev, salida].sort((a, b) => a.salidaProgramada.localeCompare(b.salidaProgramada)))
+        setSalidaActivaId(salida.idSalida); setAviso('Salida asignada. Ya puedes registrar su salida y llegada.')
+      }} />}
+      <header className="operacion-movimientos"><div><p className="cupo-eyebrow">Control en terminal</p><h2>Movimientos de combis</h2></div><span>{fechaOperacion} · Hora de Yucatán</span></header>
       {cargando ? (
         <div className="cupo-estado-vacio">Cargando salidas asignadas…</div>
       ) : salidasVisibles.length === 0 ? (
         <div className="cupo-estado-vacio">
-          <h2>Sin salidas próximas asignadas</h2>
+          <h2>{filtroEstado ? 'Sin movimientos en esta categoría' : rutas.length === 0 ? 'Aún no tienes rutas asignadas' : 'Sin salidas próximas asignadas'}</h2>
           <p>
-            No hay salidas programadas para tus rutas asignadas en este momento. Si necesitas que te
-            asignen una ruta o salida, solicítalo al administrador.
+            {filtroEstado ? 'Selecciona Todos los movimientos para consultar las demás salidas.' : rutas.length === 0 ? 'Solicita al administrador las rutas que vas a operar, incluyendo ida y regreso.' : 'Tienes rutas asignadas, pero no hay salidas en el periodo consultado. Usa Asignar salida para programar una combi.'}
           </p>
         </div>
       ) : (
@@ -256,7 +307,7 @@ export default function CupoPage() {
           {salidasVisibles.map((salida) => {
             const esActiva = salidaActivaId === salida.idSalida
             const esOperable = salida.estado === 'programada' || salida.estado === 'en_curso'
-            const guardando = guardandoId === salida.idSalida
+            const guardando = guardandoId !== null
             const atajos = construirAtajosAsientos(salida.capacidadHabilitada)
             const valorCustom =
               asientosPersonalizados[salida.idSalida] ??
@@ -303,6 +354,31 @@ export default function CupoPage() {
 
                 {esActiva && (
                   <div className="cupo-panel-accion">
+                    <div className="cupo-estados-salida" role="group" aria-label="Estado de la salida">
+                      <span className="cupo-ajuste-label">Estado de salida:</span>
+                      {salida.estado === 'programada' && (
+                        <button
+                          type="button"
+                          className="cupo-btn-estado"
+                          disabled={guardando}
+                          onClick={() => void cambiarEstado(salida, 'en_curso')}
+                        >
+                          Registrar salida
+                        </button>
+                      )}
+                      {salida.estado === 'en_curso' && (
+                        <>
+                          <button
+                            type="button"
+                            className="cupo-btn-estado"
+                            disabled={guardando}
+                            onClick={() => void cambiarEstado(salida, 'finalizada')}
+                          >
+                            Registrar llegada
+                          </button>
+                        </>
+                      )}
+                    </div>
                     {esOperable ? (
                       <>
                         <p className="cupo-instruccion">
@@ -382,39 +458,7 @@ export default function CupoPage() {
                       </p>
                     )}
 
-                    <div className="cupo-estados-salida" role="group" aria-label="Estado de la salida">
-                      <span className="cupo-ajuste-label">Estado de salida:</span>
-                      {salida.estado === 'programada' && (
-                        <button
-                          type="button"
-                          className="cupo-btn-estado"
-                          disabled={guardando}
-                          onClick={() => void cambiarEstado(salida, 'en_curso')}
-                        >
-                          Iniciar viaje
-                        </button>
-                      )}
-                      {(salida.estado === 'programada' || salida.estado === 'en_curso') && (
-                        <>
-                          <button
-                            type="button"
-                            className="cupo-btn-estado"
-                            disabled={guardando}
-                            onClick={() => void cambiarEstado(salida, 'finalizada')}
-                          >
-                            Finalizar
-                          </button>
-                          <button
-                            type="button"
-                            className="cupo-btn-estado peligro"
-                            disabled={guardando}
-                            onClick={() => void cambiarEstado(salida, 'cancelada')}
-                          >
-                            Cancelar salida
-                          </button>
-                        </>
-                      )}
-                    </div>
+
                   </div>
                 )}
               </article>

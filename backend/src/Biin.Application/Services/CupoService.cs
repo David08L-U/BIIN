@@ -16,6 +16,61 @@ public class CupoService(
     IAutorizacionOperador autorizacionOperador,
     IReloj reloj)
 {
+    public async Task<IReadOnlyList<UnidadOperadorDto>> ListarUnidadesAsync(int idOperador, CancellationToken ct = default, bool incluirInactivas = false)
+    {
+        return await db.Unidades.AsNoTracking()
+            .Where(u => (u.IdOperador == idOperador || u.IdOperador == null) && (incluirInactivas || u.Activa))
+            .OrderBy(u => u.Identificador)
+            .Select(u => new UnidadOperadorDto(u.IdUnidad, u.Identificador, u.Capacidad, u.Activa, u.IdOperador == idOperador)).ToListAsync(ct);
+    }
+
+    public async Task<UnidadOperadorDto> GuardarCombiAsync(int idOperador, int? idUnidad, GuardarCombiOperadorRequest req, CancellationToken ct = default)
+    {
+        Unidad unidad;
+        if (idUnidad.HasValue)
+        {
+            unidad = await db.Unidades.SingleOrDefaultAsync(u => u.IdUnidad == idUnidad, ct)
+                ?? throw new NoEncontradoException("Combi no encontrada.");
+            if (unidad.IdOperador != idOperador) throw new AccesoDenegadoException("Solo puedes editar tus propias combis.");
+        }
+        else unidad = new Unidad { IdOperador = idOperador };
+        var identificador = (req.Identificador ?? "").Trim().ToUpperInvariant();
+        if (identificador.Length is < 2 or > 40) throw new ReglaNegocioException("El identificador debe tener entre 2 y 40 caracteres.");
+        if (req.Capacidad is < 1 or > 60) throw new ReglaNegocioException("La capacidad debe estar entre 1 y 60 asientos.");
+        if (await db.Unidades.AnyAsync(u => u.IdUnidad != (idUnidad ?? 0) && u.Identificador.ToUpper() == identificador, ct))
+            throw new ConflictoException("Ya existe una combi con ese identificador.");
+        if (idUnidad.HasValue && await db.Salidas.AnyAsync(s => s.IdUnidad == idUnidad &&
+            (s.Estado == EstadoSalida.EnCurso || (s.Estado == EstadoSalida.Programada && s.SalidaProgramada >= reloj.AhoraUtc)) &&
+            (!req.Activa || s.CapacidadHabilitada > req.Capacidad), ct))
+            throw new ReglaNegocioException("La combi tiene salidas pendientes o en curso. Conserva su disponibilidad y la capacidad necesaria.");
+        unidad.Identificador = identificador; unidad.Capacidad = req.Capacidad; unidad.Activa = req.Activa;
+        if (!idUnidad.HasValue) db.Unidades.Add(unidad);
+        await db.SaveChangesAsync(ct);
+        return new UnidadOperadorDto(unidad.IdUnidad, unidad.Identificador, unidad.Capacidad, unidad.Activa, true);
+    }
+
+    public async Task<SalidaOperadorDto> CrearSalidaAsync(int idOperador, CrearSalidaOperadorRequest req, CancellationToken ct = default)
+    {
+        if (!await autorizacionOperador.PuedeOperarRutaAsync(idOperador, req.IdRuta, ct))
+            throw new AccesoDenegadoException("Solo puedes programar salidas en tus rutas asignadas.");
+        var ruta = await db.Rutas.Include(r => r.Recurso).SingleOrDefaultAsync(r => r.IdRecurso == req.IdRuta && r.Activa, ct)
+            ?? throw new ReglaNegocioException("La ruta debe estar activa.");
+        var unidad = await db.Unidades.SingleOrDefaultAsync(u => u.IdUnidad == req.IdUnidad && u.Activa && (u.IdOperador == idOperador || u.IdOperador == null), ct)
+            ?? throw new ReglaNegocioException("Selecciona una unidad activa.");
+        var momento = Biin.Application.Validators.ValidacionContenido.AUtc(req.SalidaProgramada, "La hora de salida");
+        if (momento < reloj.AhoraUtc) throw new ReglaNegocioException("La salida no puede programarse en el pasado.");
+        var capacidad = req.CapacidadHabilitada ?? unidad.Capacidad;
+        if (capacidad < 1 || capacidad > unidad.Capacidad)
+            throw new ReglaNegocioException("La capacidad habilitada debe respetar la capacidad de la unidad.");
+        if (await db.Salidas.AnyAsync(s => s.IdUnidad == req.IdUnidad && s.SalidaProgramada == momento && s.Estado != EstadoSalida.Cancelada, ct))
+            throw new ConflictoException("La combi ya tiene una salida en ese horario.");
+        var salida = new Salida { IdRuta = req.IdRuta, Ruta = ruta, IdUnidad = req.IdUnidad, Unidad = unidad,
+            SalidaProgramada = momento, CapacidadHabilitada = capacidad, Estado = EstadoSalida.Programada };
+        db.Salidas.Add(salida);
+        await db.SaveChangesAsync(ct);
+        return MapearSalida(salida, reloj.AhoraUtc);
+    }
+
     public const int VigenciaMinimaMinutos = 5;
     public const int VigenciaDefectoMinutos = 30;
     public const int VigenciaMaximaMinutos = 120;
