@@ -72,6 +72,30 @@ describe('RegistroPage', () => {
     )
   })
 
+  it('permite mostrar y ocultar la misma contraseña con el teclado', async () => {
+    renderizarRegistro()
+    const usuario = userEvent.setup()
+    const entrada = screen.getByLabelText('Contraseña')
+    await usuario.type(entrada, 'Clave de prueba')
+    await usuario.tab()
+
+    const boton = screen.getByRole('button', { name: 'Mostrar contraseña' })
+    expect(entrada.parentElement).toContainElement(boton)
+    expect(boton).toHaveFocus()
+    await usuario.keyboard('{Enter}')
+
+    expect(boton).toHaveAccessibleName('Ocultar contraseña')
+    expect(boton).toHaveAttribute('aria-pressed', 'true')
+    expect(entrada).toHaveAttribute('type', 'text')
+    await usuario.keyboard(' ')
+
+    expect(entrada).toHaveAttribute('type', 'password')
+    expect(entrada).toHaveAttribute('autocomplete', 'new-password')
+    expect(entrada).toHaveValue('Clave de prueba')
+    expect(boton).toHaveAttribute('aria-pressed', 'false')
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
   it.each(['', '   '])(
     'rechaza un nombre vacío o solo con espacios (%j)',
     async nombre => {
