@@ -117,6 +117,7 @@ export default function CupoPage({ servicios = serviciosOperador }: { servicios?
   const salidasVisibles = filtroEstado ? salidas.filter(s => s.estado === filtroEstado) : salidas
 
   async function reportarAsientos(salida: SalidaOperador, asientos: number) {
+    if (guardandoId !== null || !['programada', 'en_curso'].includes(salida.estado)) return
     setGuardandoId(salida.idSalida)
     setError(null)
     setAviso(null)
@@ -149,6 +150,11 @@ export default function CupoPage({ servicios = serviciosOperador }: { servicios?
   }
 
   async function cambiarEstado(salida: SalidaOperador, nuevoEstado: EstadoSalidaOperador) {
+    if (guardandoId !== null) return
+    const transicionValida =
+      (salida.estado === 'programada' && nuevoEstado === 'en_curso') ||
+      (salida.estado === 'en_curso' && nuevoEstado === 'finalizada')
+    if (!transicionValida) return
     setGuardandoId(salida.idSalida)
     setError(null)
     setAviso(null)
@@ -182,12 +188,13 @@ export default function CupoPage({ servicios = serviciosOperador }: { servicios?
 
         <div className="cupo-controles-globales">
           <div className="cupo-vigencia" role="group" aria-label="Vigencia del reporte">
-            <span className="cupo-vigencia-label">Vigencia:</span>
+            <span className="cupo-vigencia-label">Vigencia del cupo:</span>
             {VIGENCIAS_MINUTOS.map((min) => (
               <button
                 key={min}
                 type="button"
                 className={`cupo-pill ${vigenciaMinutos === min ? 'activo' : ''}`}
+                aria-pressed={vigenciaMinutos === min}
                 onClick={() => setVigenciaMinutos(min)}
               >
                 {min} min
@@ -230,6 +237,7 @@ export default function CupoPage({ servicios = serviciosOperador }: { servicios?
           <button
             type="button"
             className={`cupo-pill ${rutaSeleccionada === null ? 'activo' : ''}`}
+            aria-pressed={rutaSeleccionada === null}
             onClick={() => setRutaSeleccionada(null)}
           >
             Todas mis rutas ({rutas.length})
@@ -239,6 +247,7 @@ export default function CupoPage({ servicios = serviciosOperador }: { servicios?
               key={ruta.idRuta}
               type="button"
               className={`cupo-pill ${rutaSeleccionada === ruta.idRuta ? 'activo' : ''}`}
+              aria-pressed={rutaSeleccionada === ruta.idRuta}
               onClick={() => setRutaSeleccionada(ruta.idRuta)}
             >
               {ruta.codigo} · {ruta.nombre}
