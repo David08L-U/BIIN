@@ -54,6 +54,7 @@ public sealed class FakeAppDbContext : IAppDbContext
     public DbSet<Itinerario> Itinerarios { get; } = new FakeDbSet<Itinerario>();
     public DbSet<ActividadItinerario> ActividadesItinerario { get; } = new FakeDbSet<ActividadItinerario>();
     public DbSet<Favorito> Favoritos { get; } = new FakeDbSet<Favorito>();
+    public DbSet<OpinionViajero> OpinionesViajeros { get; } = new FakeDbSet<OpinionViajero>();
     public DbSet<RecorridoSugerido> RecorridosSugeridos { get; } = new FakeDbSet<RecorridoSugerido>();
     public DbSet<EtapaRecorrido> EtapasRecorrido { get; } = new FakeDbSet<EtapaRecorrido>();
     public DbSet<BitacoraAdmin> BitacoraAdmin => BitacoraAdminSet;

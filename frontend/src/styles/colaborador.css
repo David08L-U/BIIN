@@ -1,10 +1,25 @@
 .colab-pagina {
   max-width: 1080px;
   margin: 0 auto;
-  padding: 1.25rem 1rem 5rem;
+  padding: 1.5rem 1rem 5rem;
   display: flex;
   flex-direction: column;
+  gap: 1.15rem;
+}
+
+.colab-encabezado {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
   gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.colab-encabezado h1 {
+  margin: 0;
+  font-size: clamp(1.6rem, 3vw, 2rem);
+  letter-spacing: -0.02em;
+  color: var(--color-primario, #352219);
 }
 
 .colab-eyebrow {
@@ -343,3 +358,593 @@
 .colab-foto-thumb { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; }
 .colab-subir-foto { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 14px; border: 1px dashed var(--color-primario); border-radius: 10px; background: var(--color-superficie-suave); color: var(--color-primario); font-weight: 700; cursor: pointer; }
 .colab-subir-foto input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+
+/* Nuevo tablero visual Mi negocio (sin formulario siempre desplegado) */
+.colab-dashboard {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+
+.colab-dashboard .colab-tarjeta {
+  box-shadow: 0 2px 12px rgba(53, 34, 25, 0.04);
+  padding: 1.25rem;
+}
+
+.colab-hero {
+  gap: 1rem;
+}
+
+.colab-hero-grid {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: center;
+}
+
+@media (max-width: 720px) {
+  .colab-hero-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.colab-hero-media {
+  position: relative;
+}
+
+.colab-hero-foto-btn,
+.colab-hero-foto-vacia {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.colab-hero-foto {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.2s ease;
+}
+
+.colab-hero-foto-btn:hover .colab-hero-foto {
+  transform: scale(1.03);
+}
+
+.colab-hero-foto-vacia {
+  gap: 0.35rem;
+  background: linear-gradient(135deg, #c68655 0%, #9b522c 100%);
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.colab-hero-foto-vacia .biin-icon {
+  font-size: 28px;
+}
+
+.colab-hero-foto-conteo {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  background: rgba(25, 16, 12, 0.78);
+  color: #ffffff;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.colab-hero-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  min-width: 0;
+}
+
+.colab-hero-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+}
+
+.colab-hero-titulo {
+  margin: 0 0 0.2rem;
+  font-size: clamp(1.25rem, 2.2vw, 1.5rem);
+  color: var(--color-primario, #352219);
+  letter-spacing: -0.02em;
+}
+
+.colab-switch-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 38px;
+  padding: 0.4rem 0.95rem;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: filter 0.15s ease, transform 0.12s ease;
+}
+
+.colab-switch-pill:hover {
+  filter: brightness(0.95);
+  transform: translateY(-1px);
+}
+
+.colab-switch-pill.abierto {
+  background: #0f766e;
+  color: #ffffff;
+}
+
+.colab-switch-pill.cerrado {
+  background: #b91c1c;
+  color: #ffffff;
+}
+
+.colab-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.9;
+}
+
+.colab-badge-pub-publicado {
+  background: #e6f6ec;
+  color: #166534;
+}
+
+.colab-badge-pub-pendiente {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.colab-badge-pub-archivado {
+  background: #f3f4f6;
+  color: #4b5563;
+}
+
+.colab-badge-horario-abierto {
+  background: #f5ece2;
+  color: #5b3928;
+}
+
+.colab-hero-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  padding-top: 0.15rem;
+}
+
+.colab-btn-sm {
+  min-height: 38px;
+  padding: 0.48rem 0.95rem;
+  font-size: 0.86rem;
+  border-radius: 10px;
+}
+
+.colab-btn-xs {
+  min-height: 34px;
+  padding: 0.32rem 0.75rem;
+  font-size: 0.82rem;
+  border-radius: 8px;
+}
+
+.colab-rechazo-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+/* KPIs */
+.colab-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.9rem;
+}
+
+@media (max-width: 900px) {
+  .colab-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .colab-kpis {
+    grid-template-columns: 1fr;
+  }
+}
+
+.colab-kpi {
+  gap: 0.35rem;
+  justify-content: center;
+}
+
+.colab-kpi-etiqueta {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-texto-suave, #66554b);
+}
+
+.colab-kpi-valor {
+  margin: 0;
+  font-size: 1.65rem;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--color-primario, #352219);
+}
+
+.colab-kpi-vacio {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--color-texto-suave, #66554b);
+}
+
+.colab-kpi-estrella {
+  color: #c96a2b;
+  font-size: 1.35rem;
+}
+
+.colab-kpi-sub {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--color-texto-suave, #66554b);
+}
+
+.colab-progreso {
+  height: 7px;
+  width: 100%;
+  margin-top: 0.25rem;
+  border-radius: 999px;
+  background: #ede6de;
+  overflow: hidden;
+}
+
+.colab-progreso-barra {
+  height: 100%;
+  border-radius: 999px;
+  background: #0f766e;
+  transition: width 0.25s ease;
+}
+
+/* Tablero principal 2 columnas */
+.colab-tablero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+@media (max-width: 840px) {
+  .colab-tablero {
+    grid-template-columns: 1fr;
+  }
+}
+
+.colab-col {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.colab-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.colab-card-head h3,
+.colab-dashboard section h3 {
+  margin: 0;
+  font-size: 1.05rem;
+  color: var(--color-primario, #352219);
+}
+
+.colab-descripcion {
+  margin: 0;
+  font-size: 0.93rem;
+  line-height: 1.55;
+  color: var(--color-texto, #352219);
+}
+
+.colab-resumen-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.7rem;
+  margin: 0;
+}
+
+@media (max-width: 520px) {
+  .colab-resumen-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.colab-dato-tile {
+  padding: 0.7rem 0.85rem;
+  border-radius: 12px;
+  background: var(--color-fondo, #faf7f3);
+  border: 1px solid #f0e7de;
+}
+
+.colab-dato-tile dt {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-texto-suave, #66554b);
+  margin-bottom: 0.2rem;
+}
+
+.colab-dato-tile dd {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--color-primario, #352219);
+  overflow-wrap: anywhere;
+}
+
+.colab-extra-detalles {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding-top: 0.55rem;
+  border-top: 1px solid #f0e7de;
+  font-size: 0.88rem;
+}
+
+.colab-extra-detalles p {
+  margin: 0;
+}
+
+/* Horario semanal */
+.colab-semana-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.colab-semana-lista li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.55rem 0.45rem;
+  border-bottom: 1px solid #f2ebe3;
+  font-size: 0.88rem;
+}
+
+.colab-semana-lista li:last-child {
+  border-bottom: 0;
+}
+
+.colab-semana-hoy {
+  background: #fdf6ee;
+  border-radius: 8px;
+  color: #a64724;
+  font-weight: 800;
+}
+
+.colab-semana-horas {
+  font-variant-numeric: tabular-nums;
+}
+
+.colab-semana-horas.cerrado {
+  color: var(--color-texto-suave, #7c6b60);
+  font-weight: 500;
+}
+
+/* Opiniones recientes */
+.colab-opiniones-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.colab-opinion-item {
+  padding: 0.85rem 0.95rem;
+  border-radius: 12px;
+  background: var(--color-fondo, #faf7f3);
+  border: 1px solid #f0e7de;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.colab-opinion-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.colab-opinion-estrellas {
+  color: #b45309;
+  font-size: 0.92rem;
+  letter-spacing: 0.04em;
+}
+
+.colab-opinion-texto {
+  margin: 0;
+  font-size: 0.89rem;
+  line-height: 1.45;
+  color: var(--color-texto, #352219);
+  overflow-wrap: anywhere;
+}
+
+.colab-opinion-pie {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.colab-opinion-fotos {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.colab-opinion-foto-btn {
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  overflow: hidden;
+  background: transparent;
+  cursor: zoom-in;
+}
+
+.colab-opinion-foto-btn img {
+  display: block;
+  width: 44px;
+  height: 36px;
+  object-fit: cover;
+}
+
+/* Checklist visibilidad */
+.colab-checklist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.colab-check-item,
+.colab-check-accion {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  font-size: 0.88rem;
+  line-height: 1.4;
+}
+
+.colab-checklist li.completo .colab-check-item {
+  color: #166534;
+  font-weight: 600;
+}
+
+.colab-check-accion {
+  width: 100%;
+  padding: 0.35rem 0.5rem;
+  margin: -0.25rem -0.5rem;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-texto-suave, #66554b);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.colab-check-accion:hover {
+  background: var(--color-superficie-suave, #faf2e9);
+  color: var(--color-primario, #352219);
+}
+
+.colab-check-icono {
+  flex: 0 0 auto;
+  font-weight: 800;
+}
+
+/* Modales bajo demanda */
+.colab-modal-fondo {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(25, 16, 12, 0.52);
+  backdrop-filter: blur(2px);
+}
+
+.colab-modal {
+  width: min(720px, 100%);
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-superficie, #ffffff);
+  border: 1px solid var(--color-borde, #e8ddd2);
+  border-radius: 18px;
+  box-shadow: 0 20px 48px rgba(25, 16, 12, 0.25);
+  overflow: hidden;
+}
+
+.colab-modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 1.1rem 1.25rem;
+  border-bottom: 1px solid var(--color-borde, #e8ddd2);
+  background: var(--color-fondo, #faf8f5);
+}
+
+.colab-modal-head h2 {
+  margin: 0 0 0.2rem;
+  font-size: 1.15rem;
+  color: var(--color-primario, #352219);
+}
+
+.colab-modal-cerrar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--color-borde, #e8ddd2);
+  border-radius: 10px;
+  background: var(--color-superficie, #ffffff);
+  color: var(--color-primario, #352219);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.colab-modal-cerrar:hover {
+  background: var(--color-superficie-suave, #faf2e9);
+}
+
+.colab-modal-cuerpo {
+  padding: 1.25rem;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.colab-modal-acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+  padding-top: 0.5rem;
+  border-top: 1px solid #f0e7de;
+}

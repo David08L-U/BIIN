@@ -185,6 +185,61 @@ public class ColaboradorNegociosServiceTests
         Assert.False(creado.AbiertoAhora);
     }
 
+    [Fact]
+    public async Task ListarAsignados_incluye_metricas_reales_de_favoritos_y_opiniones_recientes()
+    {
+        var viajero = _db.UsuariosSet.Items.Single(u => u.IdUsuario == 30);
+        var otro = new Usuario { IdUsuario = 31, Nombre = "correo@privado.test", Correo = "correo@privado.test", Activo = true };
+        _db.Usuarios.Add(otro);
+        _db.Favoritos.Add(new Favorito { IdUsuario = 30, IdRecurso = 100 });
+        _db.Favoritos.Add(new Favorito { IdUsuario = 31, IdRecurso = 100 });
+        _db.OpinionesViajeros.Add(new OpinionViajero
+        {
+            IdOpinion = 1,
+            IdRecurso = 100,
+            IdUsuario = 30,
+            Autor = viajero,
+            Estrellas = 5,
+            Comentario = "Excelente cochinita y atención rápida.",
+            Fecha = _reloj.AhoraUtc.AddHours(-2)
+        });
+        _db.OpinionesViajeros.Add(new OpinionViajero
+        {
+            IdOpinion = 2,
+            IdRecurso = 100,
+            IdUsuario = 31,
+            Autor = otro,
+            Estrellas = 4,
+            Comentario = "Muy rica la sopa de lima.",
+            Fecha = _reloj.AhoraUtc.AddHours(-1)
+        });
+
+        var lista = await _servicio.ListarAsignadosAsync(idUsuario: 10, esAdmin: false);
+        var negocio = Assert.Single(lista);
+
+        Assert.NotNull(negocio.Actividad);
+        Assert.Equal(2, negocio.Actividad.TotalFavoritos);
+        Assert.Equal(2, negocio.Actividad.TotalOpiniones);
+        Assert.Equal(4.5, negocio.Actividad.PromedioCalificacion);
+        Assert.Equal(2, negocio.Actividad.OpinionesRecientes.Count);
+        Assert.Equal("Viajero de BIIN", negocio.Actividad.OpinionesRecientes[0].Autor);
+        Assert.Equal("Solo Viajero", negocio.Actividad.OpinionesRecientes[1].Autor);
+
+        var actualizado = await _servicio.ActualizarAsync(
+            10,
+            false,
+            100,
+            new ActualizarNegocioColaboradorRequest(
+                "Fonda Kinich",
+                "Comida regional",
+                "9991234567",
+                120m,
+                280m,
+                DireccionReferencia: "Calle 31 #100, Centro"));
+        Assert.Equal("Calle 31 #100, Centro", actualizado.Ubicacion.DireccionReferencia);
+        Assert.Equal(2, actualizado.Actividad?.TotalFavoritos);
+    }
+
     private void SembrarEscenario()
     {
         var municipio = new Municipio { IdMunicipio = 1, Nombre = "Izamal" };

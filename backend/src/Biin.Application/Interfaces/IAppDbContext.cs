@@ -39,6 +39,7 @@ public interface IAppDbContext
     DbSet<Itinerario> Itinerarios { get; }
     DbSet<ActividadItinerario> ActividadesItinerario { get; }
     DbSet<Favorito> Favoritos { get; }
+    DbSet<OpinionViajero> OpinionesViajeros { get; }
 
     DbSet<RecorridoSugerido> RecorridosSugeridos { get; }
     DbSet<EtapaRecorrido> EtapasRecorrido { get; }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import EditorNegocioColaborador from '../components/EditorNegocioColaborador'
+import PanelNegocioColaborador from '../components/PanelNegocioColaborador'
 import FormularioCrearNegocio from '../components/FormularioCrearNegocio'
 import { ApiError } from '../../../services/api'
 import { colaboradorApi } from '../api'
@@ -78,11 +78,10 @@ export default function MiNegocioPage() {
     <section className="colab-pagina" aria-labelledby="colab-titulo">
       <header className="colab-encabezado">
         <div>
-          <p className="colab-eyebrow">Panel de Colaboradores · Mi Negocio</p>
-          <h1 id="colab-titulo">Gestión de mi negocio</h1>
+          <p className="colab-eyebrow">Panel de Colaboradores</p>
+          <h1 id="colab-titulo">Mi negocio</h1>
           <p className="colab-subtitulo">
-            Actualiza tu restaurante o comercio local, productos, precios y horarios. Los cambios de ficha pasan por revisión
-            del administrador; el estado de apertura diaria se aplica al instante.
+            Resumen en vivo, estado de apertura y actividad de viajeros.
           </p>
         </div>
         <button type="button" className="colab-btn-primario" disabled={cargando || guardando || creando} onClick={() => { setCreando(true); setError(null); setAviso(null) }}>+ Crear negocio</button>
@@ -135,7 +134,7 @@ export default function MiNegocioPage() {
           <button type="button" className="colab-btn-primario" onClick={() => setCreando(true)}>Crear mi primer negocio</button>
         </div>
       ) : (
-        <EditorNegocioColaborador
+        <PanelNegocioColaborador
           key={`${negocioActivo.idRecurso}:${negocioActivo.actualizadoEn}`}
           negocio={negocioActivo}
           guardando={guardando}
@@ -167,12 +166,14 @@ export default function MiNegocioPage() {
               setAviso(
                 'Cambios enviados a revisión. El administrador los validará antes de publicarlos.',
               )
+              return true
             } catch (err) {
               setError(
                 err instanceof ApiError
                   ? err.message
                   : 'No se pudieron enviar los cambios a revisión.',
               )
+              return false
             } finally {
               setGuardando(false)
             }
