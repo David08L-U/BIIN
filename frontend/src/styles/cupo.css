@@ -374,3 +374,38 @@
 .operador-combis p { margin: .35rem 0; }
 .operador-formulario .operador-check { display: flex; align-items: center; }
 .operador-formulario .operador-check input { width: auto; }
+
+/* Route-first workspace: the same map, stops and warm surfaces as the route detail. */
+.cupo-pagina { max-width: 1180px; padding-top: 2rem; }
+.operacion-panel { background: #fff; border: 1px solid #dfd3c9; border-radius: 14px; padding: 1.25rem; min-width: 0; }
+.operacion-panel h2, .operacion-panel h3 { margin: .2rem 0 .65rem; color: #38251c; }
+.operacion-panel p { line-height: 1.5; }
+.operacion-ruta { display: grid; gap: 1rem; }
+.operacion-terminal { display: flex; align-items: center; gap: 1rem; }
+.operacion-terminal > span { padding: .8rem; background: #f6ece3; border-radius: 12px; font-size: 1.8rem; color: #6a432d; }
+.operacion-terminal p { margin: 0; }
+.operacion-distribucion { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(300px, 1fr); gap: 1rem; align-items: start; }
+.operacion-recorrido { background: #faf5ef; padding: 0; overflow: hidden; --alto-mapa-publicado: 340px; }
+.operacion-recorrido > header { padding: 1.25rem 1.25rem .5rem; }
+.operacion-recorrido .mapa-leyenda { padding: 0 1rem; font-size: .8rem; }
+.operacion-lateral { display: grid; gap: 1rem; }
+.operacion-nota { color: #796456; font-size: .85rem; line-height: 1.5; }
+.operacion-recorrido > .operacion-nota { padding: 0 1.25rem; }
+.operacion-paradas { list-style: none; padding: .5rem 1.25rem 1.25rem; margin: 0; }
+.operacion-paradas li { display: flex; gap: .85rem; position: relative; padding: .7rem 0; }
+.operacion-paradas li > span { flex: 0 0 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: #38251c; color: #fff9f0; font-size: .7rem; font-weight: 700; z-index: 1; }
+.operacion-paradas li:not(:last-child)::after { content: ''; position: absolute; left: 14px; top: 35px; bottom: -15px; border-left: 1px solid #bca28b; }
+.operacion-paradas p { margin: .2rem 0; color: #715e50; font-size: .85rem; }
+.operacion-paradas small { color: #906e32; }
+.operacion-fecha { display: grid; gap: .4rem; font-weight: 600; font-size: .9rem; }
+.operacion-fecha input { width: 100%; box-sizing: border-box; padding: .75rem; border: 1px solid #e4d6c9; background: #f8f1e9; border-radius: 9px; font: inherit; color: #38251c; }
+.operacion-horarios, .operacion-regresos { padding: 0; list-style: none; margin: 0; }
+.operacion-horarios li { display: flex; justify-content: space-between; align-items: center; gap: .75rem; border-top: 1px solid #f0e6dc; padding: .65rem 0; }
+.operacion-horarios time { font-size: 1.1rem; font-weight: 700; color: #493122; font-variant-numeric: tabular-nums; }
+.operacion-horarios button { font-size: .8rem; }
+.operacion-regresos li { display: grid; gap: .75rem; padding: .7rem 0; }
+.operacion-regresos button { justify-self: start; }
+.operacion-movimientos { display: flex; justify-content: space-between; align-items: end; gap: 1rem; padding-top: 1rem; border-top: 1px solid #e3d4c7; }
+.operacion-movimientos h2 { margin: .25rem 0; }
+.operacion-movimientos > span { color: #796456; font-size: .85rem; }
+@media (max-width: 760px) { .operacion-distribucion { grid-template-columns: 1fr; } .operacion-movimientos { align-items: start; flex-direction: column; } .operacion-recorrido { --alto-mapa-publicado: 280px; } }

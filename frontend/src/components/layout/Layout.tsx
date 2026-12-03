@@ -20,10 +20,12 @@ export default function Layout() {
   const { usuario, cargando, cerrarSesion, tieneRol } = useAuth()
   const { puedeInstalar, mostrarGuiaIos, instalando, instalar } = useInstalacionPwa()
   const esNegocio = tieneRol('colaborador')
-  const esOperador = tieneRol('operador')
   const location = useLocation()
   const navegar = useNavigate()
   const { pathname } = location
+  const esVistaPreviaOperador = import.meta.env.DEV && pathname === '/vista-previa/operador'
+  const esOperador = tieneRol('operador') || esVistaPreviaOperador
+  const rutaOperacion = esVistaPreviaOperador ? '/vista-previa/operador' : '/cupo'
   const borradorFuente = /^\/rutas\/(izamal|valladolid|tekit|homun|ticul)(?:\/(?:itinerario|personalizar))?$/.test(pathname)
     ? `${pathname}${location.search}` : undefined
   const menu = useRef<HTMLDialogElement>(null)
@@ -94,7 +96,7 @@ export default function Layout() {
               </span>
             </button>
 
-            <Link className="marca-logo" to={esNegocio ? '/mi-negocio' : esOperador ? '/cupo' : '/'}>
+            <Link className="marca-logo" to={esNegocio ? '/mi-negocio' : esOperador ? rutaOperacion : '/'}>
               <LogoBiin tamaño="compacto" />
             </Link>
 
@@ -120,7 +122,7 @@ export default function Layout() {
       </main>
 
       <nav className="biin-nav" aria-label="Navegación principal">
-        {esOperador && <NavLink to="/cupo"><span className="biin-icon notranslate" translate="no" aria-hidden="true">directions_bus</span><span>Mi operación</span></NavLink>}
+        {esOperador && <NavLink to={rutaOperacion}><span className="biin-icon notranslate" translate="no" aria-hidden="true">directions_bus</span><span>Mi operación</span></NavLink>}
         {esNegocio ? <NavLink to="/mi-negocio"><span className="biin-icon notranslate" translate="no" aria-hidden="true">storefront</span><span>Mi negocio</span></NavLink> : !esOperador && <>
         <NavLink to="/" end>
           <span aria-hidden="true" className="biin-icon notranslate" translate="no">

@@ -31,6 +31,7 @@ const SALIDAS_MOCK: SalidaOperador[] = [
 describe('CupoPage (RF04 / CU-04)', () => {
   beforeEach(() => {
     vi.restoreAllMocks()
+    vi.spyOn(cupoApi, 'obtenerRutaOperador').mockRejectedValue(new Error('Sin recorrido de prueba'))
   })
 
   afterEach(() => {
@@ -127,7 +128,7 @@ describe('CupoPage (RF04 / CU-04)', () => {
   })
   it('permite al operador asignar una combi a una salida de su ruta', async () => {
     vi.spyOn(cupoApi, 'listarRutasOperador').mockResolvedValue(RUTAS_MOCK)
-    vi.spyOn(cupoApi, 'listarSalidasOperador').mockResolvedValue([])
+    vi.spyOn(cupoApi, 'listarSalidasOperador').mockResolvedValueOnce([]).mockResolvedValue(SALIDAS_MOCK)
     vi.spyOn(cupoApi, 'listarUnidadesOperador').mockResolvedValue([{ idUnidad: 5, identificador: 'COMBI-01', capacidad: 15 }])
     const crear = vi.spyOn(cupoApi, 'crearSalidaOperador').mockResolvedValue(SALIDAS_MOCK[0])
     const user = userEvent.setup()

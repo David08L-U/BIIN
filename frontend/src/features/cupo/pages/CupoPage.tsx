@@ -1,3 +1,5 @@
+import RutaOperacion from './RutaOperacion'
+import { entradaYucatan, hoyYucatan } from '../../../utils/formatoDatos'
 import MisCombis from './MisCombis'
 import FormularioSalida from './FormularioSalida'
 import { useCallback, useEffect, useState } from 'react'
@@ -45,6 +47,8 @@ function construirAtajosAsientos(capacidad: number): number[] {
 
 export default function CupoPage({ servicios = serviciosOperador }: { servicios?: typeof serviciosOperador }) {
   const { actualizarEstadoSalidaOperador, listarRutasOperador, listarSalidasOperador, registrarReporteCupo } = servicios
+  const [fechaOperacion, setFechaOperacion] = useState(hoyYucatan)
+  const [borradorSalida, setBorradorSalida] = useState<{ idRuta: number; horario: string } | undefined>()
   const [viendoCombis, setViendoCombis] = useState(false)
   const [creando, setCreando] = useState(false)
   const [filtroEstado, setFiltroEstado] = useState<EstadoSalidaOperador | null>(null)
@@ -66,7 +70,7 @@ export default function CupoPage({ servicios = serviciosOperador }: { servicios?
     try {
       const [listaRutas, listaSalidas] = await Promise.all([
         listarRutasOperador(signal),
-        listarSalidasOperador(idRutaFiltro ? { idRuta: idRutaFiltro } : undefined, signal),
+        listarSalidasOperador({ fecha: fechaOperacion, ...(idRutaFiltro ? { idRuta: idRutaFiltro } : {}) }, signal),
       ])
       setRutas(listaRutas)
       setSalidas(listaSalidas)
@@ -83,14 +87,14 @@ export default function CupoPage({ servicios = serviciosOperador }: { servicios?
     } finally {
       setCargando(false)
     }
-  }, [listarRutasOperador, listarSalidasOperador])
+  }, [fechaOperacion, listarRutasOperador, listarSalidasOperador])
 
   useEffect(() => {
     const controller = new AbortController()
     let cancelado = false
     Promise.all([
       listarRutasOperador(controller.signal),
-      listarSalidasOperador(rutaSeleccionada ? { idRuta: rutaSeleccionada } : undefined, controller.signal),
+      listarSalidasOperador({ fecha: fechaOperacion, ...(rutaSeleccionada ? { idRuta: rutaSeleccionada } : {}) }, controller.signal),
     ])
       .then(([listaRutas, listaSalidas]) => {
         if (cancelado) return
@@ -116,7 +120,7 @@ export default function CupoPage({ servicios = serviciosOperador }: { servicios?
       cancelado = true
       controller.abort()
     }
-  }, [rutaSeleccionada, listarRutasOperador, listarSalidasOperador])
+  }, [rutaSeleccionada, fechaOperacion, listarRutasOperador, listarSalidasOperador])
 
   const salidasVisibles = filtroEstado ? salidas.filter(s => s.estado === filtroEstado) : salidas
 
@@ -192,7 +196,7 @@ export default function CupoPage({ servicios = serviciosOperador }: { servicios?
 
         <div className="cupo-controles-globales">
           <button type="button" className="cupo-btn-estado" disabled={guardandoId !== null} onClick={() => { setCreando(false); setViendoCombis(true) }}>Mis combis</button>
-          <button type="button" className="cupo-btn-estado" disabled={cargando || rutas.length === 0 || creando || guardandoId !== null} onClick={() => { setViendoCombis(false); setCreando(true) }}>+ Asignar salida</button>
+          <button type="button" className="cupo-btn-estado" disabled={cargando || rutas.length === 0 || creando || guardandoId !== null} onClick={() => { setViendoCombis(false); setBorradorSalida({ idRuta: rutaSeleccionada ?? rutas[0].idRuta, horario: '' }); setCreando(true) }}>+ Asignar salida</button>
           <div className="cupo-vigencia" role="group" aria-label="Vigencia del reporte">
             <span className="cupo-vigencia-label">Vigencia del cupo:</span>
             {VIGENCIAS_MINUTOS.map((min) => (
@@ -262,6 +266,14 @@ export default function CupoPage({ servicios = serviciosOperador }: { servicios?
         </nav>
       )}
 
+      {!viendoCombis && !creando && rutas.length > 0 && <>
+        {rutaSeleccionada === null && <p className="operacion-nota">Mostrando el recorrido de {rutas[0].codigo}. Selecciona una ruta para concentrar sus movimientos.</p>}
+        <RutaOperacion idRuta={rutaSeleccionada ?? rutas[0].idRuta} rutas={rutas} fecha={fechaOperacion} servicios={servicios}
+          cambiarFecha={fecha => { setCargando(true); setFechaOperacion(fecha) }}
+          cambiarRuta={id => { setCargando(true); setRutaSeleccionada(id) }}
+          programar={(idRuta, horario) => { setBorradorSalida({ idRuta, horario }); setCreando(true); setViendoCombis(false) }} />
+      </>}
+
       {aviso && (
         <div className="cupo-alerta cupo-alerta-exito" role="status">
           {aviso}
@@ -275,11 +287,12 @@ export default function CupoPage({ servicios = serviciosOperador }: { servicios?
       )}
 
       {viendoCombis && <MisCombis servicios={servicios} cerrar={() => setViendoCombis(false)} />}
-      {creando && <FormularioSalida rutas={rutas} servicios={servicios} cancelar={() => setCreando(false)} alCrear={salida => {
-        setCreando(false); setRutaSeleccionada(null); setFiltroEstado(null)
+      {creando && <FormularioSalida key={(borradorSalida?.idRuta ?? 0) + (borradorSalida?.horario ?? "")} inicial={borradorSalida} rutas={rutas} servicios={servicios} cancelar={() => setCreando(false)} alCrear={salida => {
+        setCreando(false); setFechaOperacion(entradaYucatan(salida.salidaProgramada).slice(0, 10)); setRutaSeleccionada(salida.idRuta); setFiltroEstado(null)
         setSalidas(prev => [...prev, salida].sort((a, b) => a.salidaProgramada.localeCompare(b.salidaProgramada)))
         setSalidaActivaId(salida.idSalida); setAviso('Salida asignada. Ya puedes registrar su salida y llegada.')
       }} />}
+      <header className="operacion-movimientos"><div><p className="cupo-eyebrow">Control en terminal</p><h2>Movimientos de combis</h2></div><span>{fechaOperacion} · Hora de Yucatán</span></header>
       {cargando ? (
         <div className="cupo-estado-vacio">Cargando salidas asignadas…</div>
       ) : salidasVisibles.length === 0 ? (

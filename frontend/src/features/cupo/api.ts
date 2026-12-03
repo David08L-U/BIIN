@@ -41,3 +41,5 @@ export function crearSalidaOperador(payload: import('./types').CrearSalidaPayloa
 
 export function crearCombiOperador(payload: import('./types').GuardarCombiPayload) { return api.post<import('./types').UnidadOperador>('/operador/unidades', payload) }
 export function actualizarCombiOperador(id: number, payload: import('./types').GuardarCombiPayload) { return api.put<import('./types').UnidadOperador>('/operador/unidades/' + id, payload) }
+
+export function obtenerRutaOperador(id: number, signal?: AbortSignal) { return api.get<import('../transporte/types').RutaDetalle>('/rutas/' + id, signal) }

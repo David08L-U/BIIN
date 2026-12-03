@@ -2,7 +2,8 @@ import { useEffect, useState, type FormEvent } from 'react'
 import type { RutaOperador, SalidaOperador, UnidadOperador } from '../types'
 import * as api from '../api'
 
-export default function FormularioSalida({ rutas, servicios, cancelar, alCrear }: {
+export default function FormularioSalida({ rutas, servicios, cancelar, alCrear, inicial }: {
+  inicial?: { idRuta: number; horario: string };
   rutas: RutaOperador[]; servicios: typeof api; cancelar: () => void; alCrear: (salida: SalidaOperador) => void
 }) {
   const [unidades, setUnidades] = useState<UnidadOperador[]>([])
@@ -35,9 +36,9 @@ export default function FormularioSalida({ rutas, servicios, cancelar, alCrear }
     <p>Elige el sentido del recorrido y asigna una combi. Horario de Yucatán.</p>
     {error && <p role="alert">{error}</p>}
     <fieldset disabled={guardando || cargando}>
-      <label>Ruta y sentido<select name="ruta" required defaultValue={rutas[0]?.idRuta ?? ''}>{rutas.map(r => <option key={r.idRuta} value={r.idRuta}>{r.nombre}</option>)}</select></label>
+      <label>Ruta y sentido<select name="ruta" required defaultValue={inicial?.idRuta ?? rutas[0]?.idRuta ?? ''}>{rutas.map(r => <option key={r.idRuta} value={r.idRuta}>{r.nombre}</option>)}</select></label>
       <label>Combi<select name="unidad" required defaultValue=""><option value="" disabled>Selecciona una combi</option>{unidades.map(u => <option key={u.idUnidad} value={u.idUnidad}>{u.identificador} · {u.capacidad} asientos</option>)}</select></label>
-      <label>Fecha y hora de salida<input name="horario" type="datetime-local" required /></label>
+      <label>Fecha y hora de salida<input name="horario" type="datetime-local" required defaultValue={inicial?.horario} /></label>
       <p>{cargando ? 'Cargando combis…' : unidades.length === 0 ? 'No hay combis activas. Abre Mis combis para registrar o activar una unidad.' : 'La salida usará la capacidad de la combi seleccionada.'}</p>
       <button className="cupo-btn-estado" disabled={!unidades.length}>{guardando ? 'Guardando…' : 'Guardar salida'}</button>
     </fieldset>
