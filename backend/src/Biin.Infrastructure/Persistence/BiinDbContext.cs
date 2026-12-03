@@ -48,6 +48,7 @@ public class BiinDbContext(DbContextOptions<BiinDbContext> options) : DbContext(
     public DbSet<Itinerario> Itinerarios => Set<Itinerario>();
     public DbSet<ActividadItinerario> ActividadesItinerario => Set<ActividadItinerario>();
     public DbSet<Favorito> Favoritos => Set<Favorito>();
+    public DbSet<OpinionViajero> OpinionesViajeros => Set<OpinionViajero>();
 
     // Ampliaciones del MVP
     public DbSet<RecorridoSugerido> RecorridosSugeridos => Set<RecorridoSugerido>();

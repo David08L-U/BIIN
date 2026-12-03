@@ -51,7 +51,8 @@ public class ColaboradorNegociosService(
             .SingleOrDefaultAsync(n => n.IdRecurso == idNegocio, ct)
             ?? throw new NoEncontradoException("Negocio no encontrado.");
 
-        return MapearColaborador(negocio);
+        var actividades = await CargarActividadAsync([negocio.IdRecurso], ct);
+        return MapearColaborador(negocio, actividades.GetValueOrDefault(negocio.IdRecurso));
     }
 
     public async Task<IReadOnlyList<NegocioColaboradorDto>> ListarAsignadosAsync(
@@ -76,7 +77,8 @@ public class ColaboradorNegociosService(
             .OrderBy(n => n.Recurso.Titulo)
             .ToListAsync(ct);
 
-        return negocios.Select(MapearColaborador).ToList();
+        var actividades = await CargarActividadAsync(negocios.Select(n => n.IdRecurso).ToList(), ct);
+        return negocios.Select(n => MapearColaborador(n, actividades.GetValueOrDefault(n.IdRecurso))).ToList();
     }
 
     public async Task<NegocioColaboradorDto> ActualizarAsync(
@@ -96,6 +98,11 @@ public class ColaboradorNegociosService(
         negocio.PrecioMinimoAprox = req.PrecioMinimoAprox;
         negocio.PrecioMaximoAprox = req.PrecioMaximoAprox;
         negocio.DetallesGiro = SerializarDetallesGiro(req.DetallesGiro);
+        if (req.DireccionReferencia is not null)
+        {
+            negocio.Ubicacion.DireccionReferencia = ValidacionContenido.NormalizarTextoOpcional(
+                req.DireccionReferencia, 250, "La dirección de referencia");
+        }
         negocio.EstadoRevision = EstadoRevisionNegocio.Pendiente;
         negocio.MotivoRechazo = null;
         negocio.Recurso.ActualizadoEn = reloj.AhoraUtc;
@@ -135,7 +142,8 @@ public class ColaboradorNegociosService(
             new { origen = "colaborador", estadoRevision = "pendiente", titulo });
 
         await db.SaveChangesAsync(ct);
-        return MapearColaborador(negocio);
+        var actividades = await CargarActividadAsync([negocio.IdRecurso], ct);
+        return MapearColaborador(negocio, actividades.GetValueOrDefault(negocio.IdRecurso));
     }
 
     public async Task<NegocioColaboradorDto> CambiarEstadoDiaAsync(
@@ -159,7 +167,8 @@ public class ColaboradorNegociosService(
             new { origen = "colaborador", abiertoHoy });
 
         await db.SaveChangesAsync(ct);
-        return MapearColaborador(negocio);
+        var actividades = await CargarActividadAsync([negocio.IdRecurso], ct);
+        return MapearColaborador(negocio, actividades.GetValueOrDefault(negocio.IdRecurso));
     }
 
     public async Task<IReadOnlyList<NegocioPendienteRevisionDto>> ListarPendientesRevisionAsync(
@@ -355,7 +364,70 @@ public class ColaboradorNegociosService(
             ?? throw new NoEncontradoException("Negocio no encontrado.");
     }
 
-    private NegocioColaboradorDto MapearColaborador(Negocio n) => new(
+    private async Task<Dictionary<int, ResumenActividadNegocioDto>> CargarActividadAsync(
+        IReadOnlyCollection<int> idsNegocios,
+        CancellationToken ct)
+    {
+        if (idsNegocios.Count == 0) return [];
+
+        var favoritos = await db.Favoritos
+            .AsNoTracking()
+            .Where(f => idsNegocios.Contains(f.IdRecurso))
+            .GroupBy(f => f.IdRecurso)
+            .Select(g => new { IdRecurso = g.Key, Total = g.Count() })
+            .ToListAsync(ct);
+        var favoritosPorId = favoritos.ToDictionary(x => x.IdRecurso, x => x.Total);
+
+        var opiniones = await db.OpinionesViajeros
+            .AsNoTracking()
+            .Where(o => idsNegocios.Contains(o.IdRecurso))
+            .OrderByDescending(o => o.Fecha)
+            .ThenByDescending(o => o.IdOpinion)
+            .Select(o => new
+            {
+                o.IdRecurso,
+                o.IdOpinion,
+                Autor = o.Autor.Nombre,
+                o.Fecha,
+                o.Comentario,
+                o.Estrellas,
+                Fotos = o.Fotos.OrderBy(f => f.IdFoto).Select(f => f.IdFoto).ToList()
+            })
+            .ToListAsync(ct);
+
+        var opinionesPorId = opiniones.GroupBy(o => o.IdRecurso).ToDictionary(g => g.Key, g => g.ToList());
+
+        var resultado = new Dictionary<int, ResumenActividadNegocioDto>(idsNegocios.Count);
+        foreach (var id in idsNegocios)
+        {
+            var lista = opinionesPorId.GetValueOrDefault(id);
+            var totalOpiniones = lista?.Count ?? 0;
+            double? promedio = totalOpiniones > 0
+                ? Math.Round(lista!.Average(o => (double)o.Estrellas), 1)
+                : null;
+            var recientes = lista is null
+                ? []
+                : lista.Take(5)
+                    .Select(o => new OpinionRecienteNegocioDto(
+                        o.IdOpinion,
+                        o.Autor.Contains('@') ? "Viajero de BIIN" : o.Autor,
+                        o.Fecha,
+                        o.Comentario,
+                        o.Estrellas,
+                        o.Fotos))
+                    .ToList();
+
+            resultado[id] = new ResumenActividadNegocioDto(
+                promedio,
+                totalOpiniones,
+                favoritosPorId.GetValueOrDefault(id, 0),
+                recientes);
+        }
+
+        return resultado;
+    }
+
+    private NegocioColaboradorDto MapearColaborador(Negocio n, ResumenActividadNegocioDto? actividad = null) => new(
         n.IdRecurso,
         n.Recurso.Titulo,
         n.Recurso.Descripcion,
@@ -372,5 +444,6 @@ public class ColaboradorNegociosService(
         ContenidosMapeo.Fotografias(n.Recurso),
         ContenidosMapeo.Horarios(n.Recurso),
         n.Recurso.ActualizadoEn,
-        ContenidosMapeo.AbiertoAhora(n, ZonaYucatan.ALocal(reloj.AhoraUtc)));
+        ContenidosMapeo.AbiertoAhora(n, ZonaYucatan.ALocal(reloj.AhoraUtc)),
+        actividad ?? new ResumenActividadNegocioDto(null, 0, 0, []));
 }

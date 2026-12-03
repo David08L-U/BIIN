@@ -11,6 +11,20 @@ public record DetallesGiroDto(
     string? HorarioCocina = null,
     bool? AceptaTarjeta = null);
 
+public record OpinionRecienteNegocioDto(
+    int IdOpinion,
+    string Autor,
+    DateTime Fecha,
+    string Comentario,
+    int Estrellas,
+    IReadOnlyList<int> Fotos);
+
+public record ResumenActividadNegocioDto(
+    double? PromedioCalificacion,
+    int TotalOpiniones,
+    int TotalFavoritos,
+    IReadOnlyList<OpinionRecienteNegocioDto> OpinionesRecientes);
+
 public record NegocioColaboradorDto(
     int IdRecurso,
     string Titulo,
@@ -28,7 +42,8 @@ public record NegocioColaboradorDto(
     IReadOnlyList<FotografiaDto> Fotografias,
     IReadOnlyList<HorarioVisitaDto> Horarios,
     DateTime ActualizadoEn,
-    bool? AbiertoAhora = null);
+    bool? AbiertoAhora = null,
+    ResumenActividadNegocioDto? Actividad = null);
 
 public record ActualizarNegocioColaboradorRequest(
     [Required(ErrorMessage = "El nombre del negocio es obligatorio.")]
@@ -40,7 +55,9 @@ public record ActualizarNegocioColaboradorRequest(
     decimal? PrecioMinimoAprox,
     decimal? PrecioMaximoAprox,
     DetallesGiroDto? DetallesGiro = null,
-    IReadOnlyList<HorarioVisitaDto>? Horarios = null);
+    IReadOnlyList<HorarioVisitaDto>? Horarios = null,
+    [StringLength(250, ErrorMessage = "La dirección de referencia no puede pasar de 250 caracteres.")]
+    string? DireccionReferencia = null);
 
 public record CambiarEstadoDiaNegocioRequest(bool AbiertoHoy);
 
