@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'reac
 import { BotonGuardarOffline, formatearFechaActualizacionOffline, useEstadoConexion } from '../../../offline'
 import { useConsultaApi } from '../../../hooks/useConsultaApi'
 import EstadoConsulta from '../../../components/ui/EstadoConsulta'
+import NoEncontradoPage from '../../../components/layout/NoEncontradoPage'
 import MapaRecorrido from '../../../maps/MapaRecorrido'
 import { fechaHora } from '../../../utils/formatoDatos'
 import { useAuth } from '../../auth/useAuth'
@@ -28,10 +29,17 @@ export default function PlanificadorPage({ modo }: { modo: 'recomendado' | 'pers
   const { id, idRecorrido } = useParams()
   const [params] = useSearchParams()
   const { usuario } = useAuth()
+  const recorridoInvalido = idRecorrido !== undefined && idPositivo(idRecorrido) === null
   const nueva = id === undefined && idRecorrido === undefined
   const localidad = nueva ? idPositivo(params.get('localidad')) ?? undefined : undefined
-  const consulta = useContextoPlanApi(id, idRecorrido, params.get('recorrido'), localidad)
+  const consulta = useContextoPlanApi(
+    recorridoInvalido ? undefined : id,
+    recorridoInvalido ? undefined : idRecorrido,
+    params.get('recorrido'),
+    localidad,
+  )
   const catalogo = useConsultaApi(`pueblos-plan:${nueva}`, signal => nueva ? contenidosApi.localidades('', signal) : Promise.resolve([]))
+  if (recorridoInvalido) return <NoEncontradoPage />
   const contexto = consulta.datos
   if (!nueva && !contexto?.recorrido) return <section className="plan"><h1>Planifica tu visita</h1><EstadoConsulta consulta={consulta} />{contexto && <p role="status">No hay recorridos publicados para este destino.</p>}<Volver to="/rutas" nombre="Volver al catálogo de rutas" /></section>
   const recorrido = contexto?.recorrido ?? undefined
