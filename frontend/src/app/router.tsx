@@ -17,7 +17,6 @@ import {
   LoginPage,
   MiNegocioPage,
   MiViajePage,
-  PaginaEnConstruccion,
   PerfilPage,
   PlanificadorPage,
   PrivacidadPage,
@@ -83,15 +82,6 @@ export const router = createBrowserRouter([
       { path: 'explorar/:categoria/:segmento', element: conSuspenso(<ExplorarSegmentoPage />) },
       { path: 'explorar/:categoria', element: conSuspenso(<ExplorarPage />) },
       { path: 'explorar', element: conSuspenso(<ExplorarPage />) },
-      {
-        path: 'asistente',
-        element: conSuspenso(
-          <PaginaEnConstruccion
-            titulo="Asistente BIIN"
-            casos="CU-08"
-          />,
-        ),
-      },
       {
         element: <RutaProtegida />,
         children: [

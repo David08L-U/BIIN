@@ -1,6 +1,5 @@
 import { lazy } from 'react'
 
-export const PaginaEnConstruccion = lazy(() => import('../components/layout/PaginaEnConstruccion'))
 export const PrivacidadPage = lazy(() => import('../components/layout/PrivacidadPage'))
 export const LoginPage = lazy(() => import('../features/auth/pages/LoginPage'))
 export const RegistroPage = lazy(() => import('../features/auth/pages/RegistroPage'))

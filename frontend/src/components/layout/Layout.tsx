@@ -213,7 +213,6 @@ export default function Layout() {
           <Link to="/mi-viaje">Mi viaje</Link>
           </>}
           <Link to="/perfil">Mi perfil</Link>
-          <Link to="/asistente">Asistente BIIN</Link>
 
           {tieneRol('operador') && (
             <Link to="/cupo">Salidas y llegadas</Link>
