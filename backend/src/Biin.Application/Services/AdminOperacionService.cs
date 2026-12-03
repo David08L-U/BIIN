@@ -120,8 +120,6 @@ public class AdminOperacionService(IAppDbContext db, IBitacoraAdmin bitacora)
         var (pagina, tamano) = Paginacion.Normalizar(filtro.Pagina, filtro.Tamano);
         var consulta = db.Salidas
             .AsNoTracking()
-            .Include(s => s.Ruta).ThenInclude(r => r.Recurso)
-            .Include(s => s.Unidad)
             .AsQueryable();
 
         if (filtro.IdRuta.HasValue)
@@ -148,9 +146,19 @@ public class AdminOperacionService(IAppDbContext db, IBitacoraAdmin bitacora)
             .ThenByDescending(s => s.IdSalida)
             .Skip(Paginacion.Saltar(pagina, tamano))
             .Take(tamano)
+            .Select(s => new SalidaAdminDto(
+                s.IdSalida,
+                s.IdRuta,
+                s.Ruta.Codigo,
+                s.Ruta.Recurso.Titulo,
+                s.IdUnidad,
+                s.Unidad.Identificador,
+                s.SalidaProgramada,
+                s.CapacidadHabilitada,
+                s.Estado))
             .ToListAsync(ct);
 
-        return new PaginaResultado<SalidaAdminDto>(filas.Select(ASalidaDto).ToList(), total, pagina, tamano);
+        return new PaginaResultado<SalidaAdminDto>(filas, total, pagina, tamano);
     }
 
     public async Task<SalidaAdminDto> CrearSalidaAsync(

@@ -8,6 +8,7 @@ export default function AdminOperacionPanel() {
   const [unidades, setUnidades] = useState<UnidadAdmin[]>([])
   const [salidas, setSalidas] = useState<SalidaAdmin[]>([])
   const [rutas, setRutas] = useState<RutaAdminResumen[]>([])
+  const [cargando, setCargando] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [mensaje, setMensaje] = useState<string | null>(null)
 
@@ -19,52 +20,72 @@ export default function AdminOperacionPanel() {
   const [desde, setDesde] = useState(() => new Date().toISOString().slice(0, 10))
   const [hasta, setHasta] = useState(() => new Date(Date.now() + 6 * 86_400_000).toISOString().slice(0, 10))
 
-  const cargar = useCallback(async () => {
-    setError(null)
-    try {
-      const [u, s, r] = await Promise.all([
-        adminApi.operacion.listarUnidades(),
-        adminApi.operacion.listarSalidas({ tamano: 30 }),
-        adminApi.rutas.listar({ tamano: 50 }),
-      ])
-      setUnidades(u)
-      setSalidas(s.items)
-      setRutas(r.items)
-      if (r.items[0]) setIdRutaGen((actual) => actual || String(r.items[0].idRuta))
-      const primeraActiva = u.find(x => x.activa)
-      if (primeraActiva) setIdUnidadGen((actual) => actual || String(primeraActiva.idUnidad))
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'No se pudo cargar la operación de transporte.')
+  const consultarTodo = useCallback(async (signal?: AbortSignal) => {
+    const [resU, resS, resR] = await Promise.allSettled([
+      adminApi.operacion.listarUnidades(signal),
+      adminApi.operacion.listarSalidas({ tamano: 30 }, signal),
+      adminApi.rutas.listar({ tamano: 50 }, signal),
+    ])
+
+    const errores: string[] = []
+    const u = resU.status === 'fulfilled' ? resU.value : null
+    const s = resS.status === 'fulfilled' ? resS.value : null
+    const r = resR.status === 'fulfilled' ? resR.value : null
+
+    if (resU.status === 'rejected') {
+      errores.push(resU.reason instanceof Error ? resU.reason.message : 'No se pudieron cargar las unidades.')
     }
+    if (resS.status === 'rejected') {
+      errores.push(resS.reason instanceof Error ? resS.reason.message : 'No se pudieron cargar las salidas.')
+    }
+    if (resR.status === 'rejected') {
+      errores.push(resR.reason instanceof Error ? resR.reason.message : 'No se pudieron cargar las rutas.')
+    }
+
+    return { u, s, r, error: errores[0] ?? null }
   }, [])
 
+  const cargar = useCallback(async () => {
+    setError(null)
+    const { u, s, r, error: err } = await consultarTodo()
+    if (u) {
+      setUnidades(u)
+      const primeraActiva = u.find(x => x.activa)
+      if (primeraActiva) setIdUnidadGen((actual) => actual || String(primeraActiva.idUnidad))
+    }
+    if (s) setSalidas(s.items)
+    if (r) {
+      setRutas(r.items)
+      if (r.items[0]) setIdRutaGen((actual) => actual || String(r.items[0].idRuta))
+    }
+    setError(err)
+    setCargando(false)
+  }, [consultarTodo])
+
   useEffect(() => {
+    const controller = new AbortController()
     let cancelado = false
-    Promise.all([
-      adminApi.operacion.listarUnidades(),
-      adminApi.operacion.listarSalidas({ tamano: 30 }),
-      adminApi.rutas.listar({ tamano: 50 }),
-    ])
-      .then(([u, s, r]) => {
-        if (!cancelado) {
-          setError(null)
+    consultarTodo(controller.signal)
+      .then(({ u, s, r, error: err }) => {
+        if (cancelado || controller.signal.aborted) return
+        if (u) {
           setUnidades(u)
-          setSalidas(s.items)
-          setRutas(r.items)
-          if (r.items[0]) setIdRutaGen((actual) => actual || String(r.items[0].idRuta))
           const primeraActiva = u.find(x => x.activa)
           if (primeraActiva) setIdUnidadGen((actual) => actual || String(primeraActiva.idUnidad))
         }
-      })
-      .catch((e) => {
-        if (!cancelado) {
-          setError(e instanceof Error ? e.message : 'No se pudo cargar la operación de transporte.')
+        if (s) setSalidas(s.items)
+        if (r) {
+          setRutas(r.items)
+          if (r.items[0]) setIdRutaGen((actual) => actual || String(r.items[0].idRuta))
         }
+        setError(err)
+        setCargando(false)
       })
     return () => {
       cancelado = true
+      controller.abort()
     }
-  }, [])
+  }, [consultarTodo])
 
   async function crearUnidad(e: FormEvent) {
     e.preventDefault()
@@ -131,7 +152,12 @@ export default function AdminOperacionPanel() {
     <div className="admin-grid-2">
       <section className="admin-card" aria-labelledby="admin-unidades-titulo">
         <h2 id="admin-unidades-titulo">Unidades / Combis ({unidades.length})</h2>
-        {error && <p className="admin-error" role="alert">{error}</p>}
+        {error && (
+          <div className="admin-error" role="alert">
+            <span>{error}</span>{' '}
+            <button type="button" className="admin-btn" onClick={() => void cargar()}>Reintentar</button>
+          </div>
+        )}
         {mensaje && <p className="admin-status" role="status">{mensaje}</p>}
 
         <form className="admin-form admin-form--cols" onSubmit={crearUnidad}>
@@ -147,6 +173,10 @@ export default function AdminOperacionPanel() {
             <button type="submit" className="admin-btn admin-btn--primario">Registrar unidad</button>
           </div>
         </form>
+
+        {!cargando && unidades.length === 0 && (
+          <p className="admin-meta">Aún no hay unidades registradas. Crea la primera arriba para programar salidas.</p>
+        )}
 
         <ul className="admin-list">
           {unidades.map(u => (
@@ -195,9 +225,19 @@ export default function AdminOperacionPanel() {
             <input type="date" required value={hasta} onChange={e => setHasta(e.target.value)} />
           </label>
           <div className="admin-actions" style={{ gridColumn: '1 / -1' }}>
-            <button type="submit" className="admin-btn admin-btn--secundario">Generar salidas desde horarios</button>
+            <button
+              type="submit"
+              className="admin-btn admin-btn--secundario"
+              disabled={!idRutaGen || !idUnidadGen}
+            >
+              Generar salidas desde horarios
+            </button>
           </div>
         </form>
+
+        {!cargando && salidas.length === 0 && (
+          <p className="admin-meta">Aún no hay salidas programadas.</p>
+        )}
 
         <ul className="admin-list">
           {salidas.map(s => (
