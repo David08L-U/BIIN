@@ -1,9 +1,11 @@
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import ItinerarioGuardadoPage from '../../src/features/mi-viaje/pages/ItinerarioGuardadoPage'
+import { generarPdfItinerario } from '../../src/features/mi-viaje/pdf/generarPdfItinerario'
 import { itinerario, montar, pagina, simularApi } from './fixtures'
 
 vi.mock('../../src/maps/MapaRecorrido', () => ({ default: () => <div>Mapa de prueba</div> }))
+vi.mock('../../src/features/mi-viaje/pdf/generarPdfItinerario', () => ({ generarPdfItinerario: vi.fn(async () => new Blob(['%PDF-1.7'], { type: 'application/pdf' })) }))
 afterEach(() => { vi.unstubAllGlobals(); localStorage.clear() })
 
 describe('edición de itinerarios normalizados', () => {
@@ -46,16 +48,13 @@ describe('edición de itinerarios normalizados', () => {
     const crearUrl = vi.fn(() => 'blob:prueba')
     vi.stubGlobal('URL', Object.assign(class extends URL {}, { createObjectURL: crearUrl, revokeObjectURL: vi.fn() }))
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
-      expect(this.download).toBe('BIIN-itinerario-345.html')
+      expect(this.download).toBe('BIIN-itinerario-345.pdf')
     })
-    vi.useFakeTimers()
     try {
       fireEvent.click(descargar)
-      expect(crearUrl).toHaveBeenCalledWith(expect.any(Blob))
+      await waitFor(() => expect(crearUrl).toHaveBeenCalledWith(expect.objectContaining({ type: 'application/pdf' })))
       expect(click).toHaveBeenCalledOnce()
-      act(() => vi.advanceTimersByTime(1000))
     } finally {
-      vi.useRealTimers()
       click.mockRestore()
     }
     expect(screen.getByRole('heading', { name: 'Consejos de viaje BIIN' })).toBeInTheDocument()
@@ -67,6 +66,24 @@ describe('edición de itinerarios normalizados', () => {
     const llamada = fetch.mock.calls.find(c => c[1]?.method === 'PUT')!
     expect(llamada[0]).toBe('/api/itinerarios/345')
     expect(JSON.parse(llamada[1]!.body as string)).toEqual({ nombre: 'Visita histórica', inicio: datos.inicio, fin: datos.fin, presupuestoEstimado: 250 })
+  })
+  it('avisa sobre datos sin guardar y permite reintentar si la generación falla', async () => {
+    simularApi(() => itinerario())
+    montar(<ItinerarioGuardadoPage />, '/mi-viaje/:idItinerario', '/mi-viaje/345')
+    const descargar = await screen.findByRole('button', { name: 'Descargar itinerario' })
+    fireEvent.change(screen.getByLabelText('Nombre del itinerario'), { target: { value: 'Borrador sin guardar' } })
+    expect(screen.getByRole('status')).toHaveTextContent('Hay datos sin guardar')
+    vi.mocked(generarPdfItinerario).mockRejectedValueOnce(new Error('fallo de prueba'))
+    fireEvent.click(descargar)
+    expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo generar el PDF')
+    expect(descargar).toBeEnabled()
+    expect(vi.mocked(generarPdfItinerario).mock.calls.at(-1)?.[0].nombre).toBe('[PRUEBA] Mi visita')
+  })
+  it('avisa cuando una nota de actividad sigue sin guardar', async () => {
+    simularApi(() => itinerario())
+    montar(<ItinerarioGuardadoPage />, '/mi-viaje/:idItinerario', '/mi-viaje/345')
+    fireEvent.change((await screen.findAllByLabelText('Notas'))[0], { target: { value: 'Nota pendiente' } })
+    expect(screen.getByRole('status')).toHaveTextContent('Hay datos sin guardar')
   })
   it('reordena por ids de actividad y utiliza el resultado del servidor', async () => {
     const i = itinerario()
