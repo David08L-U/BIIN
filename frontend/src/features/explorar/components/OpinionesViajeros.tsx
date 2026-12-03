@@ -95,13 +95,33 @@ export default function OpinionesViajeros({ idRecurso }: { idRecurso: number }) 
           onCerrar={() => setVisor(null)}
         />
       )}
-      {!formulario && pagina > 1 && <button type="button" onClick={() => setPagina(pagina - 1)}>Opiniones anteriores</button>}
-      {!formulario && pagina * datos.tamanoPagina < datos.cantidad && <button type="button" onClick={() => setPagina(pagina + 1)}>Más opiniones</button>}
-      {!cargando && !usuario && <Link to="/login" state={{ desde: ubicacion.pathname + ubicacion.search }}>Inicia sesión para opinar</Link>}
+      {!formulario && (pagina > 1 || pagina * datos.tamanoPagina < datos.cantidad) && (
+        <div className="opinion-paginacion">
+          {pagina > 1 && <button type="button" className="opinion-secundario" onClick={() => setPagina(pagina - 1)}>Opiniones anteriores</button>}
+          {pagina * datos.tamanoPagina < datos.cantidad && <button type="button" className="opinion-secundario" onClick={() => setPagina(pagina + 1)}>Más opiniones</button>}
+        </div>
+      )}
+      {!cargando && !usuario && (
+        <div className="opinion-barra-cta">
+          <Link className="opinion-cta opinion-cta--secundario" to="/login" state={{ desde: ubicacion.pathname + ubicacion.search }}>
+            <span className="biin-icon notranslate" translate="no" aria-hidden="true">rate_review</span>
+            Inicia sesión para opinar
+          </Link>
+        </div>
+      )}
       {viajar && (formulario
         ? <FormularioOpinion key={propia?.idOpinion ?? 'nueva'} inicial={formulario === 'editar' ? propia ?? undefined : undefined} ruta={ruta} foto={foto}
           cancelar={() => setFormulario(null)} alTerminar={mensaje => { setFormulario(null); setAviso(mensaje); setPagina(1); consulta.reintentar() }} />
-        : <button type="button" onClick={() => { setAviso(''); setFormulario(propia ? 'editar' : 'crear') }}>{propia ? 'Editar o eliminar mi opinión' : 'Escribir una opinión'}</button>)}
+        : <div className="opinion-barra-cta">
+            <button
+              type="button"
+              className={propia ? 'opinion-cta opinion-cta--editar' : 'opinion-cta'}
+              onClick={() => { setAviso(''); setFormulario(propia ? 'editar' : 'crear') }}
+            >
+              <span className="biin-icon notranslate" translate="no" aria-hidden="true">{propia ? 'edit' : 'rate_review'}</span>
+              {propia ? 'Editar o eliminar mi opinión' : 'Escribir una opinión'}
+            </button>
+          </div>)}
     </>}
   </section>
 }
@@ -173,11 +193,13 @@ function FormularioOpinion({ inicial, ruta, foto, cancelar, alTerminar }: {
     {error && <p role="alert">{error}</p>}
     <div className="opinion-acciones"><button type="submit" className="plan-primario" disabled={ocupado || confirmar}>{ocupado ? 'Procesando…' : inicial ? 'Guardar cambios' : 'Publicar opinión'}</button>
     <button className="opinion-secundario" type="button" onClick={cancelar} disabled={ocupado}>Cancelar edición</button>
-    {inicial && !confirmar && <button type="button" onClick={() => setConfirmar(true)} disabled={ocupado}>Eliminar mi opinión</button>}
-    {inicial && confirmar && <div>
+    {inicial && !confirmar && <button className="opinion-peligro" type="button" onClick={() => setConfirmar(true)} disabled={ocupado}>Eliminar mi opinión</button>}
+    {inicial && confirmar && <div className="opinion-confirmacion">
       <p>¿Eliminar tu opinión y sus fotos?</p>
-      <button type="button" disabled={ocupado} onClick={() => void operar(() => api.delete(`${ruta}/${inicial.idOpinion}`), 'Opinión eliminada.')}>Confirmar eliminación</button>
-      <button type="button" disabled={ocupado} onClick={() => setConfirmar(false)}>Conservar opinión</button>
+      <div className="opinion-confirmacion-acciones">
+        <button className="opinion-peligro opinion-peligro--fuerte" type="button" disabled={ocupado} onClick={() => void operar(() => api.delete(`${ruta}/${inicial.idOpinion}`), 'Opinión eliminada.')}>Confirmar eliminación</button>
+        <button className="opinion-secundario" type="button" disabled={ocupado} onClick={() => setConfirmar(false)}>Conservar opinión</button>
+      </div>
     </div>}</div>
   </form>
 }

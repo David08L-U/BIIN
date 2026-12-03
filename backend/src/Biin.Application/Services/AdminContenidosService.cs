@@ -410,6 +410,8 @@ public class AdminContenidosService(IAppDbContext db, IBitacoraAdmin bitacora, I
         var faltantes = ids.Except(categorias.Select(c => c.IdCategoria)).ToList();
         if (faltantes.Count > 0)
             throw new ReglaNegocioException($"No existen las categorías: {string.Join(", ", faltantes)}.");
+        if (categorias.Any(c => CatalogosService.EsCategoriaHospedajeDescartada(c.Nombre)))
+            throw new ReglaNegocioException("Las categorías de hoteles y hospedaje ya no están disponibles en BIIN.");
 
         foreach (var quitar in recurso.Categorias.Where(rc => !ids.Contains(rc.IdCategoria)).ToList())
         {

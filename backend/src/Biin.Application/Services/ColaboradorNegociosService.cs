@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Biin.Application.Services;
 
 /// <summary>
-/// Gestión de negocios por colaboradores (restaurantes, hoteles y comercios locales)
+/// Gestión de negocios por colaboradores (restaurantes y comercios locales)
 /// y flujo de aprobación/rechazo del administrador con bitácora.
 /// </summary>
 public class ColaboradorNegociosService(
@@ -254,12 +254,6 @@ public class ColaboradorNegociosService(
             req.PrecioMinimoAprox.Value > req.PrecioMaximoAprox.Value)
             throw new ReglaNegocioException("El precio mínimo no puede ser mayor al máximo.");
 
-        if (req.DetallesGiro?.TarifaNocheDesde is < 0 || req.DetallesGiro?.TarifaNocheHasta is < 0)
-            throw new ReglaNegocioException("Las tarifas por noche no pueden ser negativas.");
-        if (req.DetallesGiro?.TarifaNocheDesde is not null && req.DetallesGiro?.TarifaNocheHasta is not null &&
-            req.DetallesGiro.TarifaNocheDesde > req.DetallesGiro.TarifaNocheHasta)
-            throw new ReglaNegocioException("La tarifa por noche mínima no puede ser mayor a la máxima.");
-
         if (req.Horarios is not null) ValidacionHorariosNegocio.Validar(req.Horarios);
         return (titulo, descripcion, telefono);
     }
@@ -281,6 +275,8 @@ public class ColaboradorNegociosService(
         var categorias = await db.Categorias.Where(c => idsCategorias.Contains(c.IdCategoria)).ToListAsync(ct);
         if (idsCategorias.Count == 0 || categorias.Count != idsCategorias.Count)
             throw new ReglaNegocioException("Selecciona al menos una categoría válida.");
+        if (categorias.Any(c => CatalogosService.EsCategoriaHospedajeDescartada(c.Nombre)))
+            throw new ReglaNegocioException("Las categorías de hoteles y hospedaje ya no están disponibles en BIIN.");
         if (req.Latitud.HasValue != req.Longitud.HasValue)
             throw new ReglaNegocioException("Captura tanto latitud como longitud, o deja ambas vacías.");
         var referencia = ValidacionContenido.NormalizarTextoOpcional(req.DireccionReferencia, 250, "La dirección de referencia");

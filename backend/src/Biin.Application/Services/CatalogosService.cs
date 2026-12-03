@@ -14,8 +14,25 @@ public class CatalogosService(IAppDbContext db)
 {
     public const int LimiteLocalidades = 50;
 
-    public async Task<IReadOnlyList<CategoriaDto>> ListarCategoriasAsync(CancellationToken ct = default) =>
-        await db.Categorias
+    private static readonly string[] PalabrasHospedajeDescartadas =
+    [
+        "hotel",
+        "hospedaj",
+        "posada",
+        "cabana",
+        "alojamiento"
+    ];
+
+    /// <summary>Indica si la categoría pertenece al giro descartado de hoteles/hospedaje.</summary>
+    public static bool EsCategoriaHospedajeDescartada(string? nombre)
+    {
+        var texto = FuncionesBd.NormalizarTexto(nombre);
+        return texto.Length > 0 && PalabrasHospedajeDescartadas.Any(texto.Contains);
+    }
+
+    public async Task<IReadOnlyList<CategoriaDto>> ListarCategoriasAsync(CancellationToken ct = default)
+    {
+        var categorias = await db.Categorias
             .AsNoTracking()
             .OrderBy(c => c.Nombre)
             .Select(c => new CategoriaDto(
@@ -25,6 +42,11 @@ public class CatalogosService(IAppDbContext db)
                     rc.Recurso.EstadoPublicacion == EstadoPublicacion.Publicado &&
                     rc.Recurso.Tipo != TipoRecurso.Ruta)))
             .ToListAsync(ct);
+
+        return categorias
+            .Where(c => !EsCategoriaHospedajeDescartada(c.Nombre))
+            .ToList();
+    }
 
     public async Task<IReadOnlyList<MunicipioDto>> ListarMunicipiosAsync(CancellationToken ct = default) =>
         await db.Municipios

@@ -28,6 +28,18 @@ public class CatalogosServiceTests
     }
 
     [Fact]
+    public async Task Categorias_excluyen_giros_descartados_de_hoteles_y_hospedaje()
+    {
+        _db.Categorias.Add(new Biin.Domain.Entities.Categoria { IdCategoria = 90, Nombre = "Hotel y hospedaje" });
+        _db.Categorias.Add(new Biin.Domain.Entities.Categoria { IdCategoria = 91, Nombre = "Cabañas / Posada" });
+
+        var categorias = await _servicio.ListarCategoriasAsync();
+
+        Assert.DoesNotContain(categorias, c => c.Nombre.Contains("Hotel", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(categorias, c => c.Nombre.Contains("Posada", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
     public async Task Municipios_se_ordenan_por_nombre()
     {
         var municipios = await _servicio.ListarMunicipiosAsync();

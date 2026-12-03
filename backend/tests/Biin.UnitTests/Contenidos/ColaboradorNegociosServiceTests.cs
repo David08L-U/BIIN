@@ -9,7 +9,7 @@ using Biin.UnitTests.Fakes;
 
 namespace Biin.UnitTests.Contenidos;
 
-/// <summary>Pruebas del Panel de Colaboradores (restaurantes, hoteles y aprobación del administrador).</summary>
+/// <summary>Pruebas del Panel de Colaboradores (restaurantes, comercios locales y aprobación del administrador).</summary>
 public class ColaboradorNegociosServiceTests
 {
     private readonly FakeAppDbContext _db = new();
@@ -30,34 +30,32 @@ public class ColaboradorNegociosServiceTests
 
         var negocio = Assert.Single(lista);
         Assert.Equal(100, negocio.IdRecurso);
-        Assert.Equal("Posada Kinich", negocio.Titulo);
+        Assert.Equal("Fonda Kinich", negocio.Titulo);
     }
 
     [Fact]
     public async Task Actualizar_guarda_detalles_giro_y_marca_pendiente_de_revision()
     {
         var req = new ActualizarNegocioColaboradorRequest(
-            Titulo: "Posada Kinich Boutique",
-            Descripcion: "Hospedaje tradicional cerca del convento.",
+            Titulo: "Fonda Kinich Centro",
+            Descripcion: "Cocina yucateca tradicional cerca del convento.",
             Telefono: "9991234567",
-            PrecioMinimoAprox: 900m,
-            PrecioMaximoAprox: 1800m,
+            PrecioMinimoAprox: 120m,
+            PrecioMaximoAprox: 280m,
             DetallesGiro: new DetallesGiroDto(
-                TarifaNocheDesde: 900m,
-                TarifaNocheHasta: 1800m,
-                CheckIn: "15:00",
-                CheckOut: "12:00",
-                Servicios: ["Wi-Fi", "A/C", "Alberca"],
-                ContactoReserva: "reservas@kinich.test"),
+                RangoPrecio: "$120–280",
+                PlatillosDestacados: "Poc chuc, panuchos y sopa de lima",
+                HorarioCocina: "08:00 a 20:00",
+                AceptaTarjeta: true),
             Horarios: [new HorarioVisitaDto(1, new TimeOnly(8, 0), new TimeOnly(22, 0))]);
 
         var actualizado = await _servicio.ActualizarAsync(idUsuario: 10, esAdmin: false, idNegocio: 100, req);
 
-        Assert.Equal("Posada Kinich Boutique", actualizado.Titulo);
+        Assert.Equal("Fonda Kinich Centro", actualizado.Titulo);
         Assert.Equal(EstadoRevisionNegocio.Pendiente, actualizado.EstadoRevision);
         Assert.Null(actualizado.MotivoRechazo);
-        Assert.Equal(900m, actualizado.DetallesGiro?.TarifaNocheDesde);
-        Assert.Contains("Alberca", actualizado.DetallesGiro?.Servicios ?? []);
+        Assert.Equal("$120–280", actualizado.DetallesGiro?.RangoPrecio);
+        Assert.True(actualizado.DetallesGiro?.AceptaTarjeta);
         Assert.Single(actualizado.Horarios);
     }
 
@@ -86,14 +84,14 @@ public class ColaboradorNegociosServiceTests
             10,
             false,
             100,
-            new ActualizarNegocioColaboradorRequest("Posada Editada", "Desc", null, 500m, 1200m));
+            new ActualizarNegocioColaboradorRequest("Fonda Editada", "Desc", null, 120m, 260m));
 
         var pendientes = await _servicio.ListarPendientesRevisionAsync();
         Assert.Single(pendientes, p => p.IdRecurso == 100);
 
-        var rechazado = await _servicio.RechazarNegocioAsync(idAdmin: 1, idNegocio: 100, motivo: "Falta horario de check-in");
+        var rechazado = await _servicio.RechazarNegocioAsync(idAdmin: 1, idNegocio: 100, motivo: "Falta confirmar horario de cocina");
         Assert.Equal(EstadoRevisionNegocio.Rechazado, rechazado.EstadoRevision);
-        Assert.Equal("Falta horario de check-in", rechazado.MotivoRechazo);
+        Assert.Equal("Falta confirmar horario de cocina", rechazado.MotivoRechazo);
 
         var aprobado = await _servicio.AprobarNegocioAsync(idAdmin: 1, idNegocio: 100);
         Assert.Equal(EstadoRevisionNegocio.Aprobado, aprobado.EstadoRevision);
@@ -168,6 +166,7 @@ public class ColaboradorNegociosServiceTests
         await Assert.ThrowsAsync<AccesoDenegadoException>(() => _servicio.CrearAsync(30, Alta()));
         await Assert.ThrowsAsync<ReglaNegocioException>(() => _servicio.CrearAsync(20, Alta() with { IdLocalidad = 999 }));
         await Assert.ThrowsAsync<ReglaNegocioException>(() => _servicio.CrearAsync(20, Alta() with { IdCategorias = [999] }));
+        await Assert.ThrowsAsync<ReglaNegocioException>(() => _servicio.CrearAsync(20, Alta() with { IdCategorias = [12] }));
         await Assert.ThrowsAsync<ReglaNegocioException>(() => _servicio.CrearAsync(20, Alta() with { PrecioMaximoAprox = 10 }));
         await Assert.ThrowsAsync<ReglaNegocioException>(() => _servicio.CrearAsync(20, Alta() with { Latitud = 20 }));
         await Assert.ThrowsAsync<ReglaNegocioException>(() => _servicio.CrearAsync(20, Alta() with { Latitud = 0, Longitud = 0 }));
@@ -200,19 +199,20 @@ public class ColaboradorNegociosServiceTests
             Localidad = localidad
         };
 
-        var catHotel = new Categoria { IdCategoria = 10, Nombre = "Hotel y hospedaje" };
+        var catBazar = new Categoria { IdCategoria = 10, Nombre = "Artesanías y bazar" };
         var catComida = new Categoria { IdCategoria = 11, Nombre = "Comida regional" };
+        var catHospedajeDescartada = new Categoria { IdCategoria = 12, Nombre = "Hotel y hospedaje" };
 
         var rec1 = new Recurso
         {
             IdRecurso = 100,
             Tipo = TipoRecurso.Negocio,
-            Titulo = "Posada Kinich",
-            Descripcion = "Hotel en el centro",
+            Titulo = "Fonda Kinich",
+            Descripcion = "Comida regional en el centro",
             EstadoPublicacion = EstadoPublicacion.Publicado,
             ActualizadoEn = _reloj.AhoraUtc
         };
-        rec1.Categorias.Add(new RecursoCategoria { IdRecurso = 100, IdCategoria = 10, Recurso = rec1, Categoria = catHotel });
+        rec1.Categorias.Add(new RecursoCategoria { IdRecurso = 100, IdCategoria = 10, Recurso = rec1, Categoria = catBazar });
 
         var neg1 = new Negocio
         {
@@ -250,7 +250,7 @@ public class ColaboradorNegociosServiceTests
         var rolColab = new Rol { IdRol = 3, Nombre = Roles.Colaborador };
         var rolViajero = new Rol { IdRol = 1, Nombre = Roles.Viajero };
 
-        var u10 = new Usuario { IdUsuario = 10, Nombre = "Dueño Hotel", Correo = "hotel@biin.test", Activo = true };
+        var u10 = new Usuario { IdUsuario = 10, Nombre = "Dueño Fonda", Correo = "fonda@biin.test", Activo = true };
         u10.Roles.Add(new UsuarioRol { IdUsuario = 10, IdRol = 3, Usuario = u10, Rol = rolColab });
 
         var u20 = new Usuario { IdUsuario = 20, Nombre = "Dueño Cocina", Correo = "cocina@biin.test", Activo = true };
@@ -262,8 +262,9 @@ public class ColaboradorNegociosServiceTests
         _db.Municipios.Add(municipio);
         _db.Localidades.Add(localidad);
         _db.Ubicaciones.Add(ubicacion);
-        _db.Categorias.Add(catHotel);
+        _db.Categorias.Add(catBazar);
         _db.Categorias.Add(catComida);
+        _db.Categorias.Add(catHospedajeDescartada);
         _db.Recursos.Add(rec1);
         _db.Recursos.Add(rec2);
         _db.Negocios.Add(neg1);

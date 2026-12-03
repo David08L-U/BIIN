@@ -21,14 +21,13 @@ import AgregarContenidoApi from '../components/AgregarContenidoApi'
 import '../../../styles/explorar.css'
 import '../../../styles/planificador.css'
 
-const CATEGORIAS_EXPLORAR: Record<string, { tipo: TipoContenido; soloHospedaje?: boolean }> = {
+const CATEGORIAS_EXPLORAR: Record<string, { tipo: TipoContenido }> = {
   lugar: { tipo: 'lugar' },
   lugares: { tipo: 'lugar' },
   negocio: { tipo: 'negocio' },
   negocios: { tipo: 'negocio' },
   evento: { tipo: 'evento' },
   eventos: { tipo: 'evento' },
-  hospedaje: { tipo: 'negocio', soloHospedaje: true },
 }
 
 const SLUG_POR_TIPO: Record<TipoContenido, string> = {
@@ -37,7 +36,7 @@ const SLUG_POR_TIPO: Record<TipoContenido, string> = {
   evento: 'eventos',
 }
 
-function resolverCategoriaUrl(segmento?: string): { tipo: TipoContenido; soloHospedaje?: boolean } | null {
+function resolverCategoriaUrl(segmento?: string): { tipo: TipoContenido } | null {
   if (!segmento) return null
   return CATEGORIAS_EXPLORAR[segmento.toLowerCase()] ?? null
 }
@@ -146,7 +145,6 @@ export default function ExplorarPage() {
 
   const filtroTipo = infoCategoria?.tipo ?? (params.get('tipo') ?? '')
   const tipo = esTipoContenido(filtroTipo) ? filtroTipo : undefined
-  const soloHospedaje = Boolean(infoCategoria?.soloHospedaje)
   const busquedaPueblo = params.get('pueblo') ?? destinoUrl.replaceAll('-', ' ')
   const catalogo = useConsultaApi(`localidades:explorar:${busquedaPueblo}`, signal =>
     categoriaInvalida ? Promise.resolve([]) : contenidosApi.localidades(busquedaPueblo, signal),
@@ -156,17 +154,12 @@ export default function ExplorarPage() {
   const localidades = (catalogo.datos ?? []).filter(l => normalizar(l.nombre).includes(termino))
   const localidad = idPositivo(params.get('localidad')) ?? undefined
   const coincidencias = termino ? catalogo.datos && localidades.map(l => l.idLocalidad).join(',') : ''
-  const consulta = useConsultaApi(`explorar:${termino}:${tipo}:${soloHospedaje}:${localidad}:${coincidencias}`, async signal => {
+  const consulta = useConsultaApi(`explorar:${termino}:${tipo}:${localidad}:${coincidencias}`, async signal => {
     if (categoriaInvalida) return []
-    const cargar = async () => {
-      if (!termino) return contenidosApi.listar({ tipo, idLocalidad: localidad }, signal)
-      const ids = localidades.filter(l => !localidad || l.idLocalidad === localidad).map(l => l.idLocalidad)
-      const resultados = await Promise.all(ids.map(idLocalidad => contenidosApi.listar({ tipo, idLocalidad }, signal)))
-      return resultados.flat()
-    }
-    const lista = await cargar()
-    if (!soloHospedaje) return lista
-    return lista.filter(item => item.categorias.some(cat => /hospedaje|hotel|posada|caba/i.test(cat)))
+    if (!termino) return contenidosApi.listar({ tipo, idLocalidad: localidad }, signal)
+    const ids = localidades.filter(l => !localidad || l.idLocalidad === localidad).map(l => l.idLocalidad)
+    const resultados = await Promise.all(ids.map(idLocalidad => contenidosApi.listar({ tipo, idLocalidad }, signal)))
+    return resultados.flat()
   })
   const resultados = termino && !catalogo.datos ? null : consulta.datos
   const visibles = resultados ?? []
