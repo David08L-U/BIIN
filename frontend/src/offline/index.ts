@@ -18,3 +18,4 @@ export {
 } from './db'
 export { useEstadoConexion } from './useEstadoConexion'
 export { BotonGuardarOffline, IndicadorOffline } from './IndicadorOffline'
+export { registrarServiceWorker, useInstalacionPwa } from './pwa'
