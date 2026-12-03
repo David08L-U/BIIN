@@ -278,6 +278,20 @@ a {
 .perfil .perfil-form-cuenta label { min-width: 0; gap: 8px; }
 .perfil .perfil-form-cuenta input { width: 100%; min-height: 44px; }
 .perfil .perfil-form-cuenta input:focus-visible { outline: 2px solid var(--color-secundario); outline-offset: 2px; }
+
+/* Visor flotante (lightbox) reutilizable para fotografías */
+.visor-foto-fondo { position: fixed; inset: 0; z-index: 1400; background: rgba(20, 12, 8, 0.86); display: grid; place-items: center; padding: 16px; }
+.visor-foto-marco { width: min(980px, 100%); max-height: 92dvh; display: flex; flex-direction: column; gap: 12px; }
+.visor-foto-barra { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: #fff; font-size: 13px; font-weight: 700; }
+.visor-foto-contador { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: 0.9; }
+.visor-foto-cerrar { min-height: 40px; padding: 6px 14px; border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 999px; background: rgba(255, 255, 255, 0.14); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.visor-foto-cerrar:hover { background: rgba(255, 255, 255, 0.26); }
+.visor-foto-escenario { position: relative; display: grid; place-items: center; min-height: 0; }
+.visor-foto-img { display: block; max-width: 100%; max-height: calc(92dvh - 64px); width: auto; height: auto; object-fit: contain; border-radius: 12px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5); }
+.visor-foto-nav { position: absolute; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 50%; background: rgba(20, 12, 8, 0.65); color: #fff; font-size: 26px; line-height: 1; display: grid; place-items: center; cursor: pointer; }
+.visor-foto-nav:hover { background: rgba(20, 12, 8, 0.9); }
+.visor-foto-nav--prev { left: 10px; }
+.visor-foto-nav--next { right: 10px; }
 .perfil .perfil-form-cuenta .perfil-editar { position: static; background: var(--color-primario); color: var(--color-superficie); padding-inline: 16px; }
 .perfil .perfil-form-cuenta .perfil-form-botones { gap: 12px; margin-top: 4px; }
 .admin-page .admin-item-head select { min-height: 44px; min-width: 120px; max-width: 100%; padding: 10px 12px; border: 1px solid var(--color-borde); border-radius: var(--radio); background: var(--color-superficie-suave); color: var(--color-primario); font: inherit; cursor: pointer; }

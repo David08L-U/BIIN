@@ -1,7 +1,9 @@
 using Biin.Application.Consultas;
 using Biin.Application.DTOs.Admin;
 using Biin.Application.DTOs.Comun;
+using Biin.Application.DTOs.Contenidos;
 using Biin.Application.Interfaces;
+using Biin.Application.Mappings;
 using Biin.Application.Validators;
 using Biin.Domain.Entities;
 using Biin.Domain.Enums;
@@ -46,6 +48,45 @@ public class AdminContenidosService(IAppDbContext db, IBitacoraAdmin bitacora, I
 
     public async Task<ContenidoAdminDto> ObtenerAsync(int idRecurso, CancellationToken ct = default) =>
         ADto(await CargarAsync(idRecurso, null, ct));
+
+    public async Task<ContenidoAdminDetalleDto> ObtenerDetalleAsync(int idRecurso, CancellationToken ct = default)
+    {
+        var r = await CargarAsync(idRecurso, null, ct);
+        var ubicacion = AnalizadorItinerario.UbicacionDe(r);
+        UbicacionDto? ubicacionDto = ubicacion is null
+            ? null
+            : new UbicacionDto(
+                ubicacion.IdUbicacion,
+                ubicacion.DireccionReferencia,
+                ubicacion.Latitud,
+                ubicacion.Longitud,
+                ubicacion.IdLocalidad,
+                ubicacion.Localidad?.Nombre ?? string.Empty,
+                ubicacion.Localidad?.IdMunicipio ?? 0,
+                ubicacion.Localidad?.Municipio?.Nombre ?? string.Empty);
+
+        return new ContenidoAdminDetalleDto(
+            r.IdRecurso,
+            r.Tipo,
+            r.Titulo,
+            r.Descripcion,
+            r.EstadoPublicacion,
+            r.Creador?.Nombre ?? string.Empty,
+            r.Revisor?.Nombre,
+            r.FechaRevision,
+            r.ActualizadoEn,
+            ubicacionDto,
+            ContenidosMapeo.Categorias(r),
+            ContenidosMapeo.Fotografias(r),
+            ContenidosMapeo.Horarios(r),
+            r.Lugar?.CostoAcceso,
+            r.Lugar?.CondicionesAcceso,
+            r.Evento?.Inicio,
+            r.Evento?.Fin,
+            r.Evento?.CostoEntrada,
+            r.Evento?.ContactoOrganizador,
+            r.Evento?.EstadoEvento);
+    }
 
     // Negocios
 
@@ -325,9 +366,9 @@ public class AdminContenidosService(IAppDbContext db, IBitacoraAdmin bitacora, I
             .Include(r => r.Categorias).ThenInclude(rc => rc.Categoria)
             .Include(r => r.Fotografias)
             .Include(r => r.HorariosVisita)
-            .Include(r => r.Negocio!).ThenInclude(n => n.Ubicacion).ThenInclude(u => u.Localidad)
-            .Include(r => r.Evento!).ThenInclude(e => e.Ubicacion).ThenInclude(u => u.Localidad)
-            .Include(r => r.Lugar!).ThenInclude(l => l.Ubicacion).ThenInclude(u => u.Localidad);
+            .Include(r => r.Negocio!).ThenInclude(n => n.Ubicacion).ThenInclude(u => u.Localidad).ThenInclude(l => l.Municipio)
+            .Include(r => r.Evento!).ThenInclude(e => e.Ubicacion).ThenInclude(u => u.Localidad).ThenInclude(l => l.Municipio)
+            .Include(r => r.Lugar!).ThenInclude(l => l.Ubicacion).ThenInclude(u => u.Localidad).ThenInclude(l => l.Municipio);
 
     private async Task<Recurso> CargarAsync(int idRecurso, TipoRecurso? tipo, CancellationToken ct, bool seguimiento = false)
     {

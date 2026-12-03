@@ -62,6 +62,8 @@ interface Props {
   onActualizarPerfil?: (datos: { nombre: string; correo: string }) => Promise<void>
   onCambiarContrasena?: (datos: { contrasenaActual: string; contrasenaNueva: string }) => Promise<void>
   onDesactivarCuenta?: (contrasenaActual: string) => Promise<void>
+  onSubirFoto?: (archivo: File) => Promise<void>
+  onQuitarFoto?: () => Promise<void>
   onQuitarFavorito?: (idRecurso: number) => Promise<void>
 }
 
@@ -77,6 +79,8 @@ export default function PerfilVista({
   onActualizarPerfil,
   onCambiarContrasena,
   onDesactivarCuenta,
+  onSubirFoto,
+  onQuitarFoto,
   onQuitarFavorito,
 }: Props) {
   const ahoraNegocio = useHoraNegocio()
@@ -84,7 +88,8 @@ export default function PerfilVista({
   const ubicacion = useLocation()
   const [aviso, setAviso] = useState('')
   const [errorAccion, setErrorAccion] = useState('')
-  const [fotoFallida, setFotoFallida] = useState(false)
+  const [fotoFallidaUrl, setFotoFallidaUrl] = useState<string | null>(null)
+  const fotoFallida = Boolean(datos.foto && fotoFallidaUrl === datos.foto)
   const [panelCuenta, setPanelCuenta] = useState<'ninguno' | 'editar' | 'contrasena' | 'desactivar'>('ninguno')
   const [ocupado, setOcupado] = useState(false)
   const [quitandoFav, setQuitandoFav] = useState<number | null>(null)
@@ -212,10 +217,55 @@ export default function PerfilVista({
       )}
 
       <div className="perfil-identidad perfil-tarjeta">
-        <div className="perfil-avatar">
-          {datos.foto?.trim() && !fotoFallida
-            ? <img src={datos.foto.trim()} alt="" onError={() => setFotoFallida(true)} />
-            : <span aria-hidden="true">{iniciales}</span>}
+        <div className="perfil-avatar-bloque">
+          <div className="perfil-avatar">
+            {datos.foto?.trim() && !fotoFallida
+              ? <img src={datos.foto.trim()} alt={`Foto de perfil de ${datos.nombre}`} onError={() => setFotoFallidaUrl(datos.foto ?? null)} />
+              : <span aria-hidden="true">{iniciales}</span>}
+          </div>
+          {!demostracion && onSubirFoto && (
+            <div className="perfil-avatar-acciones">
+              <label className="perfil-foto-btn">
+                <Icono nombre="photo_camera" />
+                <span>{datos.foto && !fotoFallida ? 'Cambiar foto' : 'Subir foto'}</span>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  disabled={ocupado}
+                  onChange={e => {
+                    const archivo = e.target.files?.[0]
+                    e.target.value = ''
+                    if (!archivo) return
+                    setOcupado(true)
+                    setErrorAccion('')
+                    setAviso('')
+                    void onSubirFoto(archivo)
+                      .then(() => { setFotoFallidaUrl(null); setAviso('Foto de perfil actualizada.') })
+                      .catch(err => setErrorAccion(err instanceof Error ? err.message : 'No se pudo subir la foto de perfil.'))
+                      .finally(() => setOcupado(false))
+                  }}
+                />
+              </label>
+              {datos.foto && !fotoFallida && onQuitarFoto && (
+                <button
+                  type="button"
+                  className="perfil-enlace"
+                  disabled={ocupado}
+                  onClick={() => {
+                    setOcupado(true)
+                    setErrorAccion('')
+                    setAviso('')
+                    void onQuitarFoto()
+                      .then(() => { setFotoFallidaUrl(null); setAviso('Foto de perfil eliminada.') })
+                      .catch(err => setErrorAccion(err instanceof Error ? err.message : 'No se pudo eliminar la foto.'))
+                      .finally(() => setOcupado(false))
+                  }}
+                >
+                  Quitar
+                </button>
+              )}
+            </div>
+          )}
         </div>
         <div className="perfil-identidad-texto">
           <h2>{datos.nombre}</h2>

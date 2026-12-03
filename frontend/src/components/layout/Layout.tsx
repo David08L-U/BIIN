@@ -62,15 +62,6 @@ export default function Layout() {
     )
   }
 
-  // El panel tiene cabecera y navegación propias; no hereda las del sitio público.
-  if (esAdministracion) {
-    return <div className="biin-admin-shell">
-      <a className="saltar" href="#contenido">Saltar al contenido</a>
-      <IndicadorOffline />
-      <main id="contenido"><Outlet /></main>
-    </div>
-  }
-
   return (
     <div className="biin-shell">
       <a className="saltar" href="#contenido">
@@ -84,7 +75,8 @@ export default function Layout() {
         !esDetalleTekit &&
         !esDetalleHomun &&
         !esDetalleTicul &&
-        !esPerfil && (
+        !esPerfil &&
+        !esAdministracion && (
           <header className="biin-cabecera-simple">
             <button
               className="biin-icon-button"
@@ -117,7 +109,10 @@ export default function Layout() {
           </header>
         )}
 
-      <main id="contenido" className="biin-contenido">
+      <main
+        id="contenido"
+        className={esAdministracion ? 'biin-contenido biin-contenido--admin' : 'biin-contenido'}
+      >
         <Outlet context={{ abrirMenu }} />
       </main>
 

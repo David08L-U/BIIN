@@ -134,6 +134,26 @@ export const router = createBrowserRouter([
             element: conSuspenso(<AdminPage />),
           },
           {
+            path: 'admin/usuarios/:idUsuario/negocios/:idNegocio',
+            element: conSuspenso(<AdminPage />),
+          },
+          {
+            path: 'admin/usuarios/:idUsuario',
+            element: conSuspenso(<AdminPage />),
+          },
+          {
+            path: 'admin/negocios/:idNegocio',
+            element: conSuspenso(<AdminPage />),
+          },
+          {
+            path: 'admin/lugares/:idLugar',
+            element: conSuspenso(<AdminPage />),
+          },
+          {
+            path: 'admin/eventos/:idEvento',
+            element: conSuspenso(<AdminPage />),
+          },
+          {
             path: 'admin/:seccion',
             element: conSuspenso(<AdminPage />),
           },

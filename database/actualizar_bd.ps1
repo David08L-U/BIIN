@@ -9,7 +9,10 @@
     de la API sobre lo nuevo. Se puede correr varias veces sin problema.
 
     Hoy aplica:
-      database/schema/005_verificacion_correo.sql   registros_pendientes (RF01)
+      005: registros pendientes (RF01)
+      006: negocios de colaboradores
+      008: fotos de perfil y recursos
+      009: propiedad de combis del operador
 
 .EXAMPLE
     ./database/actualizar_bd.ps1
@@ -29,7 +32,8 @@ if ($existe -ne '1') {
 $scripts = @(
     'database/schema/005_verificacion_correo.sql',
     'database/schema/006_colaboradores_negocios.sql',
-    'database/schema/008_combis_operador.sql'
+    'database/schema/008_fotos_perfil_y_recursos.sql',
+    'database/schema/009_combis_operador.sql'
 )
 foreach ($s in $scripts) {
     Write-Host "  Ejecutando $s"

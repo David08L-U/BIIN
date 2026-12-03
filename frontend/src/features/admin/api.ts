@@ -5,6 +5,8 @@ import type {
   PruebaCorreoResultadoAdmin,
   CategoriaCatalogo,
   ContenidoAdmin,
+  DetalleContenidoAdmin,
+  DetalleNegocioAdmin,
   DetalleUsuarioAdmin,
   EstadoEventoAdmin,
   EstadoPublicacion,
@@ -85,6 +87,7 @@ export const adminApi = {
     listar: (f?: { tipo?: TipoRecursoAdmin | ''; estado?: EstadoPublicacion | ''; busqueda?: string; tamano?: number }, signal?: AbortSignal) =>
       api.get<PaginaAdmin<ContenidoAdmin>>(`/admin/contenidos${qs({ tipo: f?.tipo, estado: f?.estado, busqueda: f?.busqueda, tamano: f?.tamano ?? 50 })}`, signal),
     obtener: (id: number, signal?: AbortSignal) => api.get<ContenidoAdmin>(`/admin/contenidos/${id}`, signal),
+    obtenerDetalle: (id: number, signal?: AbortSignal) => api.get<DetalleContenidoAdmin>(`/admin/contenidos/${id}/detalle`, signal),
     crearNegocio: (datos: { titulo: string; descripcion: string | null; idUbicacion: number; telefono: string | null; precioMinimoAprox: number | null; precioMaximoAprox: number | null; idCategorias: number[] }) =>
       api.post<ContenidoAdmin>('/admin/contenidos/negocios', datos),
     actualizarNegocio: (id: number, datos: { titulo: string; descripcion: string | null; idUbicacion: number; telefono: string | null; precioMinimoAprox: number | null; precioMaximoAprox: number | null; idCategorias: number[] }) =>
@@ -115,6 +118,10 @@ export const adminApi = {
       api.delete<ContenidoAdmin>(`/admin/contenidos/${id}/fotografias/${idFotografia}`),
     listarPendientesRevision: (signal?: AbortSignal) =>
       api.get<NegocioPendienteRevision[]>('/admin/contenidos/negocios/pendientes', signal),
+    obtenerNegocio: (id: number, signal?: AbortSignal) =>
+      api.get<DetalleNegocioAdmin>(`/admin/contenidos/negocios/${id}`, signal),
+    cambiarEstadoDiaNegocio: (id: number, abiertoHoy: boolean) =>
+      api.patch<DetalleNegocioAdmin>(`/colaborador/negocios/${id}/estado-dia`, { abiertoHoy }),
     aprobarNegocio: (id: number) =>
       api.post<unknown>(`/admin/contenidos/negocios/${id}/aprobar`),
     rechazarNegocio: (id: number, motivo: string | null) =>

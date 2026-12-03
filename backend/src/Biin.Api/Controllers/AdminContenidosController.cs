@@ -1,12 +1,16 @@
 using Biin.Api.Configuration;
 using Biin.Api.Extensions;
+using Biin.Api.Helpers;
 using Biin.Application.DTOs.Admin;
 using Biin.Application.DTOs.Comun;
 using Biin.Application.DTOs.Contenidos;
 using Biin.Application.Services;
+using Biin.Domain.Entities;
 using Biin.Domain.Exceptions;
+using Biin.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace Biin.Api.Controllers;
 
@@ -19,16 +23,8 @@ namespace Biin.Api.Controllers;
 public class AdminContenidosController(
     AdminContenidosService contenidos,
     ColaboradorNegociosService colaboradores,
-    IWebHostEnvironment env) : ControllerBase
+    BiinDbContext db) : ControllerBase
 {
-    private const long TamanoMaximoFotoBytes = 5 * 1024 * 1024;
-    private static readonly Dictionary<string, string[]> ExtensionesPermitidas = new(StringComparer.OrdinalIgnoreCase)
-    {
-        [".jpg"] = ["image/jpeg", "image/jpg", "image/pjpeg"],
-        [".jpeg"] = ["image/jpeg", "image/jpg", "image/pjpeg"],
-        [".png"] = ["image/png"],
-        [".webp"] = ["image/webp"]
-    };
     /// <summary>Lista contenidos en cualquier estado (pendiente, publicado, archivado).</summary>
     [HttpGet]
     [ProducesResponseType<PaginaResultado<ContenidoAdminDto>>(StatusCodes.Status200OK)]
@@ -40,6 +36,13 @@ public class AdminContenidosController(
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public Task<ContenidoAdminDto> Obtener(int id, CancellationToken ct) =>
         contenidos.ObtenerAsync(id, ct);
+
+    /// <summary>Devuelve la ficha completa editable de un lugar o evento (ubicación, categorías, horarios, fotos y campos específicos).</summary>
+    [HttpGet("{id:int}/detalle")]
+    [ProducesResponseType<ContenidoAdminDetalleDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public Task<ContenidoAdminDetalleDto> ObtenerDetalle(int id, CancellationToken ct) =>
+        contenidos.ObtenerDetalleAsync(id, ct);
 
     [HttpPost("negocios")]
     [ProducesResponseType<ContenidoAdminDto>(StatusCodes.Status201Created)]
@@ -117,10 +120,10 @@ public class AdminContenidosController(
     public Task<ContenidoAdminDto> AgregarFotografia(int id, AgregarFotografiaRequest req, CancellationToken ct) =>
         contenidos.AgregarFotografiaAsync(User.IdUsuario(), id, req, ct);
 
-    /// <summary>Sube una imagen real (JPG/PNG/WEBP, máx. 5 MB) y la asocia al contenido (17.2.3, RNF06).</summary>
+    /// <summary>Sube una imagen real (JPG/PNG/WEBP, máx. 5 MB) y la almacena en PostgreSQL asociada al contenido.</summary>
     [HttpPost("{id:int}/fotografias/archivo")]
     [Consumes("multipart/form-data")]
-    [RequestSizeLimit(TamanoMaximoFotoBytes + 1024 * 128)]
+    [RequestSizeLimit(NormalizadorImagen.MaxBytesEntrada + 1024 * 128)]
     [ProducesResponseType<ContenidoAdminDto>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -130,63 +133,41 @@ public class AdminContenidosController(
         [FromForm] string? textoAlternativo,
         CancellationToken ct)
     {
-        if (archivo is null || archivo.Length == 0)
-            throw new ReglaNegocioException("Debes seleccionar una imagen para subir.");
-        if (archivo.Length > TamanoMaximoFotoBytes)
-            throw new ReglaNegocioException("La imagen no puede superar los 5 MB.");
-
-        var ext = Path.GetExtension(archivo.FileName ?? string.Empty).ToLowerInvariant();
-        if (!ExtensionesPermitidas.TryGetValue(ext, out var mimesPermitidos) ||
-            (!string.IsNullOrWhiteSpace(archivo.ContentType) &&
-             !mimesPermitidos.Any(m => string.Equals(archivo.ContentType, m, StringComparison.OrdinalIgnoreCase))))
-            throw new ReglaNegocioException("Solo se permiten imágenes JPG, PNG o WEBP.");
-
-        var firma = new byte[12];
-        await using (var lector = archivo.OpenReadStream())
-        {
-            var leidos = await lector.ReadAsync(firma.AsMemory(0, firma.Length), ct);
-            if (!FirmaImagenValida(ext, firma.AsSpan(0, leidos)))
-                throw new ReglaNegocioException("El contenido del archivo no corresponde a una imagen válida.");
-        }
-
-        // Validamos antes que el contenido exista para no dejar archivos huérfanos
+        // Validamos antes que el contenido exista
         _ = await contenidos.ObtenerAsync(id, ct);
 
-        var carpetaBase = env.WebRootPath ?? Path.Combine(env.ContentRootPath, "wwwroot");
-        var carpetaDestino = Path.Combine(carpetaBase, "uploads", "contenidos");
-        Directory.CreateDirectory(carpetaDestino);
+        var bytes = await NormalizadorImagen.NormalizarAsync(archivo, maxLado: 1600, calidad: 82, ct)
+            ?? throw new ReglaNegocioException("Selecciona una imagen JPG, PNG o WEBP válida de hasta 5 MB.");
 
-        var nombreArchivo = $"{Guid.NewGuid():N}{ext}";
-        var rutaFisica = Path.Combine(carpetaDestino, nombreArchivo);
+        var siguienteOrden = (await db.Fotografias
+            .Where(f => f.IdRecurso == id)
+            .Select(f => (int?)f.Orden)
+            .MaxAsync(ct) ?? 0) + 1;
 
-        try
+        var texto = string.IsNullOrWhiteSpace(textoAlternativo) ? "Fotografía del sitio" : textoAlternativo.Trim();
+        if (texto.Length > 255) texto = texto[..255];
+
+        var foto = new Fotografia
         {
-            await using (var destino = System.IO.File.Create(rutaFisica))
-                await archivo.CopyToAsync(destino, ct);
+            IdRecurso = id,
+            UrlArchivo = "/api/fotografias/pendiente",
+            TextoAlternativo = texto,
+            Orden = siguienteOrden
+        };
+        db.Fotografias.Add(foto);
+        await db.SaveChangesAsync(ct);
 
-            var urlRelativa = $"/uploads/contenidos/{nombreArchivo}";
-            return await contenidos.AgregarFotografiaAsync(
-                User.IdUsuario(),
-                id,
-                new AgregarFotografiaRequest(urlRelativa, textoAlternativo ?? string.Empty),
-                ct);
-        }
-        catch
+        foto.UrlArchivo = $"/api/fotografias/{foto.IdFotografia}";
+        db.Set<FotoRecursoBinario>().Add(new FotoRecursoBinario
         {
-            if (System.IO.File.Exists(rutaFisica))
-                System.IO.File.Delete(rutaFisica);
-            throw;
-        }
+            IdFotografia = foto.IdFotografia,
+            Imagen = bytes,
+            ActualizadoEn = DateTime.UtcNow
+        });
+        await db.SaveChangesAsync(ct);
+
+        return await contenidos.ObtenerAsync(id, ct);
     }
-
-    private static bool FirmaImagenValida(string ext, ReadOnlySpan<byte> bytes) => ext switch
-    {
-        ".jpg" or ".jpeg" => bytes.Length >= 3 && bytes[0] == 0xFF && bytes[1] == 0xD8 && bytes[2] == 0xFF,
-        ".png" => bytes.Length >= 8 && bytes[0] == 0x89 && bytes[1] == 0x50 && bytes[2] == 0x4E && bytes[3] == 0x47,
-        ".webp" => bytes.Length >= 12 && bytes[0] == 0x52 && bytes[1] == 0x49 && bytes[2] == 0x46 && bytes[3] == 0x46 &&
-                   bytes[8] == 0x57 && bytes[9] == 0x45 && bytes[10] == 0x42 && bytes[11] == 0x50,
-        _ => false
-    };
 
     [HttpDelete("{id:int}/fotografias/{idFotografia:int}")]
     [ProducesResponseType<ContenidoAdminDto>(StatusCodes.Status200OK)]
@@ -199,6 +180,13 @@ public class AdminContenidosController(
     [ProducesResponseType<IReadOnlyList<NegocioPendienteRevisionDto>>(StatusCodes.Status200OK)]
     public Task<IReadOnlyList<NegocioPendienteRevisionDto>> ListarNegociosPendientes(CancellationToken ct) =>
         colaboradores.ListarPendientesRevisionAsync(ct);
+
+    /// <summary>Consulta el detalle completo de un negocio (ficha, ubicación, horarios y fotografías).</summary>
+    [HttpGet("negocios/{id:int}")]
+    [ProducesResponseType<NegocioColaboradorDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public Task<NegocioColaboradorDto> ObtenerNegocio(int id, CancellationToken ct) =>
+        colaboradores.ObtenerDetalleAdminAsync(id, ct);
 
     /// <summary>Aprueba los cambios propuestos por un colaborador y publica el negocio.</summary>
     [HttpPost("negocios/{id:int}/aprobar")]

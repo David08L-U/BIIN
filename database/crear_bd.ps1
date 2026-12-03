@@ -41,7 +41,8 @@ $scripts = @(
     'database/schema/004_vistas.sql',
     'database/schema/005_verificacion_correo.sql',
     'database/schema/006_colaboradores_negocios.sql',
-    'database/schema/008_combis_operador.sql',
+    'database/schema/008_fotos_perfil_y_recursos.sql',
+    'database/schema/009_combis_operador.sql',
     'database/triggers/001_reglas.sql',
     'database/seed/001_catalogos.sql'
 )

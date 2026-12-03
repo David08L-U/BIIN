@@ -40,6 +40,20 @@ public class ColaboradorNegociosService(
         return JsonSerializer.Serialize(detalles, JsonOpciones);
     }
 
+    public async Task<NegocioColaboradorDto> ObtenerDetalleAdminAsync(
+        int idNegocio,
+        CancellationToken ct = default)
+    {
+        if (idNegocio <= 0)
+            throw new ReglaNegocioException("El identificador del negocio debe ser mayor a cero.");
+
+        var negocio = await ConsultaBase()
+            .SingleOrDefaultAsync(n => n.IdRecurso == idNegocio, ct)
+            ?? throw new NoEncontradoException("Negocio no encontrado.");
+
+        return MapearColaborador(negocio);
+    }
+
     public async Task<IReadOnlyList<NegocioColaboradorDto>> ListarAsignadosAsync(
         int idUsuario,
         bool esAdmin,
@@ -299,6 +313,16 @@ public class ColaboradorNegociosService(
             new { origen = "colaborador", estadoRevision = "pendiente", titulo });
         await db.SaveChangesAsync(ct);
         return MapearColaborador(negocio);
+    }
+
+    public async Task AsegurarPuedeGestionarAsync(int idUsuario, bool esAdmin, int idNegocio, CancellationToken ct = default)
+    {
+        if (idNegocio <= 0)
+            throw new ReglaNegocioException("El identificador del negocio debe ser mayor a cero.");
+        var existe = await db.Negocios.AsNoTracking().AnyAsync(n => n.IdRecurso == idNegocio, ct);
+        if (!existe)
+            throw new NoEncontradoException("Negocio no encontrado.");
+        await AsegurarAutorizadoAsync(idUsuario, esAdmin, idNegocio, ct);
     }
 
     private async Task AsegurarAutorizadoAsync(int idUsuario, bool esAdmin, int idNegocio, CancellationToken ct)

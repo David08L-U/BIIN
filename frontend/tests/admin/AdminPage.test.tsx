@@ -189,18 +189,19 @@ describe('panel de administración (/admin, RF12 / CU-12)', () => {
     expect(listaAdministradores).toHaveTextContent('Carla Admin')
     expect(listaOperadores).toHaveTextContent('Diego Chofer')
 
-    // La lista solo muestra información + botón Inspeccionar (sin botones de roles ni desactivar expuestos)
+    // La lista solo muestra información + enlace Inspeccionar (sin botones de roles ni desactivar expuestos)
     expect(screen.queryByRole('button', { name: 'Desactivar' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Asignar negocios' })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Inspeccionar a Beto Negocio' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Inspeccionar a Beto Negocio' })).toHaveAttribute('href', '/admin/usuarios/2')
 
     fireEvent.click(screen.getByRole('tab', { name: 'Operadores (1)' }))
     expect(screen.getByRole('list', { name: 'Lista de Operadores' })).toHaveTextContent('Diego Chofer')
     expect(screen.queryByRole('list', { name: 'Lista de Viajeros' })).not.toBeInTheDocument()
   })
 
-  it('abre el modal de inspección para ver roles, negocios y rutas y desactivar pertenencias', async () => {
+  it('navega a /admin/usuarios/:idUsuario y a /admin/usuarios/:idUsuario/negocios/:idNegocio para inspeccionar y editar a fondo', async () => {
     let estadoNegocio: 'publicado' | 'archivado' = 'publicado'
+    let tituloNegocio = 'Cocina Izamal'
     let rutaActiva = true
     const fetch = simularApi((url, init) => {
       if (url.pathname === '/api/admin/usuarios') {
@@ -225,12 +226,51 @@ describe('panel de administración (/admin, RF12 / CU-12)', () => {
           fechaRegistro: '2026-11-29T12:00:00Z',
           roles: ['colaborador', 'operador', 'viajero'],
           negociosColaborados: [
-            { idNegocio: 15, titulo: 'Cocina Izamal', estadoPublicacion: estadoNegocio, estadoRevision: 'aprobado', abiertoHoy: true },
+            { idNegocio: 15, titulo: tituloNegocio, estadoPublicacion: estadoNegocio, estadoRevision: 'aprobado', abiertoHoy: true },
           ],
           rutasOperadas: [
             { idRuta: 7, codigo: 'MER-IZA', titulo: 'Mérida a Izamal', activa: rutaActiva, estadoPublicacion: rutaActiva ? 'publicado' : 'archivado' },
           ],
         }
+      }
+      if (url.pathname === '/api/admin/contenidos/negocios/15' && (!init.method || init.method === 'GET')) {
+        return {
+          idRecurso: 15,
+          titulo: tituloNegocio,
+          descripcion: 'Comida yucateca tradicional',
+          telefono: '9991234567',
+          precioMinimoAprox: 120,
+          precioMaximoAprox: 250,
+          estadoPublicacion: estadoNegocio,
+          estadoRevision: 'aprobado',
+          motivoRechazo: null,
+          abiertoHoy: true,
+          ubicacion: {
+            idUbicacion: 3,
+            direccionReferencia: 'Calle 31 #100',
+            latitud: 20.933,
+            longitud: -89.018,
+            idLocalidad: 2,
+            localidad: 'Izamal',
+            idMunicipio: 2,
+            municipio: 'Izamal',
+          },
+          categorias: [{ idCategoria: 1, nombre: 'Gastronomía' }],
+          fotografias: [],
+          horarios: [{ diaSemana: 1, horaApertura: '09:00:00', horaCierre: '18:00:00' }],
+          actualizadoEn: '2026-11-29T12:00:00Z',
+        }
+      }
+      if (url.pathname === '/api/admin/contenidos/negocios/15' && init.method === 'PUT') {
+        const body = JSON.parse(String(init.body))
+        tituloNegocio = body.titulo
+        return { idRecurso: 15, titulo: tituloNegocio }
+      }
+      if (url.pathname === '/api/catalogos/categorias') {
+        return [{ idCategoria: 1, nombre: 'Gastronomía', totalRecursos: 5 }]
+      }
+      if (url.pathname === '/api/admin/localidades/2/ubicaciones') {
+        return [{ idUbicacion: 3, direccionReferencia: 'Calle 31 #100', latitud: 20.933, longitud: -89.018, idLocalidad: 2, localidad: 'Izamal', idMunicipio: 2, municipio: 'Izamal' }]
       }
       if (url.pathname === '/api/admin/contenidos/15/archivar' && init.method === 'POST') {
         estadoNegocio = 'archivado'
@@ -244,26 +284,106 @@ describe('panel de administración (/admin, RF12 / CU-12)', () => {
       return pagina([])
     })
 
-    montar(<AdminPage />, '/admin/:seccion', '/admin/usuarios', contextoAdmin())
-    const botonesInspeccionar = await screen.findAllByRole('button', { name: 'Inspeccionar a Andrey Canul' })
-    fireEvent.click(botonesInspeccionar[0])
+    const { router } = montar(<AdminPage />, '/admin/:seccion', '/admin/usuarios', contextoAdmin(), [
+      { path: '/admin/usuarios/:idUsuario/negocios/:idNegocio', element: <AdminPage /> },
+      { path: '/admin/usuarios/:idUsuario', element: <AdminPage /> },
+    ])
+    const enlacesInspeccionar = await screen.findAllByRole('link', { name: 'Inspeccionar a Andrey Canul' })
+    fireEvent.click(enlacesInspeccionar[0])
 
-    expect(await screen.findByRole('dialog', { name: 'Andrey Canul' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/admin/usuarios/2')
+    expect(await screen.findByRole('heading', { name: 'Andrey Canul' })).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(await screen.findByText('#15 · Cocina Izamal')).toBeInTheDocument()
     expect(screen.getByText('MER-IZA · Mérida a Izamal')).toBeInTheDocument()
-
-    fireEvent.click(screen.getByRole('button', { name: 'Desactivar negocio' }))
-    expect(await screen.findByText('Negocio "Cocina Izamal" desactivado.')).toBeInTheDocument()
-    expect(fetch.mock.calls.some(c => c[0] === '/api/admin/contenidos/15/archivar' && c[1]?.method === 'POST')).toBe(true)
 
     fireEvent.click(screen.getByRole('button', { name: 'Desactivar ruta' }))
     expect(await screen.findByText('Ruta MER-IZA desactivada.')).toBeInTheDocument()
     expect(fetch.mock.calls.some(c => c[0] === '/api/admin/rutas/7/archivar' && c[1]?.method === 'POST')).toBe(true)
+
+    fireEvent.click(screen.getByRole('link', { name: 'Inspeccionar y editar negocio' }))
+    expect(router.state.location.pathname).toBe('/admin/usuarios/2/negocios/15')
+    expect(await screen.findByRole('heading', { name: 'Cocina Izamal' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: '← Volver al usuario' })).toHaveAttribute('href', '/admin/usuarios/2')
+
+    fireEvent.change(screen.getByLabelText('Nombre del negocio'), { target: { value: 'Cocina Izamal Renovada' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios del negocio' }))
+    expect(await screen.findByText('Ficha del negocio actualizada.')).toBeInTheDocument()
+    expect(fetch.mock.calls.some(c => c[0] === '/api/admin/contenidos/negocios/15' && c[1]?.method === 'PUT')).toBe(true)
+  })
+
+  it('permite inspeccionar y editar un lugar con vista previa en vivo en /admin/lugares/:idLugar', async () => {
+    let tituloLugar = 'Cenote Santa Rosa'
+    const fetch = simularApi((url, init) => {
+      if (url.pathname === '/api/admin/contenidos/88/detalle') {
+        return {
+          idRecurso: 88,
+          tipo: 'lugar',
+          titulo: tituloLugar,
+          descripcion: 'Cenote de aguas cristalinas en Homún.',
+          estadoPublicacion: 'pendiente',
+          creador: 'Admin BIIN',
+          revisor: null,
+          fechaRevision: null,
+          actualizadoEn: '2026-12-01T12:00:00Z',
+          ubicacion: {
+            idUbicacion: 5,
+            direccionReferencia: 'Km 2 carretera a Cuzamá',
+            latitud: 20.74,
+            longitud: -89.28,
+            idLocalidad: 4,
+            localidad: 'Homún',
+            idMunicipio: 4,
+            municipio: 'Homún',
+          },
+          categorias: [{ idCategoria: 2, nombre: 'Cenote' }],
+          fotografias: [],
+          horarios: [{ diaSemana: 1, horaApertura: '09:00:00', horaCierre: '17:00:00' }],
+          costoAcceso: 100,
+          condicionesAcceso: 'Chaleco obligatorio',
+          inicioEvento: null,
+          finEvento: null,
+          costoEntrada: null,
+          contactoOrganizador: null,
+          estadoEvento: null,
+        }
+      }
+      if (url.pathname === '/api/admin/contenidos/lugares/88' && init.method === 'PUT') {
+        const body = JSON.parse(String(init.body))
+        tituloLugar = body.titulo
+        return { idRecurso: 88, titulo: tituloLugar }
+      }
+      if (url.pathname === '/api/catalogos/categorias') return [{ idCategoria: 2, nombre: 'Cenote', totalRecursos: 3 }]
+      if (url.pathname === '/api/catalogos/localidades') return [{ idLocalidad: 4, idMunicipio: 4, municipio: 'Homún', nombre: 'Homún' }]
+      if (url.pathname === '/api/admin/localidades/4/ubicaciones') {
+        return [{ idUbicacion: 5, direccionReferencia: 'Km 2 carretera a Cuzamá', latitud: 20.74, longitud: -89.28, idLocalidad: 4, localidad: 'Homún', idMunicipio: 4, municipio: 'Homún' }]
+      }
+      return pagina([])
+    })
+
+    montar(<AdminPage />, '/admin/lugares/:idLugar', '/admin/lugares/88', contextoAdmin())
+    expect(await screen.findByRole('heading', { name: 'Cenote Santa Rosa', level: 1 })).toBeInTheDocument()
+    const vistaPrevia = screen.getByRole('complementary', { name: 'Vista previa de cómo lo verá el viajero' })
+    expect(vistaPrevia).toHaveTextContent('Chaleco obligatorio')
+    expect(vistaPrevia).toHaveTextContent('$100 MXN')
+
+    fireEvent.change(screen.getByLabelText('Título visible para viajeros'), { target: { value: 'Cenote Santa Rosa VIP' } })
+    expect(vistaPrevia).toHaveTextContent('Cenote Santa Rosa VIP')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+    expect(await screen.findByText('Ficha del lugar actualizada.')).toBeInTheDocument()
+    expect(fetch.mock.calls.some(c => c[0] === '/api/admin/contenidos/lugares/88' && c[1]?.method === 'PUT')).toBe(true)
   })
 
   it('muestra 404 cuando se entra a una subruta inexistente de /admin', async () => {
     simularApi(() => pagina([]))
     montar(<AdminPage />, '/admin/:seccion', '/admin/no-existe', contextoAdmin())
+    expect(await screen.findByRole('heading', { name: /Página no encontrada/i })).toBeInTheDocument()
+  })
+
+  it('muestra 404 cuando el id de usuario en /admin/usuarios/:idUsuario no es numérico', async () => {
+    simularApi(() => pagina([]))
+    montar(<AdminPage />, '/admin/usuarios/:idUsuario', '/admin/usuarios/no-es-id', contextoAdmin())
     expect(await screen.findByRole('heading', { name: /Página no encontrada/i })).toBeInTheDocument()
   })
 })
@@ -282,7 +402,7 @@ it('abre una solicitud reciente en la cola real de aprobación', async () => {
   expect(screen.getByRole('button', { name: 'Aprobar y publicar' })).toBeInTheDocument()
 })
 
-it('integra el panel con una sola cabecera y conserva los accesos de cuenta', async () => {
+it('integra el panel conservando la navegación principal y accesos de cuenta sin doble cabecera', async () => {
   simularApi(url => {
     if (url.pathname === '/api/admin/unidades' || url.pathname.endsWith('/pendientes')) return []
     return pagina([])
@@ -296,7 +416,7 @@ it('integra el panel con una sola cabecera y conserva los accesos de cuenta', as
   expect(await screen.findByRole('heading', { name: 'Panel de administración' })).toBeInTheDocument()
   expect(screen.getAllByRole('link', { name: /^BIIN$/ })).toHaveLength(1)
   expect(screen.getByRole('img', { name: 'BIIN' })).toHaveAttribute('src', expect.stringContaining('biin-logo.png'))
-  expect(screen.queryByRole('navigation', { name: 'Navegación principal' })).not.toBeInTheDocument()
+  expect(screen.getByRole('navigation', { name: 'Navegación principal' })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Abrir menú' })).not.toBeInTheDocument()
   expect(screen.getAllByRole('main')).toHaveLength(1)
   expect(screen.queryByRole('link', { name: /Ver sitio público/i })).not.toBeInTheDocument()

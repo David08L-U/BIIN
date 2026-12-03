@@ -1,9 +1,7 @@
 import { useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 import NoEncontradoPage from '../../../components/layout/NoEncontradoPage'
 import { useAuth } from '../../auth/useAuth'
-import { Link } from 'react-router'
-import { SelectorIdioma } from '../../../i18n/SelectorIdioma'
 import LogoBiin from '../../../components/ui/LogoBiin'
 import FotografiaPublicada from '../../../components/ui/FotografiaPublicada'
 import { diasSemana } from '../../../utils/formatoDatos'
@@ -15,6 +13,9 @@ import AdminContenidosPanel from '../components/AdminContenidosPanel'
 import AdminRecorridosPanel from '../components/AdminRecorridosPanel'
 import AdminGeografiaPanel from '../components/AdminGeografiaPanel'
 import AdminUsuariosPanel from '../components/AdminUsuariosPanel'
+import AdminUsuarioInspector from '../components/AdminUsuarioInspector'
+import AdminNegocioInspector from '../components/AdminNegocioInspector'
+import AdminContenidoInspector from '../components/AdminContenidoInspector'
 import AdminBitacoraPanel from '../components/AdminBitacoraPanel'
 import AdminCorreoPanel from '../components/AdminCorreoPanel'
 import '../../../styles/admin.css'
@@ -68,13 +69,39 @@ const SUBRUTAS_ADMIN = new Set<PestanaAdmin>([
   'correo',
 ])
 
-/** Panel principal de administración BIIN (/admin y /admin/:seccion, RF12 / CU-12 / RNF04). */
+function parsearIdPositivo(valor?: string): number | null {
+  if (!valor || !/^\d+$/.test(valor)) return null
+  const num = Number(valor)
+  return Number.isSafeInteger(num) && num > 0 ? num : null
+}
+
+/** Panel principal de administración BIIN (/admin y subrutas jerárquicas, RF12 / CU-12 / RNF04). */
 export default function AdminPage() {
   const { usuario, cerrarSesion } = useAuth()
-  const { seccion } = useParams()
+  const { seccion, idUsuario, idNegocio, idLugar, idEvento } = useParams()
   const navegar = useNavigate()
-  const seccionInvalida = seccion !== undefined && !SUBRUTAS_ADMIN.has(seccion as PestanaAdmin)
-  const pestana: PestanaAdmin = seccion === undefined ? 'resumen' : (seccion as PestanaAdmin)
+  const idUsuarioNum = idUsuario !== undefined ? parsearIdPositivo(idUsuario) : null
+  const idNegocioNum = idNegocio !== undefined ? parsearIdPositivo(idNegocio) : null
+  const idLugarNum = idLugar !== undefined ? parsearIdPositivo(idLugar) : null
+  const idEventoNum = idEvento !== undefined ? parsearIdPositivo(idEvento) : null
+  const esInspeccionUsuario = idUsuario !== undefined && idNegocio === undefined
+  const esInspeccionNegocio = idNegocio !== undefined
+  const esInspeccionLugar = idLugar !== undefined
+  const esInspeccionEvento = idEvento !== undefined
+  const esInspeccion = esInspeccionUsuario || esInspeccionNegocio || esInspeccionLugar || esInspeccionEvento
+  const seccionInvalida =
+    (idUsuario !== undefined && idUsuarioNum === null) ||
+    (idNegocio !== undefined && idNegocioNum === null) ||
+    (idLugar !== undefined && idLugarNum === null) ||
+    (idEvento !== undefined && idEventoNum === null) ||
+    (seccion !== undefined && !SUBRUTAS_ADMIN.has(seccion as PestanaAdmin))
+  const pestana: PestanaAdmin = esInspeccionUsuario || (esInspeccionNegocio && idUsuario !== undefined)
+    ? 'usuarios'
+    : esInspeccionNegocio || esInspeccionLugar || esInspeccionEvento
+      ? 'contenidos'
+      : seccion === undefined
+        ? 'resumen'
+        : (seccion as PestanaAdmin)
   const [conteos, setConteos] = useState<ResumenConteos | null>(null)
   const [pendientes, setPendientes] = useState<NegocioPendienteRevision[] | null>(null)
   const [solicitudId, setSolicitudId] = useState<number | undefined>()
@@ -151,7 +178,6 @@ export default function AdminPage() {
         <div className="admin-cuenta">
           <Link className="admin-usuario" to="/perfil" aria-label="Ver mi perfil"><span aria-hidden="true">{usuario?.nombre?.slice(0, 1).toUpperCase() ?? 'A'}</span>{usuario?.nombre ?? 'Administrador'}</Link>
           <button type="button" className="admin-salir" onClick={salir}>Cerrar sesión</button>
-          <SelectorIdioma />
         </div>
       </header>
 
@@ -187,18 +213,20 @@ export default function AdminPage() {
         )}
       </div>
 
-      <header className="admin-header admin-panel-heading">
-        <div>
-          <p className="admin-eyebrow">{esSistema ? 'SISTEMA · GESTIÓN DE LA PLATAFORMA' : 'GESTIÓN DE LA PLATAFORMA'}</p>
-          <h1 id="admin-titulo">{tituloActual}</h1>
-          <p>{pestana === 'resumen' ? 'Una vista de BIIN: su comunidad, sus rutas y los negocios por descubrir.' : 'Consulta y administra la información de este módulo.'}</p>
-        </div>
-        {pestana === 'resumen' && (
-          <button type="button" className="admin-btn admin-btn--primario" onClick={() => revisar()}>
-            Revisar contenidos
-          </button>
-        )}
-      </header>
+      {!esInspeccion && (
+        <header className="admin-header admin-panel-heading">
+          <div>
+            <p className="admin-eyebrow">{esSistema ? 'SISTEMA · GESTIÓN DE LA PLATAFORMA' : 'GESTIÓN DE LA PLATAFORMA'}</p>
+            <h1 id="admin-titulo">{tituloActual}</h1>
+            <p>{pestana === 'resumen' ? 'Una vista de BIIN: su comunidad, sus rutas y los negocios por descubrir.' : 'Consulta y administra la información de este módulo.'}</p>
+          </div>
+          {pestana === 'resumen' && (
+            <button type="button" className="admin-btn admin-btn--primario" onClick={() => revisar()}>
+              Revisar contenidos
+            </button>
+          )}
+        </header>
+      )}
 
       {pestana === 'resumen' && (
         <section className="admin-card" aria-labelledby="admin-resumen-titulo">
@@ -261,14 +289,26 @@ export default function AdminPage() {
         </li>)}</ul>
       </section>}
 
-      {pestana === 'rutas' && <AdminRutasPanel />}
-      {pestana === 'operacion' && <AdminOperacionPanel />}
-      {pestana === 'contenidos' && <AdminContenidosPanel idSolicitud={solicitudId} />}
-      {pestana === 'recorridos' && <AdminRecorridosPanel />}
-      {pestana === 'geografia' && <AdminGeografiaPanel />}
-      {pestana === 'usuarios' && <AdminUsuariosPanel />}
-      {esSistema && subSistema === 'bitacora' && <AdminBitacoraPanel />}
-      {esSistema && subSistema === 'correo' && <AdminCorreoPanel />}
+      {esInspeccionNegocio && idNegocioNum !== null && (
+        <AdminNegocioInspector idNegocio={idNegocioNum} idUsuario={idUsuarioNum ?? undefined} />
+      )}
+      {esInspeccionLugar && idLugarNum !== null && (
+        <AdminContenidoInspector idContenido={idLugarNum} tipoEsperado="lugar" />
+      )}
+      {esInspeccionEvento && idEventoNum !== null && (
+        <AdminContenidoInspector idContenido={idEventoNum} tipoEsperado="evento" />
+      )}
+      {esInspeccionUsuario && idUsuarioNum !== null && (
+        <AdminUsuarioInspector idUsuario={idUsuarioNum} />
+      )}
+      {!esInspeccion && pestana === 'rutas' && <AdminRutasPanel />}
+      {!esInspeccion && pestana === 'operacion' && <AdminOperacionPanel />}
+      {!esInspeccion && pestana === 'contenidos' && <AdminContenidosPanel idSolicitud={solicitudId} />}
+      {!esInspeccion && pestana === 'recorridos' && <AdminRecorridosPanel />}
+      {!esInspeccion && pestana === 'geografia' && <AdminGeografiaPanel />}
+      {!esInspeccion && pestana === 'usuarios' && <AdminUsuariosPanel />}
+      {!esInspeccion && esSistema && subSistema === 'bitacora' && <AdminBitacoraPanel />}
+      {!esInspeccion && esSistema && subSistema === 'correo' && <AdminCorreoPanel />}
     </section>
   )
 }
