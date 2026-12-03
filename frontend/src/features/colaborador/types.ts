@@ -15,6 +15,22 @@ export interface HorarioVisitaColaborador {
   horaCierre: string
 }
 
+export interface OpinionRecienteNegocio {
+  idOpinion: number
+  autor: string
+  fecha: string
+  comentario: string
+  estrellas: number
+  fotos: number[]
+}
+
+export interface ResumenActividadNegocio {
+  promedioCalificacion: number | null
+  totalOpiniones: number
+  totalFavoritos: number
+  opinionesRecientes: OpinionRecienteNegocio[]
+}
+
 export interface NegocioColaborador {
   idRecurso: number
   titulo: string
@@ -40,6 +56,7 @@ export interface NegocioColaborador {
   fotografias: Array<{ idFotografia: number; urlArchivo: string; textoAlternativo: string; orden: number }>
   horarios: HorarioVisitaColaborador[]
   actualizadoEn: string
+  actividad?: ResumenActividadNegocio | null
 }
 
 export interface ActualizarNegocioColaboradorPayload {
@@ -50,6 +67,7 @@ export interface ActualizarNegocioColaboradorPayload {
   precioMaximoAprox: number | null
   detallesGiro: DetallesGiro | null
   horarios?: HorarioVisitaColaborador[]
+  direccionReferencia?: string | null
 }
 
 export interface CrearNegocioColaboradorPayload extends ActualizarNegocioColaboradorPayload {
