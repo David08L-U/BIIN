@@ -29,7 +29,7 @@ export default function PerfilPage() {
       nombre={usuario.nombre}
       correo={usuario.correo}
       accesoGoogle={accesoGoogle}
-      cerrar={() => { cerrarSesion(); navegar('/login', { replace: true }) }}
+      cerrar={() => { cerrarSesion(); navegar('/login', { replace: true, state: null }) }}
       onActualizarPerfil={async datos => {
         const actualizado = await perfilApi.actualizar(datos)
         actualizarUsuario?.({
@@ -42,12 +42,12 @@ export default function PerfilPage() {
       onCambiarContrasena={async datos => {
         await authApi.cambiarContrasena(datos)
         cerrarSesion()
-        navegar('/login', { replace: true })
+        navegar('/login', { replace: true, state: null })
       }}
       onDesactivarCuenta={async contrasenaActual => {
         await perfilApi.desactivarCuenta({ contrasenaActual })
         cerrarSesion()
-        navegar('/login', { replace: true })
+        navegar('/login', { replace: true, state: null })
       }}
     />
   )

@@ -1,11 +1,18 @@
 import { useRef } from 'react'
-import { Link, NavLink, Outlet, useLocation } from 'react-router'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { useAuth } from '../../features/auth/useAuth'
 import { useScrollAlNavegar } from '../../hooks/useScrollAlNavegar'
 import { IndicadorOffline, useInstalacionPwa } from '../../offline'
 import { SelectorIdioma } from '../../i18n/SelectorIdioma'
 import LogoBiin from '../ui/LogoBiin'
 import '../../styles/layout-inicio.css'
+
+function inicialesUsuario(nombre: string): string {
+  const partes = nombre.trim().split(/\s+/).filter(Boolean)
+  if (partes.length === 0) return 'U'
+  if (partes.length === 1) return partes[0].slice(0, 2).toUpperCase()
+  return `${partes[0][0]}${partes[1][0]}`.toUpperCase()
+}
 
 export default function Layout() {
   useScrollAlNavegar()
@@ -14,6 +21,7 @@ export default function Layout() {
   const { puedeInstalar, mostrarGuiaIos, instalando, instalar } = useInstalacionPwa()
   const esNegocio = tieneRol('colaborador')
   const location = useLocation()
+  const navegar = useNavigate()
   const { pathname } = location
   const borradorFuente = /^\/rutas\/(izamal|valladolid|tekit|homun|ticul)(?:\/(?:itinerario|personalizar))?$/.test(pathname)
     ? `${pathname}${location.search}` : undefined
@@ -91,9 +99,16 @@ export default function Layout() {
 
             {cargando ? (
               <span className="biin-sesion-cargando" aria-live="polite">Cargando…</span>
+            ) : usuario ? (
+              <Link className="biin-cuenta-btn" to="/perfil">
+                <span className="biin-cuenta-avatar" aria-hidden="true">
+                  {inicialesUsuario(usuario.nombre)}
+                </span>
+                <span className="biin-cuenta-nombre">{usuario.nombre}</span>
+              </Link>
             ) : (
-              <Link to={usuario ? '/perfil' : '/login'}>
-                {usuario ? usuario.nombre : 'Entrar'}
+              <Link className="biin-cuenta-btn biin-cuenta-btn--acceso" to="/login">
+                Entrar
               </Link>
             )}
           </header>
@@ -246,6 +261,7 @@ export default function Layout() {
             onClick={() => {
               cerrarSesion()
               cerrarMenu()
+              navegar('/login', { replace: true, state: null })
             }}
           >
             Cerrar sesión

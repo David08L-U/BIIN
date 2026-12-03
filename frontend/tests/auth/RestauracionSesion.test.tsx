@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthProvider } from '../../src/features/auth/AuthContext'
+import { limpiarCierreSesion } from '../../src/features/auth/cierreSesionEstado'
 import RutaProtegida from '../../src/features/auth/RutaProtegida'
 import { expiracionJwtEnMs } from '../../src/features/auth/expiracionJwt'
 import { useAuth } from '../../src/features/auth/useAuth'
@@ -45,11 +46,13 @@ function respuestaUsuario(status = 200) {
 describe('restauración de sesión', () => {
   beforeEach(() => {
     localStorage.clear()
+    limpiarCierreSesion()
     vi.stubGlobal('fetch', vi.fn())
   })
 
   afterEach(() => {
     localStorage.clear()
+    limpiarCierreSesion()
     vi.unstubAllGlobals()
   })
 
@@ -111,7 +114,8 @@ describe('restauración de sesión', () => {
       method: 'POST',
       headers: expect.objectContaining({ Authorization: `Bearer ${tokenValido}` }),
     }))
-    expect(router.state.location.state).toEqual({ desde: destino })
+    // Al cerrar sesión manualmente no arrastra la ruta anterior para la siguiente cuenta.
+    expect(router.state.location.state).toBeNull()
   })
 
   it('restaura la identidad cacheada del token vigente al abrir sin conexión y revalida al reconectar', async () => {

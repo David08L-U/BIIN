@@ -221,7 +221,10 @@ it('integra el panel con una sola cabecera y conserva los accesos de cuenta', as
     return pagina([])
   })
   const auth = contextoAdmin()
-  const router = createMemoryRouter([{ element: <Layout />, children: [{ path: '/admin', element: <AdminPage /> }] }], { initialEntries: ['/admin'] })
+  const router = createMemoryRouter([
+    { path: '/login', element: <h1>Acceso</h1> },
+    { element: <Layout />, children: [{ path: '/admin', element: <AdminPage /> }] },
+  ], { initialEntries: ['/admin'] })
   render(<AuthContext.Provider value={auth}><RouterProvider router={router} /></AuthContext.Provider>)
   expect(await screen.findByRole('heading', { name: 'Panel de administración' })).toBeInTheDocument()
   expect(screen.getAllByRole('link', { name: /^BIIN$/ })).toHaveLength(1)
@@ -233,6 +236,9 @@ it('integra el panel con una sola cabecera y conserva los accesos de cuenta', as
   expect(screen.getByRole('link', { name: 'Ver mi perfil' })).toHaveAttribute('href', '/perfil')
   fireEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }))
   expect(auth.cerrarSesion).toHaveBeenCalledTimes(1)
+  expect(await screen.findByRole('heading', { name: 'Acceso' })).toBeInTheDocument()
+  expect(router.state.location.pathname).toBe('/login')
+  expect(router.state.location.state).toBeNull()
 })
 
 it.each(['/', '/rutas', '/mi-viaje'])('mantiene el logo oficial en la cabecera pública de %s', ruta => {

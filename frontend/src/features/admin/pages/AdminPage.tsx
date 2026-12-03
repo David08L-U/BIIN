@@ -128,6 +128,11 @@ export default function AdminPage() {
 
   if (seccionInvalida) return <NoEncontradoPage />
 
+  function salir() {
+    cerrarSesion()
+    navegar('/login', { replace: true, state: null })
+  }
+
   function revisar(id?: number) { setSolicitudId(id); irAPestana('contenidos') }
 
   const esSistema = pestana === 'sistema' || pestana === 'bitacora' || pestana === 'correo'
@@ -145,7 +150,7 @@ export default function AdminPage() {
         <span className="admin-area">Administración</span>
         <div className="admin-cuenta">
           <Link className="admin-usuario" to="/perfil" aria-label="Ver mi perfil"><span aria-hidden="true">{usuario?.nombre?.slice(0, 1).toUpperCase() ?? 'A'}</span>{usuario?.nombre ?? 'Administrador'}</Link>
-          <button type="button" className="admin-salir" onClick={cerrarSesion}>Cerrar sesión</button>
+          <button type="button" className="admin-salir" onClick={salir}>Cerrar sesión</button>
           <SelectorIdioma />
         </div>
       </header>

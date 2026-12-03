@@ -1,6 +1,7 @@
 import Volver from '../../components/ui/Volver'
 import { Navigate, Outlet, useLocation } from 'react-router'
 import type { Rol } from '../../types/auth'
+import { hayCierreSesionReciente } from './cierreSesionEstado'
 import { useAuth } from './useAuth'
 
 /** Pide sesión y, opcionalmente, un rol. */
@@ -37,7 +38,7 @@ export default function RutaProtegida({
       <Navigate
         to="/login"
         replace
-        state={{ desde }}
+        state={hayCierreSesionReciente() ? null : { desde }}
       />
     )
   }
