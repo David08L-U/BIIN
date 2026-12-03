@@ -128,3 +128,15 @@ describe('panel de administración (/admin, RF12 / CU-12)', () => {
     expect(screen.getByRole('button', { name: 'Enviar correo de prueba' })).toBeDisabled()
   })
 })
+
+it('abre una solicitud reciente en la cola real de aprobación', async () => {
+  simularApi(url => {
+    if (url.pathname === '/api/admin/contenidos/negocios/pendientes') return [{ idRecurso: 42, titulo: 'Cocina del pueblo', localidad: 'Izamal', categorias: ['Comida regional'], abiertoHoy: true, estadoRevision: 'pendiente', totalFotografias: 2, horarios: [] }]
+    if (url.pathname === '/api/admin/unidades') return []
+    return pagina([])
+  })
+  montar(<AdminPage />, '/admin', '/admin', contextoAdmin())
+  fireEvent.click(await screen.findByRole('button', { name: 'Revisar solicitud de Cocina del pueblo' }))
+  expect(await screen.findByText('#42 · Cocina del pueblo')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Aprobar y publicar' })).toBeInTheDocument()
+})
