@@ -41,8 +41,17 @@ describe('panel de administración (/admin, RF12 / CU-12)', () => {
     expect(await screen.findByText('12')).toBeInTheDocument()
     expect(screen.getByText('Rutas registradas')).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Bitácora' }))
+    expect(screen.queryByRole('tab', { name: 'Bitácora' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('tab', { name: 'Correo SMTP' })).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Sistema' }))
+    expect(router.state.location.pathname).toBe('/admin/sistema')
+    expect(screen.getByRole('tab', { name: 'Bitácora', selected: true })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Correo SMTP', selected: false })).toBeInTheDocument()
     expect(await screen.findByText('rutas #10')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Ir al formulario' })).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Bitácora' }))
     expect(router.state.location.pathname).toBe('/admin/bitacora')
   })
 
@@ -135,12 +144,54 @@ describe('panel de administración (/admin, RF12 / CU-12)', () => {
     const { router } = montar(<AdminPage />, '/admin', '/admin', contextoAdmin(), [
       { path: '/admin/:seccion', element: <AdminPage /> },
     ])
+    fireEvent.click(screen.getByRole('tab', { name: 'Sistema' }))
     fireEvent.click(screen.getByRole('tab', { name: 'Correo SMTP' }))
     expect(router.state.location.pathname).toBe('/admin/correo')
+    expect(screen.getByRole('tab', { name: 'Sistema', selected: true })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Correo SMTP', selected: true })).toBeInTheDocument()
 
     expect(await screen.findByRole('heading', { name: 'Diagnóstico de correo SMTP' })).toBeInTheDocument()
     expect(await screen.findByText('Sin configurar')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Enviar correo de prueba' })).toBeDisabled()
+  })
+
+  it('agrupa usuarios por rol (viajeros, colaboradores, administradores y operadores) y permite filtrar', async () => {
+    simularApi(url => {
+      if (url.pathname === '/api/admin/usuarios') {
+        return pagina([
+          { idUsuario: 1, nombre: 'Ana Viajera', correo: 'ana@biin.mx', activo: true, fechaRegistro: '2026-11-29T12:00:00Z', roles: ['viajero'], totalRutasOperadas: 0 },
+          { idUsuario: 2, nombre: 'Beto Negocio', correo: 'beto@biin.mx', activo: true, fechaRegistro: '2026-11-29T12:00:00Z', roles: ['colaborador'], totalRutasOperadas: 0, totalNegociosColaborados: 1 },
+          { idUsuario: 3, nombre: 'Carla Admin', correo: 'carla@biin.mx', activo: true, fechaRegistro: '2026-11-29T12:00:00Z', roles: ['administrador'], totalRutasOperadas: 0 },
+          { idUsuario: 4, nombre: 'Diego Chofer', correo: 'diego@biin.mx', activo: true, fechaRegistro: '2026-11-29T12:00:00Z', roles: ['operador'], totalRutasOperadas: 2 },
+        ])
+      }
+      if (url.pathname === '/api/admin/roles') {
+        return [
+          { idRol: 1, nombre: 'viajero' },
+          { idRol: 2, nombre: 'colaborador' },
+          { idRol: 3, nombre: 'administrador' },
+          { idRol: 4, nombre: 'operador' },
+        ]
+      }
+      if (url.pathname === '/api/admin/unidades') return []
+      return pagina([])
+    })
+
+    montar(<AdminPage />, '/admin/:seccion', '/admin/usuarios', contextoAdmin())
+
+    const listaViajeros = await screen.findByRole('list', { name: 'Lista de Viajeros' })
+    const listaColaboradores = screen.getByRole('list', { name: 'Lista de Colaboradores' })
+    const listaAdministradores = screen.getByRole('list', { name: 'Lista de Administradores' })
+    const listaOperadores = screen.getByRole('list', { name: 'Lista de Operadores' })
+
+    expect(listaViajeros).toHaveTextContent('Ana Viajera')
+    expect(listaColaboradores).toHaveTextContent('Beto Negocio')
+    expect(listaAdministradores).toHaveTextContent('Carla Admin')
+    expect(listaOperadores).toHaveTextContent('Diego Chofer')
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Operadores (1)' }))
+    expect(screen.getByRole('list', { name: 'Lista de Operadores' })).toHaveTextContent('Diego Chofer')
+    expect(screen.queryByRole('list', { name: 'Lista de Viajeros' })).not.toBeInTheDocument()
   })
 
   it('muestra 404 cuando se entra a una subruta inexistente de /admin', async () => {
@@ -178,7 +229,7 @@ it('integra el panel con una sola cabecera y conserva los accesos de cuenta', as
   expect(screen.queryByRole('navigation', { name: 'Navegación principal' })).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Abrir menú' })).not.toBeInTheDocument()
   expect(screen.getAllByRole('main')).toHaveLength(1)
-  expect(screen.getByRole('link', { name: 'Ver sitio público ↗' })).toHaveAttribute('href', '/explorar')
+  expect(screen.queryByRole('link', { name: /Ver sitio público/i })).not.toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Ver mi perfil' })).toHaveAttribute('href', '/perfil')
   fireEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }))
   expect(auth.cerrarSesion).toHaveBeenCalledTimes(1)
