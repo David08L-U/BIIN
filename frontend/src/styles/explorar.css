@@ -71,13 +71,15 @@
 .opinion-formulario label { display: grid; gap: 4px; min-width: 0; }
 .opinion-formulario textarea { min-height: 6rem; resize: vertical; }
 .opinion-formulario fieldset { min-width: 0; }
-.opinion-estrellas { display: flex; flex-wrap: wrap; }
-.opinion-estrellas label { display: grid; place-items: center; width: 44px; height: 44px; position: relative; }
-.opinion-estrellas input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; cursor: pointer; }
-.opinion-estrellas span { color: var(--color-secundario-texto); font-size: 25px; }
-.opinion-estrellas input:focus-visible + span { outline: 2px solid var(--color-secundario); outline-offset: 4px; }
+.opinion-estrellas { display: flex; flex-wrap: wrap; gap: 8px; }
+.opinion-formulario .opinion-estrellas label { display: flex; align-items: center; justify-content: center; gap: 0; width: 46px; height: 46px; padding: 0; margin: 0; position: relative; border: 1px solid var(--color-borde); border-radius: 10px; background: var(--color-superficie); cursor: pointer; }
+.opinion-formulario .opinion-estrellas input { position: absolute; opacity: 0; inset: 0; margin: 0; padding: 0; width: 100%; height: 100%; min-height: 0; cursor: pointer; }
+.opinion-formulario .opinion-estrellas span { display: inline-flex; align-items: center; justify-content: center; line-height: 1; color: var(--color-secundario-texto); font-size: 26px; pointer-events: none; transform: translateY(-1px); }
+.opinion-formulario .opinion-estrellas input:focus-visible + span { outline: 2px solid var(--color-secundario); outline-offset: 4px; border-radius: 4px; }
 .opinion-fotos { display: flex; flex-wrap: wrap; gap: 8px; }
-.opinion-fotos img { display: block; width: 100px; max-width: 100%; height: 82px; object-fit: cover; border-radius: 8px; }
+.opinion-foto-btn { padding: 0; border: 0; background: transparent; border-radius: 8px; cursor: zoom-in; overflow: hidden; }
+.opinion-fotos img { display: block; width: 100px; max-width: 100%; height: 82px; object-fit: cover; border-radius: 8px; transition: transform .15s ease; }
+.opinion-foto-btn:hover img { transform: scale(1.03); }
 
 /* Formulario de opiniones: lectura vertical y controles táctiles. */
 .opinion-formulario { gap: 22px; padding: clamp(20px, 4vw, 32px); }
@@ -86,9 +88,7 @@
 .opinion-formulario legend { margin-bottom: 10px; }
 .opinion-formulario .opinion-comentario { display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
 .opinion-formulario textarea { width: 100%; min-height: 160px; padding: 14px 16px; border: 1px solid var(--color-borde); border-radius: 12px; background: var(--color-superficie); color: var(--color-texto); font: inherit; line-height: 1.6; }
-.opinion-estrellas { gap: 8px; }
-.opinion-estrellas label { border: 1px solid var(--color-borde); border-radius: 10px; background: var(--color-superficie); }
-.opinion-estrellas label:has(input:checked) { background: var(--color-acento-suave); border-color: var(--color-acento); }
+.opinion-formulario .opinion-estrellas label:has(input:checked) { background: var(--color-acento-suave); border-color: var(--color-acento); }
 .opinion-adjuntos > p { margin: 0 0 12px; }
 .opinion-formulario .opinion-elegir { position: relative; display: grid; justify-items: center; gap: 8px; padding: 24px 16px; border: 1px dashed var(--color-secundario); border-radius: 12px; background: var(--color-superficie-suave); cursor: pointer; text-align: center; }
 .opinion-elegir > span:first-child { font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }

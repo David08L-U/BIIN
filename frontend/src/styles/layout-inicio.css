@@ -53,6 +53,10 @@
   margin-inline: auto;
 }
 
+.biin-contenido--admin {
+  max-width: 1440px;
+}
+
 .biin-icon {
   font-family: 'Material Symbols Outlined';
   font-weight: normal;

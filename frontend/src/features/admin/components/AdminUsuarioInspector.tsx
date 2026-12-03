@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router'
 import { adminApi } from '../api'
 import type {
   ContenidoAdmin,
@@ -12,9 +13,6 @@ import type {
 
 interface Props {
   idUsuario: number
-  rolesDisponibles: RolAdmin[]
-  onCerrar: () => void
-  onActualizado: () => Promise<void>
 }
 
 function etiquetaEstadoPublicacion(estado?: EstadoPublicacion): string {
@@ -35,9 +33,10 @@ function formatearFechaRegistro(iso: string): string {
   return fecha.toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
-/** Modal de inspección de una cuenta: roles, estado, negocios y rutas asignadas (RF12 / CU-12). */
-export default function AdminUsuarioInspector({ idUsuario, rolesDisponibles, onCerrar, onActualizado }: Props) {
+/** Pantalla completa de inspección de cuenta (/admin/usuarios/:idUsuario, RF12 / CU-12). */
+export default function AdminUsuarioInspector({ idUsuario }: Props) {
   const [detalle, setDetalle] = useState<DetalleUsuarioAdmin | null>(null)
+  const [rolesDisponibles, setRolesDisponibles] = useState<RolAdmin[]>([])
   const [catalogoNegocios, setCatalogoNegocios] = useState<ContenidoAdmin[]>([])
   const [catalogoRutas, setCatalogoRutas] = useState<RutaAdminResumen[]>([])
   const [negocioSeleccionado, setNegocioSeleccionado] = useState('')
@@ -47,29 +46,32 @@ export default function AdminUsuarioInspector({ idUsuario, rolesDisponibles, onC
   const [error, setError] = useState<string | null>(null)
   const [mensaje, setMensaje] = useState<string | null>(null)
 
-  const consultarDetalle = useCallback(async (signal?: AbortSignal) => {
-    const [usuario, negocios, rutas] = await Promise.all([
+  const consultarTodo = useCallback(async (signal?: AbortSignal) => {
+    const [usuario, roles, negocios, rutas] = await Promise.all([
       adminApi.usuarios.obtener(idUsuario, signal),
+      adminApi.usuarios.listarRoles(signal).catch(() => [] as RolAdmin[]),
       adminApi.contenidos.listar({ tipo: 'negocio', tamano: 100 }, signal).catch(() => ({ items: [], total: 0, pagina: 1, tamano: 100 })),
       adminApi.rutas.listar({ tamano: 100 }, signal).catch(() => ({ items: [], total: 0, pagina: 1, tamano: 100 })),
     ])
-    return { usuario, negocios: negocios.items, rutas: rutas.items }
+    return { usuario, roles, negocios: negocios.items, rutas: rutas.items }
   }, [idUsuario])
 
-  const recargarDetalle = useCallback(async (signal?: AbortSignal) => {
-    const datos = await consultarDetalle(signal)
+  const recargar = useCallback(async () => {
+    const datos = await consultarTodo()
     setDetalle(datos.usuario)
+    setRolesDisponibles(datos.roles)
     setCatalogoNegocios(datos.negocios)
     setCatalogoRutas(datos.rutas)
-  }, [consultarDetalle])
+  }, [consultarTodo])
 
   useEffect(() => {
     const controller = new AbortController()
     let activo = true
-    consultarDetalle(controller.signal)
+    consultarTodo(controller.signal)
       .then(datos => {
         if (activo) {
           setDetalle(datos.usuario)
+          setRolesDisponibles(datos.roles)
           setCatalogoNegocios(datos.negocios)
           setCatalogoRutas(datos.rutas)
           setError(null)
@@ -86,15 +88,7 @@ export default function AdminUsuarioInspector({ idUsuario, rolesDisponibles, onC
       activo = false
       controller.abort()
     }
-  }, [consultarDetalle])
-
-  useEffect(() => {
-    const alTecla = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onCerrar()
-    }
-    window.addEventListener('keydown', alTecla)
-    return () => window.removeEventListener('keydown', alTecla)
-  }, [onCerrar])
+  }, [consultarTodo])
 
   const negociosAsignados = useMemo(() => detalle?.negociosColaborados ?? [], [detalle])
   const rutasAsignadas = useMemo(() => detalle?.rutasOperadas ?? [], [detalle])
@@ -115,8 +109,7 @@ export default function AdminUsuarioInspector({ idUsuario, rolesDisponibles, onC
     setGuardando(true)
     try {
       const texto = await accion()
-      await recargarDetalle()
-      await onActualizado()
+      await recargar()
       setMensaje(texto)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo completar la acción.')
@@ -218,41 +211,41 @@ export default function AdminUsuarioInspector({ idUsuario, rolesDisponibles, onC
   const mostrarRutas = Boolean(detalle && (detalle.roles.includes('operador') || rutasAsignadas.length > 0))
 
   return (
-    <div
-      className="admin-modal-backdrop"
-      onClick={e => { if (e.target === e.currentTarget) onCerrar() }}
-    >
-      <div
-        className="admin-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="inspector-usuario-titulo"
-      >
-        <header className="admin-modal-head">
-          <div>
-            <p className="admin-eyebrow">INSPECCIÓN DE CUENTA</p>
-            <h2 id="inspector-usuario-titulo">{detalle ? detalle.nombre : `Usuario #${idUsuario}`}</h2>
-          </div>
-          <button type="button" className="admin-btn" onClick={onCerrar}>Cerrar</button>
-        </header>
+    <div className="admin-inspector-vista">
+      <header className="admin-inspector-top">
+        <div>
+          <p className="admin-eyebrow">USUARIOS Y ROLES · INSPECCIÓN DE CUENTA</p>
+          <h1 id="admin-titulo">{detalle ? detalle.nombre : `Usuario #${idUsuario}`}</h1>
+          {detalle && (
+            <p className="admin-meta">
+              {detalle.correo} · ID #{detalle.idUsuario} · Registro: {formatearFechaRegistro(detalle.fechaRegistro)}
+            </p>
+          )}
+        </div>
+        <div className="admin-actions">
+          <Link className="admin-btn" to="/admin/usuarios">← Volver a usuarios</Link>
+        </div>
+      </header>
 
-        {error && <p className="admin-error" role="alert">{error}</p>}
-        {mensaje && <p className="admin-status" role="status">{mensaje}</p>}
+      {error && <p className="admin-error" role="alert">{error}</p>}
+      {mensaje && <p className="admin-status" role="status">{mensaje}</p>}
+      {cargando && <p role="status">Cargando información de la cuenta…</p>}
 
-        {cargando && <p role="status">Cargando información de la cuenta…</p>}
-
-        {!cargando && detalle && (
-          <div className="admin-modal-body">
-            <section className="admin-inspector-seccion" aria-label="Datos de la cuenta">
+      {!cargando && detalle && (
+        <div className="admin-grid-2">
+          <div className="admin-inspector-col">
+            <section className="admin-card" aria-labelledby="inspector-estado-titulo">
               <div className="admin-item-head">
-                <div>
-                  <p className="admin-inspector-dato"><strong>{detalle.correo}</strong></p>
-                  <p className="admin-meta">ID #{detalle.idUsuario} · Registro: {formatearFechaRegistro(detalle.fechaRegistro)}</p>
-                </div>
+                <h2 id="inspector-estado-titulo">Estado de la cuenta</h2>
                 <span className={`admin-badge ${detalle.activo ? 'admin-badge--ok' : 'admin-badge--off'}`}>
                   {detalle.activo ? 'Activo' : 'Inactivo'}
                 </span>
               </div>
+              <p className="admin-meta">
+                {detalle.activo
+                  ? 'La cuenta puede iniciar sesión y operar con los permisos de sus roles.'
+                  : 'La cuenta está desactivada y no puede iniciar sesión en BIIN.'}
+              </p>
               <div className="admin-actions">
                 <button
                   type="button"
@@ -265,9 +258,9 @@ export default function AdminUsuarioInspector({ idUsuario, rolesDisponibles, onC
               </div>
             </section>
 
-            <section className="admin-inspector-seccion" aria-labelledby="inspector-roles-titulo">
-              <h3 id="inspector-roles-titulo">Roles de la cuenta</h3>
-              <p className="admin-meta">Activa o retira roles. Toda cuenta conserva siempre el rol base de viajero.</p>
+            <section className="admin-card" aria-labelledby="inspector-roles-titulo">
+              <h2 id="inspector-roles-titulo">Roles de la cuenta</h2>
+              <p className="admin-meta">Activa o retira roles. Toda cuenta debe conservar al menos un rol.</p>
               <div className="admin-actions">
                 {rolesDisponibles.map(r => (
                   <button
@@ -283,12 +276,12 @@ export default function AdminUsuarioInspector({ idUsuario, rolesDisponibles, onC
                 ))}
               </div>
             </section>
+          </div>
 
+          <div className="admin-inspector-col">
             {mostrarNegocios && (
-              <section className="admin-inspector-seccion" aria-labelledby="inspector-negocios-titulo">
-                <div className="admin-item-head">
-                  <h3 id="inspector-negocios-titulo">Negocios asignados ({negociosAsignados.length})</h3>
-                </div>
+              <section className="admin-card" aria-labelledby="inspector-negocios-titulo">
+                <h2 id="inspector-negocios-titulo">Negocios asignados ({negociosAsignados.length})</h2>
                 {negociosAsignados.length === 0 ? (
                   <p className="admin-meta">Esta cuenta todavía no tiene negocios asignados.</p>
                 ) : (
@@ -307,6 +300,12 @@ export default function AdminUsuarioInspector({ idUsuario, rolesDisponibles, onC
                             Revisión: {n.estadoRevision} · {n.abiertoHoy ? 'Abierto hoy' : 'Cerrado hoy'}
                           </p>
                           <div className="admin-actions">
+                            <Link
+                              className="admin-btn admin-btn--primario"
+                              to={`/admin/usuarios/${detalle.idUsuario}/negocios/${n.idNegocio}`}
+                            >
+                              Inspeccionar y editar negocio
+                            </Link>
                             <button
                               type="button"
                               className="admin-btn"
@@ -363,10 +362,8 @@ export default function AdminUsuarioInspector({ idUsuario, rolesDisponibles, onC
             )}
 
             {mostrarRutas && (
-              <section className="admin-inspector-seccion" aria-labelledby="inspector-rutas-titulo">
-                <div className="admin-item-head">
-                  <h3 id="inspector-rutas-titulo">Rutas asignadas ({rutasAsignadas.length})</h3>
-                </div>
+              <section className="admin-card" aria-labelledby="inspector-rutas-titulo">
+                <h2 id="inspector-rutas-titulo">Rutas asignadas ({rutasAsignadas.length})</h2>
                 {rutasAsignadas.length === 0 ? (
                   <p className="admin-meta">Este operador todavía no tiene rutas asignadas.</p>
                 ) : (
@@ -436,9 +433,18 @@ export default function AdminUsuarioInspector({ idUsuario, rolesDisponibles, onC
                 )}
               </section>
             )}
+
+            {!mostrarNegocios && !mostrarRutas && (
+              <section className="admin-card" aria-label="Sin pertenencias administrativas">
+                <h2>Pertenencias</h2>
+                <p className="admin-meta">
+                  Esta cuenta no tiene negocios ni rutas asignadas. Si le asignas el rol <strong>colaborador</strong> u <strong>operador</strong>, aquí podrás gestionar sus negocios o rutas.
+                </p>
+              </section>
+            )}
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   )
 }

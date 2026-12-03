@@ -27,6 +27,29 @@ public record ContenidoAdminDto(
     string? Localidad,
     IReadOnlyList<string> Categorias);
 
+/// <summary>Ficha completa editable de un lugar, evento o negocio para vista de inspección administrativa.</summary>
+public record ContenidoAdminDetalleDto(
+    int IdRecurso,
+    TipoRecurso Tipo,
+    string Titulo,
+    string? Descripcion,
+    EstadoPublicacion EstadoPublicacion,
+    string Creador,
+    string? Revisor,
+    DateTime? FechaRevision,
+    DateTime ActualizadoEn,
+    UbicacionDto? Ubicacion,
+    IReadOnlyList<CategoriaResumenDto> Categorias,
+    IReadOnlyList<FotografiaDto> Fotografias,
+    IReadOnlyList<HorarioVisitaDto> Horarios,
+    decimal? CostoAcceso,
+    string? CondicionesAcceso,
+    DateTime? InicioEvento,
+    DateTime? FinEvento,
+    decimal? CostoEntrada,
+    string? ContactoOrganizador,
+    EstadoEvento? EstadoEvento);
+
 public record GuardarNegocioRequest(
     [Required(ErrorMessage = "El título es obligatorio.")]
     [StringLength(150, MinimumLength = 3, ErrorMessage = "El título debe tener entre 3 y 150 caracteres.")]

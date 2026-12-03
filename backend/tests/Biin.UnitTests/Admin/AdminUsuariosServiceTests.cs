@@ -49,7 +49,7 @@ public class AdminUsuariosServiceTests
     }
 
     [Fact]
-    public async Task CrearUsuario_siempre_agrega_viajero_asigna_rutas_y_registra_bitacora_sin_contrasena()
+    public async Task CrearUsuario_respeta_roles_solicitados_asigna_rutas_y_registra_bitacora_sin_contrasena()
     {
         AgregarUsuario(1, "Admin", "admin@biin.test", true, Roles.Viajero, Roles.Administrador);
 
@@ -62,7 +62,7 @@ public class AdminUsuariosServiceTests
 
         Assert.Equal("Chofer Nuevo", creado.Nombre);
         Assert.Equal("chofer@biin.test", creado.Correo);
-        Assert.Equal(["operador", "viajero"], creado.Roles);
+        Assert.Equal([Roles.Operador], creado.Roles);
         Assert.Single(creado.RutasOperadas);
         Assert.Equal("DEMO-MER-HOM", creado.RutasOperadas[0].Codigo);
 
@@ -104,13 +104,22 @@ public class AdminUsuariosServiceTests
         await Assert.ThrowsAsync<ReglaNegocioException>(() =>
             _servicio.ActualizarRolesAsync(1, 1, new ActualizarRolesRequest([Roles.Viajero])));
 
-        // Quitar rol operador limpia sus rutas asignadas y conserva viajero
-        var actualizado = await _servicio.ActualizarRolesAsync(1, 2, new ActualizarRolesRequest([]));
+        // No puede quedar sin ningún rol
+        await Assert.ThrowsAsync<ReglaNegocioException>(() =>
+            _servicio.ActualizarRolesAsync(1, 2, new ActualizarRolesRequest([])));
+
+        // Puede retirar el rol viajero si conserva otro rol (p. ej. colaborador)
+        var colaborador = AgregarUsuario(3, "Negocio", "negocio@biin.test", true, Roles.Viajero, Roles.Colaborador);
+        var soloColaborador = await _servicio.ActualizarRolesAsync(1, colaborador.IdUsuario, new ActualizarRolesRequest([Roles.Colaborador]));
+        Assert.Equal([Roles.Colaborador], soloColaborador.Roles);
+
+        // Quitar rol operador limpia sus rutas asignadas
+        var actualizado = await _servicio.ActualizarRolesAsync(1, 2, new ActualizarRolesRequest([Roles.Viajero]));
         Assert.Equal([Roles.Viajero], actualizado.Roles);
         Assert.Empty(actualizado.RutasOperadas);
         Assert.DoesNotContain(_db.OperadorRutasSet.Items, or => or.IdUsuario == 2);
 
-        var log = Assert.Single(_db.BitacoraAdminSet.Items);
+        var log = _db.BitacoraAdminSet.Items[^1];
         Assert.Equal(AccionesBitacora.Editar, log.Accion);
         Assert.Equal("usuario_rol", log.Tabla);
     }

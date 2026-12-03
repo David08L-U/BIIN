@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
+import { Link } from 'react-router'
 import { adminApi } from '../api'
-import type { RolAdmin, UsuarioAdmin } from '../types'
-import AdminUsuarioInspector from './AdminUsuarioInspector'
+import type { UsuarioAdmin } from '../types'
 
 const GRUPOS_ROLES = [
   { rol: 'viajero', titulo: 'Viajeros' },
@@ -17,10 +17,8 @@ const ROLES_CONOCIDOS = new Set<string>(GRUPOS_ROLES.map(g => g.rol))
 /** Gestión de usuarios, roles, activación e inspección de pertenencias (RF12 / CU-12). */
 export default function AdminUsuariosPanel() {
   const [usuarios, setUsuarios] = useState<UsuarioAdmin[]>([])
-  const [rolesDisponibles, setRolesDisponibles] = useState<RolAdmin[]>([])
   const [busqueda, setBusqueda] = useState('')
   const [filtroGrupo, setFiltroGrupo] = useState<FiltroGrupoRol>('todos')
-  const [usuarioInspeccionadoId, setUsuarioInspeccionadoId] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [mensaje, setMensaje] = useState<string | null>(null)
 
@@ -34,12 +32,8 @@ export default function AdminUsuariosPanel() {
   const cargar = useCallback(async () => {
     setError(null)
     try {
-      const [us, rs] = await Promise.all([
-        adminApi.usuarios.listar({ busqueda, tamano: 100 }),
-        adminApi.usuarios.listarRoles(),
-      ])
+      const us = await adminApi.usuarios.listar({ busqueda, tamano: 100 })
       setUsuarios(us.items)
-      setRolesDisponibles(rs)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudieron cargar los usuarios.')
     }
@@ -47,15 +41,11 @@ export default function AdminUsuariosPanel() {
 
   useEffect(() => {
     let cancelado = false
-    Promise.all([
-      adminApi.usuarios.listar({ busqueda, tamano: 100 }),
-      adminApi.usuarios.listarRoles(),
-    ])
-      .then(([us, rs]) => {
+    adminApi.usuarios.listar({ busqueda, tamano: 100 })
+      .then(us => {
         if (!cancelado) {
           setError(null)
           setUsuarios(us.items)
-          setRolesDisponibles(rs)
         }
       })
       .catch((e) => {
@@ -187,14 +177,13 @@ export default function AdminUsuariosPanel() {
                             {u.totalRutasOperadas > 0 ? ` · ${u.totalRutasOperadas} ${u.totalRutasOperadas === 1 ? 'ruta asignada' : 'rutas asignadas'}` : ''}
                           </p>
                         </div>
-                        <button
-                          type="button"
+                        <Link
                           className="admin-btn admin-btn--primario"
                           aria-label={`Inspeccionar a ${u.nombre}`}
-                          onClick={() => setUsuarioInspeccionadoId(u.idUsuario)}
+                          to={`/admin/usuarios/${u.idUsuario}`}
                         >
                           Inspeccionar
-                        </button>
+                        </Link>
                       </li>
                     )
                   })}
@@ -246,15 +235,6 @@ export default function AdminUsuariosPanel() {
           </div>
         </form>
       </section>
-
-      {usuarioInspeccionadoId !== null && (
-        <AdminUsuarioInspector
-          idUsuario={usuarioInspeccionadoId}
-          rolesDisponibles={rolesDisponibles}
-          onCerrar={() => setUsuarioInspeccionadoId(null)}
-          onActualizado={cargar}
-        />
-      )}
     </div>
   )
 }

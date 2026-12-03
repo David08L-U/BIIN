@@ -92,7 +92,7 @@ public class AdminUsuariosService(IAppDbContext db, IHashContrasena hash, IBitac
         if (await db.Usuarios.AnyAsync(u => u.Correo.ToLower() == correo, ct))
             throw new ConflictoException("Ya existe una cuenta con ese correo.");
 
-        var rolesSolicitados = NormalizarRolesConViajero(req.Roles);
+        var rolesSolicitados = NormalizarRoles(req.Roles);
         var rolesEntidades = await ResolverRolesAsync(rolesSolicitados, ct);
 
         var idRutas = (req.IdRutas ?? []).Distinct().ToList();
@@ -164,7 +164,7 @@ public class AdminUsuariosService(IAppDbContext db, IHashContrasena hash, IBitac
             ?? throw new NoEncontradoException("Usuario no encontrado.");
 
         var rolesAnteriores = usuario.Roles.Select(r => r.Rol.Nombre).OrderBy(n => n).ToList();
-        var rolesSolicitados = NormalizarRolesConViajero(req.Roles);
+        var rolesSolicitados = NormalizarRoles(req.Roles);
         var rolesEntidades = await ResolverRolesAsync(rolesSolicitados, ct);
 
         var teniaAdmin = rolesAnteriores.Contains(Roles.Administrador);
@@ -361,14 +361,16 @@ public class AdminUsuariosService(IAppDbContext db, IHashContrasena hash, IBitac
             .Include(u => u.NegociosColaborados).ThenInclude(cn => cn.Negocio).ThenInclude(n => n.Recurso)
             .SingleOrDefaultAsync(u => u.IdUsuario == idUsuario, ct);
 
-    private static List<string> NormalizarRolesConViajero(IEnumerable<string> roles)
+    private static List<string> NormalizarRoles(IEnumerable<string> roles)
     {
-        var conjunto = new HashSet<string>(StringComparer.Ordinal) { Roles.Viajero };
+        var conjunto = new HashSet<string>(StringComparer.Ordinal);
         foreach (var rol in roles)
         {
             if (!string.IsNullOrWhiteSpace(rol))
                 conjunto.Add(rol.Trim().ToLowerInvariant());
         }
+        if (conjunto.Count == 0)
+            throw new ReglaNegocioException("El usuario debe conservar al menos un rol.");
         return conjunto.OrderBy(n => n).ToList();
     }
 
