@@ -382,7 +382,7 @@
 .operacion-panel p { line-height: 1.5; }
 .operacion-ruta { display: grid; gap: 1rem; }
 .operacion-terminal { display: flex; align-items: center; gap: 1rem; }
-.operacion-terminal > span { padding: .8rem; background: #f6ece3; border-radius: 12px; font-size: 1.8rem; color: #6a432d; }
+.operacion-terminal > .biin-icon { width: 52px; height: 52px; flex: 0 0 52px; display: inline-flex; align-items: center; justify-content: center; padding: 0; background: #f6ece3; border-radius: 12px; font-size: 1.8rem; color: #6a432d; }
 .operacion-terminal p { margin: 0; }
 .operacion-distribucion { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(300px, 1fr); gap: 1rem; align-items: start; }
 .operacion-recorrido { background: #faf5ef; padding: 0; overflow: hidden; --alto-mapa-publicado: 340px; }

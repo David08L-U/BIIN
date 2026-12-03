@@ -221,7 +221,7 @@ export default function PerfilVista({
           <div className="perfil-avatar">
             {datos.foto?.trim() && !fotoFallida
               ? <img src={datos.foto.trim()} alt={`Foto de perfil de ${datos.nombre}`} onError={() => setFotoFallidaUrl(datos.foto ?? null)} />
-              : <span aria-hidden="true">{iniciales}</span>}
+              : <span className="notranslate" translate="no" aria-hidden="true">{iniciales}</span>}
           </div>
           {!demostracion && onSubirFoto && (
             <div className="perfil-avatar-acciones">

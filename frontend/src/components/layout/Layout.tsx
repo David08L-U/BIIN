@@ -96,7 +96,7 @@ export default function Layout() {
               <span className="biin-sesion-cargando" aria-live="polite">Cargando…</span>
             ) : usuario ? (
               <Link className="biin-cuenta-btn" to="/perfil">
-                <span className="biin-cuenta-avatar" aria-hidden="true">
+                <span className="biin-cuenta-avatar notranslate" translate="no" aria-hidden="true">
                   {inicialesUsuario(usuario.nombre)}
                 </span>
                 <span className="biin-cuenta-nombre">{usuario.nombre}</span>
