@@ -110,6 +110,9 @@ public sealed class FakeAppDbContext : IAppDbContext
             foreach (var rc in r.Categorias) rc.IdRecurso = r.IdRecurso;
         }
 
+        foreach (var cn in ColaboradorNegociosSet.Items.Where(cn => cn.IdNegocio == 0))
+            cn.IdNegocio = cn.Negocio.IdRecurso;
+
         var fotos = Set<Fotografia>().Items;
         foreach (var f in fotos.Where(f => f.IdFotografia == 0))
             f.IdFotografia = fotos.Max(x => x.IdFotografia) + 1;

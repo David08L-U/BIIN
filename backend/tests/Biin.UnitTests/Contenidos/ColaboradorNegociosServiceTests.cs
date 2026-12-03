@@ -1,3 +1,4 @@
+using Biin.Application.Interfaces;
 using Biin.Application.DTOs.Admin;
 using Biin.Application.DTOs.Contenidos;
 using Biin.Application.Services;
@@ -138,6 +139,51 @@ public class ColaboradorNegociosServiceTests
             new(6, new(22, 0), new(2, 0)), new(0, new(2, 0), new(4, 0))]);
         Assert.Throws<ReglaNegocioException>(() => Biin.Application.Validators.ValidacionHorariosNegocio.Validar([
             new(6, new(22, 0), new(2, 0)), new(0, new(1, 0), new(4, 0))]));
+    }
+
+    private static CrearNegocioColaboradorRequest Alta() => new(
+        "Nuevo comercio", "Descripción del negocio", "9991234567", 100, 200, 1, [11],
+        Horarios: [new(1, new(9, 0), new(18, 0))]);
+
+    [Fact]
+    public async Task Crear_asigna_al_autor_y_solo_se_publica_tras_aprobacion()
+    {
+        var creado = await _servicio.CrearAsync(20, Alta());
+        Assert.Equal(EstadoRevisionNegocio.Pendiente, creado.EstadoRevision);
+        Assert.Equal(EstadoPublicacion.Pendiente, creado.EstadoPublicacion);
+        Assert.True(creado.AbiertoAhora);
+        Assert.Equal(20.933m, creado.Ubicacion.Latitud);
+        Assert.Single(creado.Horarios);
+        Assert.Contains(_db.ColaboradorNegociosSet.Items, a => a.IdUsuario == 20 && a.IdNegocio == creado.IdRecurso);
+        Assert.Contains(_db.BitacoraAdminSet.Items, e => e.Accion == AccionesBitacora.Crear && e.IdRegistro == creado.IdRecurso.ToString());
+        Assert.Contains(await _servicio.ListarAsignadosAsync(20, false), n => n.IdRecurso == creado.IdRecurso);
+        Assert.Contains(await _servicio.ListarPendientesRevisionAsync(), n => n.IdRecurso == creado.IdRecurso);
+        var aprobado = await _servicio.AprobarNegocioAsync(1, creado.IdRecurso);
+        Assert.Equal(EstadoPublicacion.Publicado, aprobado.EstadoPublicacion);
+    }
+
+    [Fact]
+    public async Task Crear_rechaza_viajero_y_referencias_inexistentes_sin_insertar()
+    {
+        await Assert.ThrowsAsync<AccesoDenegadoException>(() => _servicio.CrearAsync(30, Alta()));
+        await Assert.ThrowsAsync<ReglaNegocioException>(() => _servicio.CrearAsync(20, Alta() with { IdLocalidad = 999 }));
+        await Assert.ThrowsAsync<ReglaNegocioException>(() => _servicio.CrearAsync(20, Alta() with { IdCategorias = [999] }));
+        await Assert.ThrowsAsync<ReglaNegocioException>(() => _servicio.CrearAsync(20, Alta() with { PrecioMaximoAprox = 10 }));
+        await Assert.ThrowsAsync<ReglaNegocioException>(() => _servicio.CrearAsync(20, Alta() with { Latitud = 20 }));
+        await Assert.ThrowsAsync<ReglaNegocioException>(() => _servicio.CrearAsync(20, Alta() with { Latitud = 0, Longitud = 0 }));
+        Assert.Equal(2, _db.Set<Negocio>().Items.Count);
+    }
+
+    [Fact]
+    public async Task Crear_valida_horarios_antes_de_insertar_y_acepta_turnos_nocturnos()
+    {
+        await Assert.ThrowsAsync<ReglaNegocioException>(() => _servicio.CrearAsync(20, Alta() with {
+            Horarios = [new(6, new(22, 0), new(2, 0)), new(0, new(1, 0), new(3, 0))] }));
+        Assert.Equal(2, _db.Set<Negocio>().Items.Count);
+        var creado = await _servicio.CrearAsync(20, Alta() with { Latitud = 21.01m, Longitud = -89.02m,
+            Horarios = [new(6, new(22, 0), new(2, 0))] });
+        Assert.Equal(21.01m, creado.Ubicacion.Latitud);
+        Assert.False(creado.AbiertoAhora);
     }
 
     private void SembrarEscenario()

@@ -132,6 +132,29 @@ describe('MiNegocioPage (Panel de Colaboradores)', () => {
     expect(screen.queryByText(/una línea: día 0-6/)).not.toBeInTheDocument()
   })
 
+  it('crea desde el estado vacío con catálogos y selecciona el negocio pendiente', async () => {
+    vi.spyOn(colaboradorApi, 'listarMisNegocios').mockResolvedValue([])
+    vi.spyOn(colaboradorApi, 'municipios').mockResolvedValue([{ idMunicipio: 1, nombre: 'Izamal' }])
+    vi.spyOn(colaboradorApi, 'categorias').mockResolvedValue([{ idCategoria: 10, nombre: 'Gastronomía' }])
+    vi.spyOn(colaboradorApi, 'localidades').mockResolvedValue([{ idLocalidad: 1, nombre: 'Izamal', idMunicipio: 1, municipio: 'Izamal' }])
+    const crear = vi.spyOn(colaboradorApi, 'crearNegocio').mockResolvedValue({ ...NEGOCIO_MOCK, estadoRevision: 'pendiente', estadoPublicacion: 'pendiente', motivoRechazo: null })
+    const user = userEvent.setup()
+    render(<MiNegocioPage />)
+    await user.click(await screen.findByRole('button', { name: 'Crear mi primer negocio' }))
+    await user.type(await screen.findByLabelText('Nombre del negocio'), 'Cocina Kinich')
+    await user.selectOptions(screen.getByLabelText('Municipio'), '1')
+    await waitFor(() => expect(screen.getByLabelText('Pueblo / localidad')).not.toBeDisabled())
+    await user.selectOptions(screen.getByLabelText('Pueblo / localidad'), '1')
+    await user.click(screen.getByRole('checkbox', { name: 'Gastronomía' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Abierto el Lunes' }))
+    await user.click(screen.getByRole('button', { name: 'Crear negocio y enviar a revisión' }))
+    await waitFor(() => expect(crear).toHaveBeenCalledWith(expect.objectContaining({ titulo: 'Cocina Kinich', idLocalidad: 1, idCategorias: [10], latitud: null, longitud: null,
+      horarios: [{ diaSemana: 1, horaApertura: '09:00:00', horaCierre: '18:00:00' }] })))
+    expect(await screen.findByText(/Negocio creado. En revisión por el admin/)).toBeInTheDocument()
+    expect(screen.getByLabelText('Nombre del negocio')).toHaveValue('Cocina Kinich')
+    expect(screen.getByText('En revisión por el admin')).toBeInTheDocument()
+  })
+
   it('muestra aviso cuando el colaborador aún no tiene negocios asignados', async () => {
     vi.spyOn(colaboradorApi, 'listarMisNegocios').mockResolvedValue([])
     render(<MiNegocioPage />)

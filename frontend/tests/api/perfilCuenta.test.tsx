@@ -27,7 +27,7 @@ describe('experiencia de negocio', () => {
     montar(<PerfilPage />, '/perfil', '/perfil', negocioAuth())
     expect(await screen.findByRole('heading', { name: 'Cocina local' })).toBeInTheDocument()
     expect(screen.getByText('Cuenta de negocio · Colaborador')).toBeInTheDocument()
-    expect(screen.getByText(/Horario sin confirmar · Publicación: publicado · Revisión: pendiente/)).toBeInTheDocument()
+    expect(screen.getByText(/Horario sin confirmar · Publicación: publicado · Revisión: En revisión por el admin/)).toBeInTheDocument()
     for (const titulo of ['Movilidad del mes', 'Último trayecto', 'Itinerarios guardados', 'Favoritos guardados']) expect(screen.queryByText(new RegExp(titulo))).not.toBeInTheDocument()
     expect(fetch.mock.calls.every(c => c[0] === '/api/colaborador/negocios')).toBe(true)
     expect(screen.getByRole('link', { name: 'Gestionar mis negocios' })).toHaveAttribute('href', '/mi-negocio')
