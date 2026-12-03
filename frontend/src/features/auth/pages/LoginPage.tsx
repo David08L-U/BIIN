@@ -219,7 +219,7 @@ export default function LoginPage() {
               disabled={enviando || enviandoGoogle}
               onClick={() => void continuarConGoogle()}
             >
-              <span className="auth-google-icon" aria-hidden="true">G</span>{' '}
+              <span className="auth-google-icon notranslate" translate="no" aria-hidden="true">G</span>{' '}
               {enviandoGoogle ? 'Conectando con Google…' : 'Google'}
             </button>
           </form>

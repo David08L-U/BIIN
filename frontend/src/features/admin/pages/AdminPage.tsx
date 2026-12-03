@@ -176,7 +176,7 @@ export default function AdminPage() {
         <Link className="admin-marca marca-logo" to="/"><LogoBiin tamaño="compacto" /></Link>
         <span className="admin-area">Administración</span>
         <div className="admin-cuenta">
-          <Link className="admin-usuario" to="/perfil" aria-label="Ver mi perfil"><span aria-hidden="true">{usuario?.nombre?.slice(0, 1).toUpperCase() ?? 'A'}</span>{usuario?.nombre ?? 'Administrador'}</Link>
+          <Link className="admin-usuario" to="/perfil" aria-label="Ver mi perfil"><span className="notranslate" translate="no" aria-hidden="true">{usuario?.nombre?.slice(0, 1).toUpperCase() ?? 'A'}</span>{usuario?.nombre ?? 'Administrador'}</Link>
           <button type="button" className="admin-salir" onClick={salir}>Cerrar sesión</button>
         </div>
       </header>
