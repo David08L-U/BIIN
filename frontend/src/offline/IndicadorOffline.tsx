@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Link, useInRouterContext } from 'react-router'
 import { useAuth } from '../features/auth/useAuth'
 import {
   contarElementosOffline,
@@ -22,6 +23,7 @@ import '../styles/offline.css'
 export function IndicadorOffline() {
   const { sinConexion } = useEstadoConexion()
   const { usuario } = useAuth()
+  const enRouter = useInRouterContext()
   const idUsuario = usuario?.idUsuario
   const [resumen, setResumen] = useState<{ rutas: number; itinerarios: number; recorridos: number } | null>(null)
 
@@ -59,6 +61,15 @@ export function IndicadorOffline() {
             El cupo en vivo no se actualiza sin internet.
           </span>
         </div>
+        {enRouter ? (
+          <Link className="offline-ir" to="/mi-viaje">
+            Ver copias guardadas
+          </Link>
+        ) : (
+          <a className="offline-ir" href="/mi-viaje">
+            Ver copias guardadas
+          </a>
+        )}
       </div>
     </div>
   )

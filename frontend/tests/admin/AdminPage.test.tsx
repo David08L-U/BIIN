@@ -31,13 +31,16 @@ describe('panel de administración (/admin, RF12 / CU-12)', () => {
       return pagina([])
     })
 
-    montar(<AdminPage />, '/admin', '/admin', contextoAdmin())
+    const { router } = montar(<AdminPage />, '/admin', '/admin', contextoAdmin(), [
+      { path: '/admin/:seccion', element: <AdminPage /> },
+    ])
     expect(await screen.findByRole('heading', { name: 'Panel de administración' })).toBeInTheDocument()
     expect(await screen.findByText('12')).toBeInTheDocument()
     expect(screen.getByText('Rutas registradas')).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('tab', { name: 'Bitácora' }))
     expect(await screen.findByText('rutas #10')).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/admin/bitacora')
   })
 
   it('permite crear una ruta y publicar desde la pestaña Rutas y tarifas', async () => {
@@ -60,8 +63,11 @@ describe('panel de administración (/admin, RF12 / CU-12)', () => {
       return pagina([])
     })
 
-    montar(<AdminPage />, '/admin', '/admin', contextoAdmin())
+    const { router } = montar(<AdminPage />, '/admin', '/admin', contextoAdmin(), [
+      { path: '/admin/:seccion', element: <AdminPage /> },
+    ])
     fireEvent.click(screen.getByRole('tab', { name: 'Rutas y tarifas' }))
+    expect(router.state.location.pathname).toBe('/admin/rutas')
 
     fireEvent.change(await screen.findByLabelText('Código único'), { target: { value: 'MER-IZA' } })
     fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'Mérida a Izamal' } })
@@ -89,8 +95,11 @@ describe('panel de administración (/admin, RF12 / CU-12)', () => {
       return pagina([])
     })
 
-    montar(<AdminPage />, '/admin', '/admin', contextoAdmin())
+    const { router } = montar(<AdminPage />, '/admin', '/admin', contextoAdmin(), [
+      { path: '/admin/:seccion', element: <AdminPage /> },
+    ])
     fireEvent.click(screen.getByRole('tab', { name: 'Unidades y salidas' }))
+    expect(router.state.location.pathname).toBe('/admin/operacion')
 
     fireEvent.change(await screen.findByLabelText('Identificador de unidad'), { target: { value: 'COMBI-09' } })
     fireEvent.change(screen.getByLabelText('Capacidad (asientos)'), { target: { value: '14' } })
@@ -120,11 +129,20 @@ describe('panel de administración (/admin, RF12 / CU-12)', () => {
       return pagina([])
     })
 
-    montar(<AdminPage />, '/admin', '/admin', contextoAdmin())
+    const { router } = montar(<AdminPage />, '/admin', '/admin', contextoAdmin(), [
+      { path: '/admin/:seccion', element: <AdminPage /> },
+    ])
     fireEvent.click(screen.getByRole('tab', { name: 'Correo SMTP' }))
+    expect(router.state.location.pathname).toBe('/admin/correo')
 
     expect(await screen.findByRole('heading', { name: 'Diagnóstico de correo SMTP' })).toBeInTheDocument()
     expect(await screen.findByText('Sin configurar')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Enviar correo de prueba' })).toBeDisabled()
+  })
+
+  it('muestra 404 cuando se entra a una subruta inexistente de /admin', async () => {
+    simularApi(() => pagina([]))
+    montar(<AdminPage />, '/admin/:seccion', '/admin/no-existe', contextoAdmin())
+    expect(await screen.findByRole('heading', { name: /Página no encontrada/i })).toBeInTheDocument()
   })
 })

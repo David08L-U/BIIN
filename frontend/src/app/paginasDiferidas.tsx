@@ -11,6 +11,12 @@ export const MiViajePage = lazy(() => import('../features/mi-viaje/pages/MiViaje
 export const PerfilPage = lazy(() => import('../features/perfil/pages/PerfilPage'))
 export const VistaPreviaPerfilPage = lazy(() => import('../features/perfil/pages/VistaPreviaPerfilPage'))
 export const ExplorarPage = lazy(() => import('../features/explorar/pages/ExplorarPage'))
+export const ExplorarSegmentoPage = lazy(() =>
+  import('../features/explorar/pages/ExplorarPage').then(m => ({ default: m.ExplorarSegmentoPage })),
+)
+export const ExplorarDetalleJerarquicoPage = lazy(() =>
+  import('../features/explorar/pages/ExplorarPage').then(m => ({ default: m.ExplorarDetalleJerarquicoPage })),
+)
 export const ExplorarDetallePage = lazy(() =>
   import('../features/explorar/pages/ExplorarPage').then(m => ({ default: m.ExplorarDetallePage })),
 )

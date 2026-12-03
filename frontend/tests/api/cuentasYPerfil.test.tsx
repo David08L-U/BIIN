@@ -84,4 +84,21 @@ describe('viajes por cuenta y perfil', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Reintentar itinerarios' }))
     await waitFor(() => expect(screen.getByRole('heading', { name: '[PRUEBA] Mi visita' })).toBeInTheDocument())
   })
+  it('muestra itinerarios y recorridos guardados en IndexedDB dentro de Perfil cuando no hay conexión', async () => {
+    vi.spyOn(offline, 'listarItinerariosOffline').mockResolvedValue([{
+      id: 345, idUsuario: 1, titulo: '[PRUEBA] Viaje offline',
+      datos: { ...itinerario(), actividades: [{ idActividad: 1, orden: 1, idRecurso: 10, tipo: 'lugar', titulo: 'Parada 1', inicioPrevisto: null, finPrevisto: null, notas: null, latitud: null, longitud: null, localidad: null, duracionSugeridaMin: null, trasladoDesdeAnterior: null }] },
+      guardadoEn: '2026-12-02T16:00:00Z', actualizadoEn: '2026-12-02T16:00:00Z',
+    }])
+    vi.spyOn(offline, 'listarRecorridosOffline').mockResolvedValue([{
+      id: 3, titulo: 'Homún: centro y cenotes Santa Bárbara',
+      datos: { idRecorrido: 3, titulo: 'Homún: centro y cenotes Santa Bárbara', descripcion: null, idLocalidadBase: 1, localidadBase: 'Homún', idMunicipio: 1, municipio: 'Homún', duracionTotalMin: 180, actualizadoEn: '2026-12-02T16:00:00Z', etapas: [{ orden: 1, idRecurso: 4, tipo: 'lugar', titulo: 'Parroquia', descripcion: null, duracionSugeridaMin: 45, latitud: null, longitud: null, localidad: 'Homún', fotoPrincipal: null, disponible: true, aviso: null }] },
+      guardadoEn: '2026-12-02T16:00:00Z', actualizadoEn: '2026-12-02T16:00:00Z',
+    }])
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
+    montar(<PerfilPage />, '/perfil', '/perfil')
+    expect(await screen.findByRole('heading', { name: '[PRUEBA] Viaje offline' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Homún: centro y cenotes Santa Bárbara' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Ver ruta de Homún: centro y cenotes Santa Bárbara' })).toHaveAttribute('href', '/recorridos/3/itinerario')
+  })
 })
