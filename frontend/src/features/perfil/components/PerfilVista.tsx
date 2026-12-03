@@ -222,7 +222,7 @@ export default function PerfilVista({
         </div>
       </div>
 
-      {datos.esNegocio ? <section className="perfil-tarjeta" aria-labelledby="perfil-negocios-titulo">
+      {datos.esNegocio ? <section className="perfil-tarjeta perfil-negocios" aria-labelledby="perfil-negocios-titulo">
         <h2 id="perfil-negocios-titulo">Mis negocios asignados</h2>
         <p>Gestiona tu restaurante o comercio local, su publicación y la apertura del día.</p>
         {datos.cargandoNegocios && <p role="status">Cargando negocios…</p>}
