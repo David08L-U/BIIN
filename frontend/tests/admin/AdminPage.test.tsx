@@ -312,6 +312,69 @@ describe('panel de administración (/admin, RF12 / CU-12)', () => {
     expect(fetch.mock.calls.some(c => c[0] === '/api/admin/contenidos/negocios/15' && c[1]?.method === 'PUT')).toBe(true)
   })
 
+  it('permite inspeccionar y editar un lugar con vista previa en vivo en /admin/lugares/:idLugar', async () => {
+    let tituloLugar = 'Cenote Santa Rosa'
+    const fetch = simularApi((url, init) => {
+      if (url.pathname === '/api/admin/contenidos/88/detalle') {
+        return {
+          idRecurso: 88,
+          tipo: 'lugar',
+          titulo: tituloLugar,
+          descripcion: 'Cenote de aguas cristalinas en Homún.',
+          estadoPublicacion: 'pendiente',
+          creador: 'Admin BIIN',
+          revisor: null,
+          fechaRevision: null,
+          actualizadoEn: '2026-12-01T12:00:00Z',
+          ubicacion: {
+            idUbicacion: 5,
+            direccionReferencia: 'Km 2 carretera a Cuzamá',
+            latitud: 20.74,
+            longitud: -89.28,
+            idLocalidad: 4,
+            localidad: 'Homún',
+            idMunicipio: 4,
+            municipio: 'Homún',
+          },
+          categorias: [{ idCategoria: 2, nombre: 'Cenote' }],
+          fotografias: [],
+          horarios: [{ diaSemana: 1, horaApertura: '09:00:00', horaCierre: '17:00:00' }],
+          costoAcceso: 100,
+          condicionesAcceso: 'Chaleco obligatorio',
+          inicioEvento: null,
+          finEvento: null,
+          costoEntrada: null,
+          contactoOrganizador: null,
+          estadoEvento: null,
+        }
+      }
+      if (url.pathname === '/api/admin/contenidos/lugares/88' && init.method === 'PUT') {
+        const body = JSON.parse(String(init.body))
+        tituloLugar = body.titulo
+        return { idRecurso: 88, titulo: tituloLugar }
+      }
+      if (url.pathname === '/api/catalogos/categorias') return [{ idCategoria: 2, nombre: 'Cenote', totalRecursos: 3 }]
+      if (url.pathname === '/api/catalogos/localidades') return [{ idLocalidad: 4, idMunicipio: 4, municipio: 'Homún', nombre: 'Homún' }]
+      if (url.pathname === '/api/admin/localidades/4/ubicaciones') {
+        return [{ idUbicacion: 5, direccionReferencia: 'Km 2 carretera a Cuzamá', latitud: 20.74, longitud: -89.28, idLocalidad: 4, localidad: 'Homún', idMunicipio: 4, municipio: 'Homún' }]
+      }
+      return pagina([])
+    })
+
+    montar(<AdminPage />, '/admin/lugares/:idLugar', '/admin/lugares/88', contextoAdmin())
+    expect(await screen.findByRole('heading', { name: 'Cenote Santa Rosa', level: 1 })).toBeInTheDocument()
+    const vistaPrevia = screen.getByRole('complementary', { name: 'Vista previa de cómo lo verá el viajero' })
+    expect(vistaPrevia).toHaveTextContent('Chaleco obligatorio')
+    expect(vistaPrevia).toHaveTextContent('$100 MXN')
+
+    fireEvent.change(screen.getByLabelText('Título visible para viajeros'), { target: { value: 'Cenote Santa Rosa VIP' } })
+    expect(vistaPrevia).toHaveTextContent('Cenote Santa Rosa VIP')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+    expect(await screen.findByText('Ficha del lugar actualizada.')).toBeInTheDocument()
+    expect(fetch.mock.calls.some(c => c[0] === '/api/admin/contenidos/lugares/88' && c[1]?.method === 'PUT')).toBe(true)
+  })
+
   it('muestra 404 cuando se entra a una subruta inexistente de /admin', async () => {
     simularApi(() => pagina([]))
     montar(<AdminPage />, '/admin/:seccion', '/admin/no-existe', contextoAdmin())

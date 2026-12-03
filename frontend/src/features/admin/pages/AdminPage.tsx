@@ -15,6 +15,7 @@ import AdminGeografiaPanel from '../components/AdminGeografiaPanel'
 import AdminUsuariosPanel from '../components/AdminUsuariosPanel'
 import AdminUsuarioInspector from '../components/AdminUsuarioInspector'
 import AdminNegocioInspector from '../components/AdminNegocioInspector'
+import AdminContenidoInspector from '../components/AdminContenidoInspector'
 import AdminBitacoraPanel from '../components/AdminBitacoraPanel'
 import AdminCorreoPanel from '../components/AdminCorreoPanel'
 import '../../../styles/admin.css'
@@ -77,19 +78,26 @@ function parsearIdPositivo(valor?: string): number | null {
 /** Panel principal de administración BIIN (/admin y subrutas jerárquicas, RF12 / CU-12 / RNF04). */
 export default function AdminPage() {
   const { usuario, cerrarSesion } = useAuth()
-  const { seccion, idUsuario, idNegocio } = useParams()
+  const { seccion, idUsuario, idNegocio, idLugar, idEvento } = useParams()
   const navegar = useNavigate()
   const idUsuarioNum = idUsuario !== undefined ? parsearIdPositivo(idUsuario) : null
   const idNegocioNum = idNegocio !== undefined ? parsearIdPositivo(idNegocio) : null
+  const idLugarNum = idLugar !== undefined ? parsearIdPositivo(idLugar) : null
+  const idEventoNum = idEvento !== undefined ? parsearIdPositivo(idEvento) : null
   const esInspeccionUsuario = idUsuario !== undefined && idNegocio === undefined
   const esInspeccionNegocio = idNegocio !== undefined
+  const esInspeccionLugar = idLugar !== undefined
+  const esInspeccionEvento = idEvento !== undefined
+  const esInspeccion = esInspeccionUsuario || esInspeccionNegocio || esInspeccionLugar || esInspeccionEvento
   const seccionInvalida =
     (idUsuario !== undefined && idUsuarioNum === null) ||
     (idNegocio !== undefined && idNegocioNum === null) ||
+    (idLugar !== undefined && idLugarNum === null) ||
+    (idEvento !== undefined && idEventoNum === null) ||
     (seccion !== undefined && !SUBRUTAS_ADMIN.has(seccion as PestanaAdmin))
   const pestana: PestanaAdmin = esInspeccionUsuario || (esInspeccionNegocio && idUsuario !== undefined)
     ? 'usuarios'
-    : esInspeccionNegocio
+    : esInspeccionNegocio || esInspeccionLugar || esInspeccionEvento
       ? 'contenidos'
       : seccion === undefined
         ? 'resumen'
@@ -205,7 +213,7 @@ export default function AdminPage() {
         )}
       </div>
 
-      {!esInspeccionUsuario && !esInspeccionNegocio && (
+      {!esInspeccion && (
         <header className="admin-header admin-panel-heading">
           <div>
             <p className="admin-eyebrow">{esSistema ? 'SISTEMA · GESTIÓN DE LA PLATAFORMA' : 'GESTIÓN DE LA PLATAFORMA'}</p>
@@ -284,17 +292,23 @@ export default function AdminPage() {
       {esInspeccionNegocio && idNegocioNum !== null && (
         <AdminNegocioInspector idNegocio={idNegocioNum} idUsuario={idUsuarioNum ?? undefined} />
       )}
+      {esInspeccionLugar && idLugarNum !== null && (
+        <AdminContenidoInspector idContenido={idLugarNum} tipoEsperado="lugar" />
+      )}
+      {esInspeccionEvento && idEventoNum !== null && (
+        <AdminContenidoInspector idContenido={idEventoNum} tipoEsperado="evento" />
+      )}
       {esInspeccionUsuario && idUsuarioNum !== null && (
         <AdminUsuarioInspector idUsuario={idUsuarioNum} />
       )}
-      {!esInspeccionUsuario && !esInspeccionNegocio && pestana === 'rutas' && <AdminRutasPanel />}
-      {!esInspeccionUsuario && !esInspeccionNegocio && pestana === 'operacion' && <AdminOperacionPanel />}
-      {!esInspeccionUsuario && !esInspeccionNegocio && pestana === 'contenidos' && <AdminContenidosPanel idSolicitud={solicitudId} />}
-      {!esInspeccionUsuario && !esInspeccionNegocio && pestana === 'recorridos' && <AdminRecorridosPanel />}
-      {!esInspeccionUsuario && !esInspeccionNegocio && pestana === 'geografia' && <AdminGeografiaPanel />}
-      {!esInspeccionUsuario && !esInspeccionNegocio && pestana === 'usuarios' && <AdminUsuariosPanel />}
-      {!esInspeccionUsuario && !esInspeccionNegocio && esSistema && subSistema === 'bitacora' && <AdminBitacoraPanel />}
-      {!esInspeccionUsuario && !esInspeccionNegocio && esSistema && subSistema === 'correo' && <AdminCorreoPanel />}
+      {!esInspeccion && pestana === 'rutas' && <AdminRutasPanel />}
+      {!esInspeccion && pestana === 'operacion' && <AdminOperacionPanel />}
+      {!esInspeccion && pestana === 'contenidos' && <AdminContenidosPanel idSolicitud={solicitudId} />}
+      {!esInspeccion && pestana === 'recorridos' && <AdminRecorridosPanel />}
+      {!esInspeccion && pestana === 'geografia' && <AdminGeografiaPanel />}
+      {!esInspeccion && pestana === 'usuarios' && <AdminUsuariosPanel />}
+      {!esInspeccion && esSistema && subSistema === 'bitacora' && <AdminBitacoraPanel />}
+      {!esInspeccion && esSistema && subSistema === 'correo' && <AdminCorreoPanel />}
     </section>
   )
 }

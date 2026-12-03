@@ -266,6 +266,29 @@ export interface DetalleNegocioAdmin {
   abiertoAhora?: boolean | null
 }
 
+export interface DetalleContenidoAdmin {
+  idRecurso: number
+  tipo: TipoRecursoAdmin
+  titulo: string
+  descripcion: string | null
+  estadoPublicacion: EstadoPublicacion
+  creador: string
+  revisor: string | null
+  fechaRevision: string | null
+  actualizadoEn: string
+  ubicacion: UbicacionAdmin | null
+  categorias: Array<{ idCategoria: number; nombre: string }>
+  fotografias: FotografiaAdmin[]
+  horarios: HorarioVisitaAdmin[]
+  costoAcceso: number | null
+  condicionesAcceso: string | null
+  inicioEvento: string | null
+  finEvento: string | null
+  costoEntrada: number | null
+  contactoOrganizador: string | null
+  estadoEvento: EstadoEventoAdmin | null
+}
+
 export interface NegocioPendienteRevision {
   fotoPrincipal?: string | null
   totalFotografias?: number

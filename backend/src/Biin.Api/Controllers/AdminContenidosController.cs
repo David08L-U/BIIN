@@ -37,6 +37,13 @@ public class AdminContenidosController(
     public Task<ContenidoAdminDto> Obtener(int id, CancellationToken ct) =>
         contenidos.ObtenerAsync(id, ct);
 
+    /// <summary>Devuelve la ficha completa editable de un lugar o evento (ubicación, categorías, horarios, fotos y campos específicos).</summary>
+    [HttpGet("{id:int}/detalle")]
+    [ProducesResponseType<ContenidoAdminDetalleDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public Task<ContenidoAdminDetalleDto> ObtenerDetalle(int id, CancellationToken ct) =>
+        contenidos.ObtenerDetalleAsync(id, ct);
+
     [HttpPost("negocios")]
     [ProducesResponseType<ContenidoAdminDto>(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
