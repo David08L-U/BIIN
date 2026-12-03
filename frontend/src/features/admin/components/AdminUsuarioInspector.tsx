@@ -260,7 +260,7 @@ export default function AdminUsuarioInspector({ idUsuario }: Props) {
 
             <section className="admin-card" aria-labelledby="inspector-roles-titulo">
               <h2 id="inspector-roles-titulo">Roles de la cuenta</h2>
-              <p className="admin-meta">Activa o retira roles. Toda cuenta conserva siempre el rol base de viajero.</p>
+              <p className="admin-meta">Activa o retira roles. Toda cuenta debe conservar al menos un rol.</p>
               <div className="admin-actions">
                 {rolesDisponibles.map(r => (
                   <button

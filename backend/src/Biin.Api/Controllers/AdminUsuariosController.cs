@@ -55,7 +55,7 @@ public class AdminUsuariosController(AdminUsuariosService adminUsuarios) : Contr
         return CreatedAtAction(nameof(ObtenerPorId), new { id = creado.IdUsuario }, creado);
     }
 
-    /// <summary>Reemplaza los roles asignados a un usuario conservando siempre el rol viajero.</summary>
+    /// <summary>Reemplaza los roles asignados a un usuario conservando al menos un rol.</summary>
     [HttpPut("usuarios/{id:int}/roles")]
     [ProducesResponseType<PerfilUsuarioDto>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
