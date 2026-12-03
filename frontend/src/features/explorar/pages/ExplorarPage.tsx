@@ -199,9 +199,9 @@ export default function ExplorarPage() {
 
   return <section className="explorar plan"><header className="explorar-cabecera"><h1>Explorar lugares</h1><p>Descubre lugares, gastronomía, comercios locales y eventos publicados en BIIN.</p></header>
     <div className="explorar-filtros">
-      <label>Buscar pueblo<input type="search" placeholder="Izamal, Homún o Valladolid" value={busquedaPueblo} onChange={e => cambiar('pueblo', e.target.value)} /></label>
+      <label>Buscar localidad<input type="search" placeholder="Mérida, Izamal o Valladolid" value={busquedaPueblo} onChange={e => cambiar('pueblo', e.target.value)} /></label>
       <label>Tipo de contenido<select value={tipo ?? ''} onChange={e => cambiar('tipo', e.target.value)}><option value="">Todos</option><option value="lugar">Lugares</option><option value="negocio">Gastronomía y negocios</option><option value="evento">Eventos</option></select></label>
-      <label>Pueblo o localidad<select value={localidad ?? ''} onChange={e => cambiar('localidad', e.target.value)}>
+      <label>Localidad<select value={localidad ?? ''} onChange={e => cambiar('localidad', e.target.value)}>
         <option value="">{termino ? 'Todas las coincidencias' : 'Todas las localidades'}</option>
         {localidad && !localidades.some(l => l.idLocalidad === localidad) && <option value={localidad}>{params.get('nombrePueblo') ?? visibles[0]?.localidad ?? 'Localidad seleccionada'}</option>}
         {localidades.map(l => <option key={l.idLocalidad} value={l.idLocalidad}>{l.nombre} · {l.municipio}</option>)}
