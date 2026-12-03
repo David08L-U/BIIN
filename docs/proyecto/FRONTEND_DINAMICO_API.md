@@ -41,7 +41,7 @@ La ficha muestra actualización, tarifas por tramo, horarios vigentes, regresos 
 
 Las fechas de actividades se muestran en `America/Merida`. Las entradas se convierten explícitamente desde Yucatán a UTC al enviarse al backend. Los itinerarios pueden consultarse con fechas pasadas; se valida el orden de fechas y el máximo de 60 días.
 
-La descarga JSON de un itinerario incluye fecha de descarga y datos recibidos del servidor; no implementa navegación offline ni actualización automática de esa copia.
+La pantalla del itinerario guardado descarga un PDF A4 con el estado confirmado, horarios en `America/Merida`, actividades y advertencias. Identifica las visitas como A, B, C según el orden actual y, cuando existen coordenadas válidas, incrusta un mapa estático de OpenStreetMap con atribución. Si las teselas no cargan, el PDF conserva la lista de puntos y explica la limitación. El archivo se consulta sin conexión; la copia offline de la cuenta conserva su flujo independiente.
 
 ## Ejecución y revisión
 

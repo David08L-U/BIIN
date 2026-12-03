@@ -2,7 +2,7 @@ import { useRef } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { useAuth } from '../../features/auth/useAuth'
 import { useScrollAlNavegar } from '../../hooks/useScrollAlNavegar'
-import { IndicadorOffline } from '../../offline'
+import { IndicadorOffline, useInstalacionPwa } from '../../offline'
 import { SelectorIdioma } from '../../i18n/SelectorIdioma'
 import LogoBiin from '../ui/LogoBiin'
 import '../../styles/layout-inicio.css'
@@ -11,6 +11,7 @@ export default function Layout() {
   useScrollAlNavegar()
 
   const { usuario, cargando, cerrarSesion, tieneRol } = useAuth()
+  const { puedeInstalar, mostrarGuiaIos, instalando, instalar } = useInstalacionPwa()
   const esNegocio = tieneRol('colaborador')
   const location = useLocation()
   const { pathname } = location
@@ -217,6 +218,26 @@ export default function Layout() {
             <Link to="/admin">Administración</Link>
           )}
         </nav>
+
+        {puedeInstalar && (
+          <button
+            type="button"
+            className="biin-menu-instalar"
+            disabled={instalando}
+            onClick={() => {
+              void instalar().finally(cerrarMenu)
+            }}
+          >
+            {instalando ? 'Instalando…' : 'Instalar app BIIN'}
+          </button>
+        )}
+
+        {mostrarGuiaIos && (
+          <p className="biin-menu-ios-pwa">
+            En iPhone o iPad: toca <strong>Compartir</strong> y elige{' '}
+            <strong>Agregar a pantalla de inicio</strong> para abrir BIIN sin conexión.
+          </p>
+        )}
 
         {usuario ? (
           <button

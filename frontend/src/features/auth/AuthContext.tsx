@@ -6,6 +6,7 @@ import { AuthContext, type AuthContextValor } from './authContextValor'
 import { expiracionJwtEnMs } from './expiracionJwt'
 
 const CLAVE_ORIGEN_ACCESO = 'biin.origenAcceso'
+const CLAVE_USUARIO_RESPALDO = 'biin.usuario'
 
 function leerAccesoGoogle(): boolean {
   try {
@@ -24,6 +25,38 @@ function guardarAccesoGoogle(esGoogle: boolean) {
   }
 }
 
+function leerUsuarioRespaldo(token: string): Usuario | null {
+  try {
+    const expiracion = expiracionJwtEnMs(token)
+    if (expiracion !== null && expiracion + 60_000 < Date.now()) return null
+    const crudo = localStorage.getItem(CLAVE_USUARIO_RESPALDO)
+    if (!crudo) return null
+    const datos = JSON.parse(crudo) as { token?: unknown; usuario?: Usuario }
+    if (datos.token !== token || !datos.usuario || typeof datos.usuario.idUsuario !== 'number') {
+      return null
+    }
+    return datos.usuario
+  } catch {
+    return null
+  }
+}
+
+function guardarUsuarioRespaldo(token: string, usuario: Usuario) {
+  try {
+    localStorage.setItem(CLAVE_USUARIO_RESPALDO, JSON.stringify({ token, usuario }))
+  } catch {
+    // Sin almacenamiento disponible
+  }
+}
+
+function borrarUsuarioRespaldo() {
+  try {
+    localStorage.removeItem(CLAVE_USUARIO_RESPALDO)
+  } catch {
+    // Sin almacenamiento disponible
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [usuario, setUsuario] = useState<Usuario | null>(null)
   const [accesoGoogle, setAccesoGoogle] = useState(() => leerAccesoGoogle())
@@ -33,6 +66,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const reintentarRestauracion = useCallback(async () => {
     const token = tokenAlmacenado.leer()
     if (!token) {
+      borrarUsuarioRespaldo()
       setUsuario(null)
       setErrorRestauracion(null)
       setCargando(false)
@@ -41,16 +75,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     setCargando(true)
     try {
-      setUsuario(await authApi.yo())
+      const actual = await authApi.yo()
+      guardarUsuarioRespaldo(token, actual)
+      setUsuario(actual)
       setErrorRestauracion(null)
     } catch (error) {
       if (error instanceof ApiError && error.estado === 401) {
         tokenAlmacenado.borrar()
+        borrarUsuarioRespaldo()
         setUsuario(null)
         setErrorRestauracion(null)
       } else {
-        // Un fallo transitorio no demuestra que la sesión haya caducado.
-        setErrorRestauracion('No se pudo validar tu sesión. Comprueba la conexión e inténtalo de nuevo.')
+        // Sin conexión o ante fallo transitorio, restaura identidad cacheada del mismo token vigente (RF11 / RNF07).
+        const respaldo = leerUsuarioRespaldo(token)
+        if (respaldo) {
+          setUsuario(respaldo)
+          setErrorRestauracion(null)
+        } else {
+          setErrorRestauracion('No se pudo validar tu sesión. Comprueba la conexión e inténtalo de nuevo.')
+        }
       }
     } finally {
       setCargando(false)
@@ -61,6 +104,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!tokenAlmacenado.leer()) return
     const timer = window.setTimeout(() => void reintentarRestauracion(), 0)
     return () => window.clearTimeout(timer)
+  }, [reintentarRestauracion])
+
+  useEffect(() => {
+    const alReconectar = () => {
+      if (tokenAlmacenado.leer()) void reintentarRestauracion()
+    }
+    window.addEventListener('online', alReconectar)
+    return () => window.removeEventListener('online', alReconectar)
   }, [reintentarRestauracion])
 
   useEffect(() => {
@@ -76,6 +127,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const aplicar = useCallback((respuesta: AuthResponse, esGoogle = false): Usuario => {
     tokenAlmacenado.guardar(respuesta.token)
+    guardarUsuarioRespaldo(respuesta.token, respuesta.usuario)
     guardarAccesoGoogle(esGoogle)
     setAccesoGoogle(esGoogle)
     setUsuario(respuesta.usuario)
@@ -96,13 +148,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       registrarse: (datos) => authApi.registro(datos),
       verificarRegistro: async (datos) => { aplicar(await authApi.verificarRegistro(datos), false) },
       reenviarCodigo: (correo) => authApi.reenviarCodigo(correo),
-      actualizarUsuario: (nuevo) => setUsuario(nuevo),
+      actualizarUsuario: (nuevo) => {
+        const token = tokenAlmacenado.leer()
+        if (nuevo && token) guardarUsuarioRespaldo(token, nuevo)
+        else borrarUsuarioRespaldo()
+        setUsuario(nuevo)
+      },
       cerrarSesion: () => {
         if (tokenAlmacenado.leer()) {
           // Revoca el JWT en el backend (RNF04 / CU-01) antes de limpiar el almacenamiento local.
           void authApi.logout().catch(() => {})
         }
         tokenAlmacenado.borrar()
+        borrarUsuarioRespaldo()
         guardarAccesoGoogle(false)
         setAccesoGoogle(false)
         setUsuario(null)

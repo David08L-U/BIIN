@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { useNavigate, useParams } from 'react-router'
+import NoEncontradoPage from '../../../components/layout/NoEncontradoPage'
 import { useAuth } from '../../auth/useAuth'
 import { Link } from 'react-router'
 import { SelectorIdioma } from '../../../i18n/SelectorIdioma'
@@ -48,18 +50,36 @@ interface ResumenConteos {
   usuarios: number
 }
 
-/** Panel principal de administración BIIN (/admin, RF12 / CU-12 / RNF04). */
+const SUBRUTAS_ADMIN = new Set<PestanaAdmin>([
+  'rutas',
+  'operacion',
+  'contenidos',
+  'recorridos',
+  'geografia',
+  'usuarios',
+  'bitacora',
+  'correo',
+])
+
+/** Panel principal de administración BIIN (/admin y /admin/:seccion, RF12 / CU-12 / RNF04). */
 export default function AdminPage() {
   const { usuario, cerrarSesion } = useAuth()
-  const [pestana, setPestana] = useState<PestanaAdmin>('resumen')
+  const { seccion } = useParams()
+  const navegar = useNavigate()
+  const seccionInvalida = seccion !== undefined && !SUBRUTAS_ADMIN.has(seccion as PestanaAdmin)
+  const pestana: PestanaAdmin = seccion === undefined ? 'resumen' : (seccion as PestanaAdmin)
   const [conteos, setConteos] = useState<ResumenConteos | null>(null)
   const [pendientes, setPendientes] = useState<NegocioPendienteRevision[] | null>(null)
   const [solicitudId, setSolicitudId] = useState<number | undefined>()
   const [errorPendientes, setErrorPendientes] = useState<string | null>(null)
   const [errorResumen, setErrorResumen] = useState<string | null>(null)
 
+  const irAPestana = (id: PestanaAdmin) => {
+    navegar(id === 'resumen' ? '/admin' : `/admin/${id}`)
+  }
+
   useEffect(() => {
-    if (pestana !== 'resumen') return
+    if (seccionInvalida || pestana !== 'resumen') return
     const controlador = new AbortController()
     let activo = true
     Promise.all([
@@ -88,18 +108,20 @@ export default function AdminPage() {
       activo = false
       controlador.abort()
     }
-  }, [pestana])
+  }, [pestana, seccionInvalida])
 
   useEffect(() => {
-    if (pestana !== 'resumen') return
+    if (seccionInvalida || pestana !== 'resumen') return
     const controller = new AbortController()
     adminApi.contenidos.listarPendientesRevision(controller.signal)
       .then(lista => { if (!controller.signal.aborted) { setPendientes(Array.isArray(lista) ? lista : []); setErrorPendientes(null) } })
       .catch(e => { if (!controller.signal.aborted) setErrorPendientes(e instanceof Error ? e.message : 'No se pudieron cargar las solicitudes.') })
     return () => controller.abort()
-  }, [pestana])
+  }, [pestana, seccionInvalida])
 
-  function revisar(id?: number) { setSolicitudId(id); setPestana('contenidos') }
+  if (seccionInvalida) return <NoEncontradoPage />
+
+  function revisar(id?: number) { setSolicitudId(id); irAPestana('contenidos') }
 
   return (
     <section className="admin-page" aria-labelledby="admin-titulo">
@@ -121,7 +143,7 @@ export default function AdminPage() {
             type="button"
             role="tab"
             aria-selected={pestana === p.id}
-            onClick={() => setPestana(p.id)}
+            onClick={() => irAPestana(p.id)}
           >
             {p.etiqueta}{p.id === 'contenidos' && pendientes && pendientes.length > 0 && <span className="admin-contador">{pendientes.length}</span>}
           </button>
@@ -167,16 +189,16 @@ export default function AdminPage() {
             </div>
           </div>
           <div className="admin-actions">
-            <button type="button" className="admin-btn admin-btn--primario" onClick={() => setPestana('rutas')}>
+            <button type="button" className="admin-btn admin-btn--primario" onClick={() => irAPestana('rutas')}>
               Administrar rutas y tarifas
             </button>
-            <button type="button" className="admin-btn" onClick={() => setPestana('operacion')}>
+            <button type="button" className="admin-btn" onClick={() => irAPestana('operacion')}>
               Programar unidades y salidas
             </button>
-            <button type="button" className="admin-btn" onClick={() => setPestana('contenidos')}>
+            <button type="button" className="admin-btn" onClick={() => irAPestana('contenidos')}>
               Revisar y publicar contenidos
             </button>
-            <button type="button" className="admin-btn" onClick={() => setPestana('bitacora')}>
+            <button type="button" className="admin-btn" onClick={() => irAPestana('bitacora')}>
               Consultar bitácora
             </button>
           </div>

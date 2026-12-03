@@ -1,8 +1,8 @@
 import { useEffect } from 'react'
-import { CircleMarker, Polyline, Popup, useMap } from 'react-leaflet'
+import { CircleMarker, Polyline, Popup, Tooltip, useMap } from 'react-leaflet'
 import MapaBase from './MapaBase'
 
-export interface CoordenadaPublicada { latitud: number; longitud: number; nombre?: string; permiteAbordar?: boolean; permiteDescender?: boolean }
+export interface CoordenadaPublicada { latitud: number; longitud: number; nombre?: string; etiqueta?: string; permiteAbordar?: boolean; permiteDescender?: boolean }
 const valida = (p: CoordenadaPublicada) => Number.isFinite(p.latitud) && Number.isFinite(p.longitud) && Math.abs(p.latitud) <= 90 && Math.abs(p.longitud) <= 180
 const colorAbordaje = '#352219'
 const colorDescenso = '#d99520'
@@ -13,8 +13,8 @@ function Encuadre({ puntos }: { puntos: [number, number][] }) {
   return null
 }
 /** El trazo solo se dibuja si la API lo devuelve; nunca une visitas como si fueran calles. RF03. */
-export default function MapaRecorrido({ paradas, trazo = [] }: {
-  paradas: CoordenadaPublicada[]; trazo?: CoordenadaPublicada[]
+export default function MapaRecorrido({ paradas, trazo = [], etiquetasVisita = false }: {
+  paradas: CoordenadaPublicada[]; trazo?: CoordenadaPublicada[]; etiquetasVisita?: boolean
 }) {
   const marcadores = paradas.filter(valida)
   const linea = trazo.filter(valida).map(p => [p.latitud, p.longitud] as [number, number])
@@ -28,7 +28,7 @@ export default function MapaRecorrido({ paradas, trazo = [] }: {
       {marcadores.map((p, i) => {
         const tipo = p.permiteAbordar && !p.permiteDescender ? 'Abordaje' : p.permiteDescender && !p.permiteAbordar ? 'Descenso' : 'Parada'
         const color = tipo === 'Abordaje' ? colorAbordaje : tipo === 'Descenso' ? colorDescenso : '#805638'
-        return <CircleMarker key={`${p.latitud}:${p.longitud}:${i}`} center={[p.latitud, p.longitud]} radius={8} pathOptions={{ color: '#fff', weight: 2, fillColor: color, fillOpacity: 1 }}><Popup>{i + 1}. {p.nombre ?? 'Ubicación publicada'}{esRuta && ` · ${tipo}`}</Popup></CircleMarker>
+        return <CircleMarker key={`${p.latitud}:${p.longitud}:${i}`} center={[p.latitud, p.longitud]} radius={8} pathOptions={{ color: '#fff', weight: 2, fillColor: color, fillOpacity: 1 }}><Popup>{etiquetasVisita ? p.etiqueta : i + 1}. {p.nombre ?? 'Ubicación publicada'}{esRuta && ` · ${tipo}`}</Popup>{etiquetasVisita && <Tooltip permanent direction="top">{p.etiqueta}</Tooltip>}</CircleMarker>
       })}
     </MapaBase>
     {esRuta && <p className="mapa-leyenda"><span><i className="mapa-leyenda-punto mapa-leyenda-abordaje" aria-hidden="true" /> Café: abordar</span><span><i className="mapa-leyenda-punto mapa-leyenda-descenso" aria-hidden="true" /> Amarillo: descender</span></p>}

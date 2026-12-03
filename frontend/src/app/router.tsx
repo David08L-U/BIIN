@@ -10,8 +10,9 @@ import {
   AdminPage,
   CupoPage,
   DetalleRutaPage,
-  ExplorarDetallePage,
+  ExplorarDetalleJerarquicoPage,
   ExplorarPage,
+  ExplorarSegmentoPage,
   ItinerarioGuardadoPage,
   LoginPage,
   MiNegocioPage,
@@ -56,6 +57,12 @@ export const router = createBrowserRouter([
       { path: 'rutas/:id/personalizar', element: conSuspenso(<PlanificadorPage modo="personalizado" />) },
       { path: 'recorridos/:idRecorrido/itinerario', element: conSuspenso(<PlanificadorPage modo="recomendado" />) },
       { path: 'recorridos/:idRecorrido/personalizar', element: conSuspenso(<PlanificadorPage modo="personalizado" />) },
+      { path: 'recorridos/personalizar', element: conSuspenso(<PlanificadorPage modo="personalizado" />) },
+      { path: 'recorridos/:idRecorrido', element: conSuspenso(<PlanificadorPage modo="recomendado" />) },
+      {
+        path: 'recorridos',
+        element: conSuspenso(<PlanificadorPage modo="recomendado" />),
+      },
       {
         path: 'login',
         element: conSuspenso(<LoginPage />),
@@ -68,14 +75,10 @@ export const router = createBrowserRouter([
         path: 'privacidad',
         element: conSuspenso(<PrivacidadPage />),
       },
-      { path: 'explorar/:tipo/:id', element: conSuspenso(<ExplorarDetallePage />) },
-      { path: 'explorar/lugares/:destino/:id', element: conSuspenso(<ExplorarDetallePage />) },
+      { path: 'explorar/:categoria/:destino/:id', element: conSuspenso(<ExplorarDetalleJerarquicoPage />) },
+      { path: 'explorar/:categoria/:segmento', element: conSuspenso(<ExplorarSegmentoPage />) },
+      { path: 'explorar/:categoria', element: conSuspenso(<ExplorarPage />) },
       { path: 'explorar', element: conSuspenso(<ExplorarPage />) },
-      {
-        path: 'recorridos',
-        element: conSuspenso(<PlanificadorPage modo="recomendado" />),
-      },
-      { path: 'recorridos/personalizar', element: conSuspenso(<PlanificadorPage modo="personalizado" />) },
       {
         path: 'asistente',
         element: conSuspenso(
@@ -124,6 +127,10 @@ export const router = createBrowserRouter([
         children: [
           {
             path: 'admin',
+            element: conSuspenso(<AdminPage />),
+          },
+          {
+            path: 'admin/:seccion',
             element: conSuspenso(<AdminPage />),
           },
         ],

@@ -34,6 +34,15 @@
   color: #fde68a;
 }
 
+.offline-ir {
+  margin-left: auto;
+  flex-shrink: 0;
+  color: #fde68a;
+  font-weight: 700;
+  text-decoration: underline;
+  white-space: nowrap;
+}
+
 .offline-accion {
   display: flex;
   flex-wrap: wrap;
@@ -107,4 +116,35 @@
 
 .offline-eliminar .boton--secundario:hover:enabled {
   background: var(--color-superficie-suave);
+}
+
+.biin-menu-instalar {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: var(--radio, 8px);
+  border: 1px solid var(--color-secundario, #b94d32);
+  background: var(--color-secundario-suave, #f7e4da);
+  color: var(--color-secundario-texto, #983d26);
+  font-family: inherit;
+  font-size: 0.94rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.biin-menu-instalar:hover:enabled {
+  background: var(--color-secundario, #b94d32);
+  color: #ffffff;
+}
+
+.biin-menu-ios-pwa {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-radius: var(--radio, 8px);
+  background: var(--color-superficie-suave, #faf2e9);
+  border: 1px solid var(--color-borde, #e8ddd2);
+  color: var(--color-texto-suave, #66554b);
+  font-size: 0.84rem;
+  line-height: 1.4;
 }
