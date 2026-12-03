@@ -140,6 +140,20 @@ export default function MiNegocioPage() {
           negocio={negocioActivo}
           guardando={guardando}
           onAlternarDia={() => void alternarAbiertoHoy(negocioActivo)}
+          onSubirFoto={async (archivo, texto) => {
+            setError(null)
+            setAviso(null)
+            const actualizado = await colaboradorApi.subirFoto(negocioActivo.idRecurso, archivo, texto)
+            actualizarEnLista(actualizado)
+            setAviso('Fotografía agregada al negocio.')
+          }}
+          onQuitarFoto={async (idFotografia) => {
+            setError(null)
+            setAviso(null)
+            const actualizado = await colaboradorApi.quitarFoto(negocioActivo.idRecurso, idFotografia)
+            actualizarEnLista(actualizado)
+            setAviso('Fotografía eliminada del negocio.')
+          }}
           onGuardar={async (payload) => {
             setGuardando(true)
             setError(null)

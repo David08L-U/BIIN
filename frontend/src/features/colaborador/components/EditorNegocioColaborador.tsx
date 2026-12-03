@@ -1,11 +1,22 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import HorariosNegocio from './HorariosNegocio'
 import FotografiaPublicada from '../../../components/ui/FotografiaPublicada'
+import VisorFotoFlotante, { type FotoVisor } from '../../../components/ui/VisorFotoFlotante'
 import { diasSemana } from '../../../utils/formatoDatos'
 import { estadoNegocio, useHoraNegocio, validarHorarios } from '../../../utils/estadoNegocio'
 import type { DetallesGiro, HorarioVisitaColaborador, NegocioColaborador } from '../types'
 
 const ETIQUETA_REVISION = { borrador: 'Borrador', pendiente: 'En revisión por el admin', aprobado: 'Aprobado y publicado', rechazado: 'Cambios rechazados' }
+
+function PreviaArchivo({ archivo }: { archivo: File }) {
+  const imgRef = useRef<HTMLImageElement>(null)
+  useEffect(() => {
+    const url = URL.createObjectURL(archivo)
+    if (imgRef.current) imgRef.current.src = url
+    return () => URL.revokeObjectURL(url)
+  }, [archivo])
+  return <img ref={imgRef} alt={archivo.name} className="colab-foto-thumb" />
+}
 
 export default function EditorNegocioColaborador({
   negocio,
@@ -14,9 +25,17 @@ export default function EditorNegocioColaborador({
   onGuardar,
   creando = false,
   camposUbicacion,
+  fotosPendientes = [],
+  onCambiarFotosPendientes,
+  onSubirFoto,
+  onQuitarFoto,
 }: {
   creando?: boolean
   camposUbicacion?: ReactNode
+  fotosPendientes?: File[]
+  onCambiarFotosPendientes?: (fotos: File[]) => void
+  onSubirFoto?: (archivo: File, texto?: string) => Promise<void>
+  onQuitarFoto?: (idFotografia: number) => Promise<void>
   negocio: NegocioColaborador
   guardando: boolean
   onAlternarDia: () => void
@@ -40,6 +59,8 @@ export default function EditorNegocioColaborador({
   const [precioMax, setPrecioMax] = useState(negocio.precioMaximoAprox?.toString() ?? '')
   const [horarios, setHorarios] = useState(() => negocio.horarios.map(h => ({ ...h, horaApertura: h.horaApertura.slice(0, 5), horaCierre: h.horaCierre.slice(0, 5) })))
   const [errorFormulario, setErrorFormulario] = useState('')
+  const [subiendoFoto, setSubiendoFoto] = useState(false)
+  const [visor, setVisor] = useState<{ fotos: FotoVisor[]; indice: number } | null>(null)
   const ubicacion = negocio.ubicacion.localidad === negocio.ubicacion.municipio
     ? negocio.ubicacion.localidad : negocio.ubicacion.localidad + ', ' + negocio.ubicacion.municipio
   const foto = [...negocio.fotografias].sort((a, b) => a.orden - b.orden)[0]
@@ -187,13 +208,111 @@ export default function EditorNegocioColaborador({
 
 
           <HorariosNegocio horarios={horarios} cambiar={h => { setHorarios(h); setErrorFormulario('') }} />
+
+          <fieldset className="colab-fieldset">
+            <legend>Fotografías del negocio</legend>
+            <p className="colab-meta">Agrega fotografías reales de tu negocio (JPG, PNG o WEBP, hasta 5 MB por foto, máximo 8).</p>
+            {negocio.fotografias.length > 0 && (
+              <ul className="colab-fotos-grid" aria-label="Fotografías actuales del negocio">
+                {negocio.fotografias.map((itemFoto, idx) => {
+                  const galeria: FotoVisor[] = negocio.fotografias.map(f => ({
+                    src: f.urlArchivo,
+                    alt: f.textoAlternativo || titulo || 'Fotografía del negocio',
+                  }))
+                  return (
+                    <li key={itemFoto.idFotografia} className="colab-foto-card">
+                      <button
+                        type="button"
+                        className="colab-foto-btn"
+                        aria-label={`Ampliar fotografía ${idx + 1}: ${itemFoto.textoAlternativo || titulo}`}
+                        onClick={() => setVisor({ fotos: galeria, indice: idx })}
+                      >
+                        <img src={itemFoto.urlArchivo} alt="" className="colab-foto-thumb" />
+                      </button>
+                      {!creando && onQuitarFoto && (
+                        <button
+                          type="button"
+                          className="colab-btn-secundario"
+                          disabled={guardando || subiendoFoto}
+                          onClick={() => {
+                            setErrorFormulario('')
+                            setSubiendoFoto(true)
+                            void onQuitarFoto(itemFoto.idFotografia)
+                              .catch(err => setErrorFormulario(err instanceof Error ? err.message : 'No se pudo quitar la fotografía.'))
+                              .finally(() => setSubiendoFoto(false))
+                          }}
+                        >
+                          Quitar foto
+                        </button>
+                      )}
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+
+            {creando && fotosPendientes.length > 0 && (
+              <ul className="colab-fotos-grid" aria-label="Fotografías por subir">
+                {fotosPendientes.map((archivo, idx) => (
+                  <li key={`${archivo.name}:${idx}`} className="colab-foto-card">
+                    <PreviaArchivo archivo={archivo} />
+                    <button
+                      type="button"
+                      className="colab-btn-secundario"
+                      disabled={guardando}
+                      onClick={() => onCambiarFotosPendientes?.(fotosPendientes.filter((_, i) => i !== idx))}
+                    >
+                      Quitar
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            <label className="colab-subir-foto">
+              <span>{subiendoFoto ? 'Subiendo fotografía…' : '+ Agregar fotografías'}</span>
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                multiple={creando}
+                disabled={guardando || subiendoFoto}
+                onChange={e => {
+                  const seleccion = Array.from(e.target.files ?? [])
+                  e.target.value = ''
+                  if (seleccion.length === 0) return
+                  setErrorFormulario('')
+                  if (creando && onCambiarFotosPendientes) {
+                    const combinadas = [...fotosPendientes, ...seleccion].slice(0, 8)
+                    onCambiarFotosPendientes(combinadas)
+                    return
+                  }
+                  if (onSubirFoto) {
+                    setSubiendoFoto(true)
+                    void onSubirFoto(seleccion[0], titulo.trim() || negocio.titulo)
+                      .catch(err => setErrorFormulario(err instanceof Error ? err.message : 'No se pudo subir la fotografía.'))
+                      .finally(() => setSubiendoFoto(false))
+                  }
+                }}
+              />
+            </label>
+          </fieldset>
+
           {errorFormulario && <p role="alert" className="colab-alerta colab-alerta-error">{errorFormulario}</p>}
 
-          <button type="submit" className="colab-btn-primario" disabled={guardando}>
+          <button type="submit" className="colab-btn-primario" disabled={guardando || subiendoFoto}>
             {guardando ? 'Enviando…' : creando ? 'Crear negocio y enviar a revisión' : 'Enviar cambios a revisión'}
           </button>
         </fieldset></form>
       </div>
+
+      {visor && (
+        <VisorFotoFlotante
+          fotos={visor.fotos}
+          indice={visor.indice}
+          onCambiarIndice={nuevo => setVisor(actual => (actual ? { ...actual, indice: nuevo } : null))}
+          onCerrar={() => setVisor(null)}
+        />
+      )}
 
       <aside className="colab-tarjeta colab-preview" aria-label="Vista previa de la ficha pública">
         <p className="colab-eyebrow">Vista previa de la ficha pública</p>

@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router'
 import { useAuth } from '../../auth/useAuth'
 import { useConsultaApi } from '../../../hooks/useConsultaApi'
 import EstadoConsulta from '../../../components/ui/EstadoConsulta'
+import VisorFotoFlotante, { type FotoVisor } from '../../../components/ui/VisorFotoFlotante'
 import { ApiError, api } from '../../../services/api'
 import { fechaHora } from '../../../utils/formatoDatos'
 
@@ -40,6 +41,7 @@ export default function OpinionesViajeros({ idRecurso }: { idRecurso: number }) 
   const [pagina, setPagina] = useState(1)
   const [formulario, setFormulario] = useState<'crear' | 'editar' | null>(null)
   const [aviso, setAviso] = useState('')
+  const [visor, setVisor] = useState<{ fotos: FotoVisor[]; indice: number } | null>(null)
   const ruta = `/explorar/${idRecurso}/opiniones`
   const consulta = useConsultaApi(`opiniones:${idRecurso}:${usuario?.idUsuario}:${pagina}`, async signal => {
     try {
@@ -67,8 +69,32 @@ export default function OpinionesViajeros({ idRecurso }: { idRecurso: number }) 
         <h3>{item.autor}</h3>
         <p><time dateTime={item.fecha}>{fechaHora(item.fecha)}</time> · <span aria-label={`${item.estrellas} de 5 estrellas`}>{'★'.repeat(item.estrellas)}</span></p>
         <p>{item.comentario}</p>
-        <div className="opinion-fotos">{item.fotos.map((id, indice) => <a key={id} href={foto(id)}><img src={foto(id)} alt={`Foto ${indice + 1} de la opinión de ${item.autor}`} loading="lazy" /></a>)}</div>
+        <div className="opinion-fotos">{item.fotos.map((id, indice) => {
+          const fotosItem: FotoVisor[] = item.fotos.map((fotoId, i) => ({
+            src: foto(fotoId),
+            alt: `Foto ${i + 1} de la opinión de ${item.autor}`,
+          }))
+          return (
+            <button
+              key={id}
+              type="button"
+              className="opinion-foto-btn"
+              onClick={() => setVisor({ fotos: fotosItem, indice })}
+              aria-label={`Ampliar foto ${indice + 1} de la opinión de ${item.autor}`}
+            >
+              <img src={foto(id)} alt={`Foto ${indice + 1} de la opinión de ${item.autor}`} loading="lazy" />
+            </button>
+          )
+        })}</div>
       </article>)}
+      {visor && (
+        <VisorFotoFlotante
+          fotos={visor.fotos}
+          indice={visor.indice}
+          onCambiarIndice={nuevo => setVisor(actual => (actual ? { ...actual, indice: nuevo } : null))}
+          onCerrar={() => setVisor(null)}
+        />
+      )}
       {!formulario && pagina > 1 && <button type="button" onClick={() => setPagina(pagina - 1)}>Opiniones anteriores</button>}
       {!formulario && pagina * datos.tamanoPagina < datos.cantidad && <button type="button" onClick={() => setPagina(pagina + 1)}>Más opiniones</button>}
       {!cargando && !usuario && <Link to="/login" state={{ desde: ubicacion.pathname + ubicacion.search }}>Inicia sesión para opinar</Link>}

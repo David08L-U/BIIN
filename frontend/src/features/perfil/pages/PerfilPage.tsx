@@ -86,6 +86,7 @@ function PerfilCuenta({
   const [periodo] = useState(() => new Date().toLocaleDateString('es-MX', { month: 'long' }))
   const [copiasItinerarios, setCopiasItinerarios] = useState<RegistroOffline<ItinerarioDetalleDto>[]>([])
   const [copiasRecorridos, setCopiasRecorridos] = useState<RegistroOffline<RecorridoDetalle>[]>([])
+  const [fotoUrl, setFotoUrl] = useState<string | undefined>(`/api/usuarios/${idUsuario}/foto`)
   const consulta = useConsultaApi(`perfil-viajes:${idUsuario}:${esNegocio}`, signal =>
     esNegocio ? Promise.resolve({ items: [], desdeOffline: false }) : listarItinerariosPerfil(signal),
   )
@@ -165,6 +166,7 @@ function PerfilCuenta({
           errorNegocios: negocios.error,
           nombre,
           correo,
+          foto: fotoUrl,
           accesoGoogle,
           periodo,
           movilidad: [null, null, null],
@@ -178,6 +180,14 @@ function PerfilCuenta({
         onActualizarPerfil={onActualizarPerfil}
         onCambiarContrasena={onCambiarContrasena}
         onDesactivarCuenta={onDesactivarCuenta}
+        onSubirFoto={async (archivo) => {
+          const resp = await perfilApi.subirFoto(archivo)
+          setFotoUrl(resp.fotoUrl)
+        }}
+        onQuitarFoto={async () => {
+          await perfilApi.quitarFoto()
+          setFotoUrl(undefined)
+        }}
         onQuitarFavorito={async (idRecurso) => {
           await favoritosApi.quitar(idRecurso)
           consultaFavoritos.reintentar()

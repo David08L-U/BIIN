@@ -315,6 +315,16 @@ public class ColaboradorNegociosService(
         return MapearColaborador(negocio);
     }
 
+    public async Task AsegurarPuedeGestionarAsync(int idUsuario, bool esAdmin, int idNegocio, CancellationToken ct = default)
+    {
+        if (idNegocio <= 0)
+            throw new ReglaNegocioException("El identificador del negocio debe ser mayor a cero.");
+        var existe = await db.Negocios.AsNoTracking().AnyAsync(n => n.IdRecurso == idNegocio, ct);
+        if (!existe)
+            throw new NoEncontradoException("Negocio no encontrado.");
+        await AsegurarAutorizadoAsync(idUsuario, esAdmin, idNegocio, ct);
+    }
+
     private async Task AsegurarAutorizadoAsync(int idUsuario, bool esAdmin, int idNegocio, CancellationToken ct)
     {
         if (esAdmin) return;

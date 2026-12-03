@@ -16,6 +16,7 @@ export default function FormularioCrearNegocio({ cancelar, alCrear }: { cancelar
   const [direccion, setDireccion] = useState('')
   const [latitud, setLatitud] = useState('')
   const [longitud, setLongitud] = useState('')
+  const [fotosPendientes, setFotosPendientes] = useState<File[]>([])
   const [guardando, setGuardando] = useState(false)
   const [cargando, setCargando] = useState(true)
   const [cargandoLocalidades, setCargandoLocalidades] = useState(false)
@@ -56,6 +57,8 @@ export default function FormularioCrearNegocio({ cancelar, alCrear }: { cancelar
     <div className="colab-crear-cabecera"><h2 id="colab-crear-titulo">Crear negocio</h2><button type="button" className="colab-btn-secundario" disabled={guardando} onClick={cancelar}>Cancelar creación</button></div>
     {error && <div className="colab-alerta colab-alerta-error" role="alert">{error}<button type="button" className="colab-btn-secundario" onClick={() => setIntento(i => i + 1)}>Recargar catálogos</button></div>}
     {cargando ? <p role="status">Cargando municipios y categorías…</p> : <EditorNegocioColaborador negocio={nuevo} creando guardando={guardando} onAlternarDia={() => {}}
+      fotosPendientes={fotosPendientes}
+      onCambiarFotosPendientes={setFotosPendientes}
       camposUbicacion={<fieldset className="colab-fieldset"><legend>Ubicación y giro</legend>
         <div className="colab-cols-2"><label>Municipio<select required value={municipio} onChange={e => { setMunicipio(e.target.value); setLocalidad(''); setLocalidades([]); setBusqueda('') }}><option value="">Selecciona un municipio</option>{municipios.map(m => <option key={m.idMunicipio} value={m.idMunicipio}>{m.nombre}</option>)}</select></label>
         <label>Buscar pueblo / localidad<input type="search" disabled={!municipio} value={busqueda} onChange={e => { setBusqueda(e.target.value); setLocalidad('') }} placeholder="Escribe el nombre del pueblo" /></label></div>
@@ -72,8 +75,15 @@ export default function FormularioCrearNegocio({ cancelar, alCrear }: { cancelar
         if (!elegida || !seleccionCategorias.length) { setError('Selecciona una localidad y al menos una categoría.'); return }
         setGuardando(true)
         try {
-          const creado = await colaboradorApi.crearNegocio({ ...payload, idLocalidad: elegida.idLocalidad, idCategorias: seleccionCategorias,
+          let creado = await colaboradorApi.crearNegocio({ ...payload, idLocalidad: elegida.idLocalidad, idCategorias: seleccionCategorias,
             direccionReferencia: direccion.trim() || null, latitud: latitud ? Number(latitud) : null, longitud: longitud ? Number(longitud) : null })
+          for (const archivo of fotosPendientes) {
+            try {
+              creado = await colaboradorApi.subirFoto(creado.idRecurso, archivo, creado.titulo)
+            } catch {
+              // Si alguna foto falla, el negocio queda creado y el colaborador puede reintentar desde su ficha.
+            }
+          }
           alCrear(creado)
         } catch (e) { setError(e instanceof ApiError ? e.message : 'No se pudo crear el negocio. Conservamos tus datos para que lo intentes de nuevo.') }
         finally { setGuardando(false) }
