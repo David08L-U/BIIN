@@ -5,6 +5,7 @@ import type {
   PruebaCorreoResultadoAdmin,
   CategoriaCatalogo,
   ContenidoAdmin,
+  DetalleUsuarioAdmin,
   EstadoEventoAdmin,
   EstadoPublicacion,
   EstadoSalidaAdmin,
@@ -153,16 +154,18 @@ export const adminApi = {
     listarRoles: (signal?: AbortSignal) => api.get<RolAdmin[]>('/admin/roles', signal),
     listar: (f?: { busqueda?: string; rol?: string; activo?: string; tamano?: number }, signal?: AbortSignal) =>
       api.get<PaginaAdmin<UsuarioAdmin>>(`/admin/usuarios${qs({ busqueda: f?.busqueda, rol: f?.rol, activo: f?.activo, tamano: f?.tamano ?? 50 })}`, signal),
+    obtener: (idUsuario: number, signal?: AbortSignal) =>
+      api.get<DetalleUsuarioAdmin>(`/admin/usuarios/${idUsuario}`, signal),
     crear: (datos: { nombre: string; correo: string; contrasena: string; roles: string[]; idRutas?: number[]; idNegocios?: number[] }) =>
-      api.post<UsuarioAdmin>('/admin/usuarios', datos),
+      api.post<DetalleUsuarioAdmin>('/admin/usuarios', datos),
     actualizarRoles: (idUsuario: number, roles: string[]) =>
-      api.put<UsuarioAdmin>(`/admin/usuarios/${idUsuario}/roles`, { roles }),
+      api.put<DetalleUsuarioAdmin>(`/admin/usuarios/${idUsuario}/roles`, { roles }),
     cambiarEstado: (idUsuario: number, activo: boolean) =>
-      api.patch<UsuarioAdmin>(`/admin/usuarios/${idUsuario}/estado`, { activo }),
+      api.patch<DetalleUsuarioAdmin>(`/admin/usuarios/${idUsuario}/estado`, { activo }),
     actualizarRutasOperador: (idUsuario: number, idRutas: number[]) =>
-      api.put<UsuarioAdmin>(`/admin/usuarios/${idUsuario}/rutas`, { idRutas }),
+      api.put<DetalleUsuarioAdmin>(`/admin/usuarios/${idUsuario}/rutas`, { idRutas }),
     actualizarNegociosColaborador: (idUsuario: number, idNegocios: number[]) =>
-      api.put<UsuarioAdmin>(`/admin/usuarios/${idUsuario}/negocios`, { idNegocios }),
+      api.put<DetalleUsuarioAdmin>(`/admin/usuarios/${idUsuario}/negocios`, { idNegocios }),
   },
 
   bitacora: {

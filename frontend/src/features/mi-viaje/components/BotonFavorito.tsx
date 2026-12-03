@@ -88,7 +88,7 @@ function ControlFavorito({ idRecurso, titulo, guardado, onCambiar, compacto = fa
         aria-busy={ocupado || cargando}
         onClick={() => void alternar()}
       >
-        <span className="biin-icon" aria-hidden="true">
+        <span className="biin-icon notranslate" translate="no" aria-hidden="true">
           {guardado ? 'favorite' : 'favorite_border'}
         </span>
         {!compacto && <span>{ocupado ? 'Guardando…' : guardado ? 'En favoritos' : 'Guardar en favoritos'}</span>}

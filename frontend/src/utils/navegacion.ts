@@ -16,13 +16,36 @@ export function destinoTrasAcceso(destino: unknown, respaldo = '/'): string {
   return ruta === '/login' || ruta === '/registro' ? respaldo : local
 }
 
+function normalizarRuta(destino: string): string {
+  const sinQueryNiHash = destino.split(/[?#]/, 1)[0]
+  return sinQueryNiHash.length > 1 ? sinQueryNiHash.replace(/\/+$/, '') : sinQueryNiHash
+}
+
+/** Verifica si los roles de una cuenta pueden abrir la ruta interna solicitada. */
+export function puedeAccederADestino(roles: readonly string[], destino: string): boolean {
+  const ruta = normalizarRuta(destino)
+  if (ruta === '/admin' || ruta.startsWith('/admin/')) {
+    return roles.includes('administrador')
+  }
+  if (ruta === '/cupo' || ruta.startsWith('/cupo/')) {
+    return roles.includes('operador')
+  }
+  if (ruta === '/mi-negocio' || ruta.startsWith('/mi-negocio/')) {
+    return roles.includes('colaborador') || roles.includes('administrador')
+  }
+  return true
+}
+
 /**
  * Redirección inteligente tras iniciar sesión según rol (RF01 / CU-01):
- * respeta una ruta de retorno específica si existe, o envía a /admin, /cupo o /.
+ * respeta una ruta de retorno específica solo si la cuenta tiene permiso para abrirla;
+ * en caso contrario envía al inicio de su rol (/admin, /cupo, /mi-negocio o /).
  */
 export function destinoInicialPorRol(roles: readonly string[], destinoExplicito?: unknown): string {
   const retorno = destinoTrasAcceso(destinoExplicito, '')
-  if (retorno && retorno !== '/') return retorno
+  if (retorno && retorno !== '/' && puedeAccederADestino(roles, retorno)) {
+    return retorno
+  }
   if (roles.includes('administrador')) return '/admin'
   if (roles.includes('operador')) return '/cupo'
   if (roles.includes('colaborador')) return '/mi-negocio'

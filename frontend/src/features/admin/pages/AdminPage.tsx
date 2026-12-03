@@ -19,7 +19,7 @@ import AdminBitacoraPanel from '../components/AdminBitacoraPanel'
 import AdminCorreoPanel from '../components/AdminCorreoPanel'
 import '../../../styles/admin.css'
 
-type PestanaAdmin =
+type PestanaPrincipal =
   | 'resumen'
   | 'rutas'
   | 'operacion'
@@ -27,10 +27,12 @@ type PestanaAdmin =
   | 'recorridos'
   | 'geografia'
   | 'usuarios'
-  | 'bitacora'
-  | 'correo'
+  | 'sistema'
 
-const PESTANAS: Array<{ id: PestanaAdmin; etiqueta: string }> = [
+type SubSistemaAdmin = 'bitacora' | 'correo'
+type PestanaAdmin = PestanaPrincipal | SubSistemaAdmin
+
+const PESTANAS: Array<{ id: PestanaPrincipal; etiqueta: string }> = [
   { id: 'resumen', etiqueta: 'Resumen' },
   { id: 'rutas', etiqueta: 'Rutas y tarifas' },
   { id: 'operacion', etiqueta: 'Unidades y salidas' },
@@ -38,6 +40,10 @@ const PESTANAS: Array<{ id: PestanaAdmin; etiqueta: string }> = [
   { id: 'recorridos', etiqueta: 'Recorridos' },
   { id: 'geografia', etiqueta: 'Geografía' },
   { id: 'usuarios', etiqueta: 'Usuarios y roles' },
+  { id: 'sistema', etiqueta: 'Sistema' },
+]
+
+const SUBPESTANAS_SISTEMA: Array<{ id: SubSistemaAdmin; etiqueta: string }> = [
   { id: 'bitacora', etiqueta: 'Bitácora' },
   { id: 'correo', etiqueta: 'Correo SMTP' },
 ]
@@ -57,6 +63,7 @@ const SUBRUTAS_ADMIN = new Set<PestanaAdmin>([
   'recorridos',
   'geografia',
   'usuarios',
+  'sistema',
   'bitacora',
   'correo',
 ])
@@ -121,40 +128,76 @@ export default function AdminPage() {
 
   if (seccionInvalida) return <NoEncontradoPage />
 
+  function salir() {
+    cerrarSesion()
+    navegar('/login', { replace: true, state: null })
+  }
+
   function revisar(id?: number) { setSolicitudId(id); irAPestana('contenidos') }
+
+  const esSistema = pestana === 'sistema' || pestana === 'bitacora' || pestana === 'correo'
+  const subSistema: SubSistemaAdmin = pestana === 'correo' ? 'correo' : 'bitacora'
+  const tituloActual = pestana === 'resumen'
+    ? 'Panel de administración'
+    : esSistema
+      ? SUBPESTANAS_SISTEMA.find(s => s.id === subSistema)?.etiqueta
+      : PESTANAS.find(p => p.id === pestana)?.etiqueta
 
   return (
     <section className="admin-page" aria-labelledby="admin-titulo">
       <header className="admin-topbar">
         <Link className="admin-marca marca-logo" to="/"><LogoBiin tamaño="compacto" /></Link>
         <span className="admin-area">Administración</span>
-        <Link className="admin-publico" to="/explorar">Ver sitio público ↗</Link>
         <div className="admin-cuenta">
           <Link className="admin-usuario" to="/perfil" aria-label="Ver mi perfil"><span aria-hidden="true">{usuario?.nombre?.slice(0, 1).toUpperCase() ?? 'A'}</span>{usuario?.nombre ?? 'Administrador'}</Link>
-          <button type="button" className="admin-salir" onClick={cerrarSesion}>Cerrar sesión</button>
+          <button type="button" className="admin-salir" onClick={salir}>Cerrar sesión</button>
           <SelectorIdioma />
         </div>
       </header>
 
-      <nav className="admin-tabs" role="tablist" aria-label="Módulos de administración">
-        {PESTANAS.map(p => (
-          <button
-            key={p.id}
-            type="button"
-            role="tab"
-            aria-selected={pestana === p.id}
-            onClick={() => irAPestana(p.id)}
-          >
-            {p.etiqueta}{p.id === 'contenidos' && pendientes && pendientes.length > 0 && <span className="admin-contador">{pendientes.length}</span>}
-          </button>
-        ))}
-      </nav>
+      <div className="admin-nav-grupo">
+        <nav className="admin-tabs" role="tablist" aria-label="Módulos de administración">
+          {PESTANAS.map(p => (
+            <button
+              key={p.id}
+              type="button"
+              role="tab"
+              aria-selected={p.id === 'sistema' ? esSistema : pestana === p.id}
+              onClick={() => irAPestana(p.id)}
+            >
+              {p.etiqueta}{p.id === 'contenidos' && pendientes && pendientes.length > 0 && <span className="admin-contador">{pendientes.length}</span>}
+            </button>
+          ))}
+        </nav>
+
+        {esSistema && (
+          <nav className="admin-subtabs" role="tablist" aria-label="Submódulos de sistema">
+            {SUBPESTANAS_SISTEMA.map(s => (
+              <button
+                key={s.id}
+                type="button"
+                role="tab"
+                aria-selected={subSistema === s.id}
+                onClick={() => irAPestana(s.id)}
+              >
+                {s.etiqueta}
+              </button>
+            ))}
+          </nav>
+        )}
+      </div>
 
       <header className="admin-header admin-panel-heading">
-        <div><p className="admin-eyebrow">GESTIÓN DE LA PLATAFORMA</p>
-        <h1 id="admin-titulo">{pestana === 'resumen' ? 'Panel de administración' : PESTANAS.find(p => p.id === pestana)?.etiqueta}</h1>
-        <p>{pestana === 'resumen' ? 'Una vista de BIIN: su comunidad, sus rutas y los negocios por descubrir.' : 'Consulta y administra la información de este módulo.'}</p></div>
-        <button type="button" className="admin-btn admin-btn--primario" onClick={() => pestana === 'resumen' ? revisar() : document.querySelector<HTMLFormElement>('.admin-page .admin-form')?.querySelector<HTMLInputElement>('input')?.focus()}>{pestana === 'resumen' ? 'Revisar contenidos' : 'Ir al formulario'}</button>
+        <div>
+          <p className="admin-eyebrow">{esSistema ? 'SISTEMA · GESTIÓN DE LA PLATAFORMA' : 'GESTIÓN DE LA PLATAFORMA'}</p>
+          <h1 id="admin-titulo">{tituloActual}</h1>
+          <p>{pestana === 'resumen' ? 'Una vista de BIIN: su comunidad, sus rutas y los negocios por descubrir.' : 'Consulta y administra la información de este módulo.'}</p>
+        </div>
+        {pestana === 'resumen' && (
+          <button type="button" className="admin-btn admin-btn--primario" onClick={() => revisar()}>
+            Revisar contenidos
+          </button>
+        )}
       </header>
 
       {pestana === 'resumen' && (
@@ -224,8 +267,8 @@ export default function AdminPage() {
       {pestana === 'recorridos' && <AdminRecorridosPanel />}
       {pestana === 'geografia' && <AdminGeografiaPanel />}
       {pestana === 'usuarios' && <AdminUsuariosPanel />}
-      {pestana === 'bitacora' && <AdminBitacoraPanel />}
-      {pestana === 'correo' && <AdminCorreoPanel />}
+      {esSistema && subSistema === 'bitacora' && <AdminBitacoraPanel />}
+      {esSistema && subSistema === 'correo' && <AdminCorreoPanel />}
     </section>
   )
 }

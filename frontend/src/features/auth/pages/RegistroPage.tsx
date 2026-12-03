@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router'
 import Boton from '../../../components/ui/Boton'
 import Campo from '../../../components/ui/Campo'
 import type { RegistroPendiente } from '../../../types/auth'
+import { destinoInicialPorRol } from '../../../utils/navegacion'
 import VerificacionCorreo from '../components/VerificacionCorreo'
 import { useAuth } from '../useAuth'
 import '../../../styles/auth.css'
@@ -110,7 +111,7 @@ export default function RegistroPage() {
       <VerificacionCorreo
         pendiente={pendiente}
         alVolver={() => setPendiente(null)}
-        alVerificar={() => navegar(desde, { replace: true })}
+        alVerificar={() => navegar(destinoInicialPorRol(['viajero'], desde), { replace: true })}
         alReenviar={setPendiente}
       />
     )

@@ -60,7 +60,7 @@ export default function DetalleRutaPublicada({
     <section className="destino-tarjeta destino-planificador" aria-labelledby="crear-itinerario-destino">
       {destino && <FotoDestino key={destino.idLocalidad} idLocalidad={destino.idLocalidad} nombre={destino.localidad} />}
       <div className="destino-planificador-cuerpo">
-        <h2 id="crear-itinerario-destino"><span className="biin-icon" aria-hidden="true">calendar_month</span>Hacer mi itinerario</h2>
+        <h2 id="crear-itinerario-destino"><span className="biin-icon notranslate" translate="no" aria-hidden="true">calendar_month</span>Hacer mi itinerario</h2>
         <p>Elige cuánto tiempo quieres quedarte y cómo prefieres organizar tu visita.</p>
         {destino ? <RecorridosDestino idLocalidad={destino.idLocalidad} idRuta={ruta.idRuta} nombre={destino.localidad} /> :
           <p role="status">La ruta no tiene una parada de destino publicada.</p>}

@@ -1,42 +1,14 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useNavigate, useOutletContext } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { useAuth } from '../../auth/useAuth'
 import MapaInicio from '../components/MapaInicio'
 
 import EstadoConsulta from '../../../components/ui/EstadoConsulta'
-import LogoBiin from '../../../components/ui/LogoBiin'
 import { useCatalogoRutasApi } from '../hooks/useCatalogoRutasApi'
 import { fechaHora, moneda } from '../../../utils/formatoDatos'
 
 export default function InicioPage() {
-  const contexto = useOutletContext<{
-    abrirMenu: () => void
-  }>()
-  const { usuario, cargando, tieneRol } = useAuth()
-
-  const destinoAcceso = cargando
-    ? '/perfil'
-    : !usuario
-      ? '/login'
-      : tieneRol('administrador')
-        ? '/admin'
-        : tieneRol('operador')
-          ? '/cupo'
-          : tieneRol('colaborador')
-            ? '/mi-negocio'
-            : '/perfil'
-  const etiquetaAcceso = cargando
-    ? '…'
-    : !usuario
-      ? 'Entrar'
-      : tieneRol('administrador')
-        ? 'Admin'
-        : tieneRol('operador')
-          ? 'Cupo'
-          : tieneRol('colaborador')
-            ? 'Mi negocio'
-            : usuario.nombre.split(' ')[0]
-
+  const { tieneRol } = useAuth()
   const navegar = useNavigate()
 
   const [busqueda, setBusqueda] = useState('')
@@ -79,19 +51,8 @@ export default function InicioPage() {
           className="inicio-buscador"
           onSubmit={buscar}
         >
-          <button
-            className="biin-icon-button"
-            type="button"
-            onClick={contexto?.abrirMenu}
-            aria-label="Abrir menú"
-          >
-            <span aria-hidden="true" className="biin-icon">
-              menu
-            </span>
-          </button>
-
           <label className="inicio-busqueda">
-            <span aria-hidden="true" className="biin-icon">
+            <span aria-hidden="true" className="biin-icon notranslate" translate="no">
               search
             </span>
 
@@ -104,18 +65,19 @@ export default function InicioPage() {
               }
             />
 
-            <button
-              className="inicio-marca-badge"
-              type="submit"
-              aria-label="Buscar destino"
-            >
-              <LogoBiin />
-            </button>
+            {busqueda.trim() && (
+              <button
+                className="biin-icon-button"
+                type="button"
+                aria-label="Limpiar búsqueda"
+                onClick={() => setBusqueda('')}
+              >
+                <span aria-hidden="true" className="biin-icon notranslate" translate="no">
+                  close
+                </span>
+              </button>
+            )}
           </label>
-
-          <Link className="inicio-acceso-btn" to={destinoAcceso}>
-            {etiquetaAcceso}
-          </Link>
         </form>
 
       </div>
@@ -133,7 +95,7 @@ export default function InicioPage() {
             to={tieneRol('colaborador') ? '/mi-negocio' : '/rutas'}
             className="inicio-accion-principal"
           >
-            <span aria-hidden="true" className="biin-icon">
+            <span aria-hidden="true" className="biin-icon notranslate" translate="no">
               alt_route
             </span>
             {tieneRol('colaborador') ? 'Mi negocio' : 'Rutas'}
@@ -143,7 +105,7 @@ export default function InicioPage() {
             to={tieneRol('colaborador') ? '/explorar' : '/recorridos'}
             className="inicio-accion-secundaria"
           >
-            <span aria-hidden="true" className="biin-icon">
+            <span aria-hidden="true" className="biin-icon notranslate" translate="no">
               calendar_month
             </span>
             {tieneRol('colaborador') ? 'Explorar' : 'Itinerario'}
@@ -202,7 +164,7 @@ export default function InicioPage() {
               <span className="inicio-ruta-icono">
                 <span
                   aria-hidden="true"
-                  className="biin-icon"
+                  className="biin-icon notranslate" translate="no"
                 >
                   {destino.icono}
                 </span>
@@ -220,7 +182,7 @@ export default function InicioPage() {
 
               <span
                 aria-hidden="true"
-                className="biin-icon inicio-ruta-ver"
+                className="biin-icon notranslate inicio-ruta-ver" translate="no"
               >
                 chevron_right
               </span>

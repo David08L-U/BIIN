@@ -1,11 +1,18 @@
 import { useRef } from 'react'
-import { Link, NavLink, Outlet, useLocation } from 'react-router'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { useAuth } from '../../features/auth/useAuth'
 import { useScrollAlNavegar } from '../../hooks/useScrollAlNavegar'
 import { IndicadorOffline, useInstalacionPwa } from '../../offline'
 import { SelectorIdioma } from '../../i18n/SelectorIdioma'
 import LogoBiin from '../ui/LogoBiin'
 import '../../styles/layout-inicio.css'
+
+function inicialesUsuario(nombre: string): string {
+  const partes = nombre.trim().split(/\s+/).filter(Boolean)
+  if (partes.length === 0) return 'U'
+  if (partes.length === 1) return partes[0].slice(0, 2).toUpperCase()
+  return `${partes[0][0]}${partes[1][0]}`.toUpperCase()
+}
 
 export default function Layout() {
   useScrollAlNavegar()
@@ -14,6 +21,7 @@ export default function Layout() {
   const { puedeInstalar, mostrarGuiaIos, instalando, instalar } = useInstalacionPwa()
   const esNegocio = tieneRol('colaborador')
   const location = useLocation()
+  const navegar = useNavigate()
   const { pathname } = location
   const borradorFuente = /^\/rutas\/(izamal|valladolid|tekit|homun|ticul)(?:\/(?:itinerario|personalizar))?$/.test(pathname)
     ? `${pathname}${location.search}` : undefined
@@ -80,7 +88,7 @@ export default function Layout() {
               onClick={abrirMenu}
               aria-label="Abrir menú"
             >
-              <span aria-hidden="true" className="biin-icon">
+              <span aria-hidden="true" className="biin-icon notranslate" translate="no">
                 menu
               </span>
             </button>
@@ -91,9 +99,16 @@ export default function Layout() {
 
             {cargando ? (
               <span className="biin-sesion-cargando" aria-live="polite">Cargando…</span>
+            ) : usuario ? (
+              <Link className="biin-cuenta-btn" to="/perfil">
+                <span className="biin-cuenta-avatar" aria-hidden="true">
+                  {inicialesUsuario(usuario.nombre)}
+                </span>
+                <span className="biin-cuenta-nombre">{usuario.nombre}</span>
+              </Link>
             ) : (
-              <Link to={usuario ? '/perfil' : '/login'}>
-                {usuario ? usuario.nombre : 'Entrar'}
+              <Link className="biin-cuenta-btn biin-cuenta-btn--acceso" to="/login">
+                Entrar
               </Link>
             )}
           </header>
@@ -104,9 +119,9 @@ export default function Layout() {
       </main>
 
       <nav className="biin-nav" aria-label="Navegación principal">
-        {esNegocio ? <NavLink to="/mi-negocio"><span className="biin-icon" aria-hidden="true">storefront</span><span>Mi negocio</span></NavLink> : <>
+        {esNegocio ? <NavLink to="/mi-negocio"><span className="biin-icon notranslate" translate="no" aria-hidden="true">storefront</span><span>Mi negocio</span></NavLink> : <>
         <NavLink to="/" end>
-          <span aria-hidden="true" className="biin-icon">
+          <span aria-hidden="true" className="biin-icon notranslate" translate="no">
             home
           </span>
           <span>Inicio</span>
@@ -117,7 +132,7 @@ export default function Layout() {
           className={/^\/rutas(?:\/|$)/.test(pathname) ? 'active' : undefined}
           aria-current={/^\/rutas(?:\/|$)/.test(pathname) ? 'page' : undefined}
         >
-          <span aria-hidden="true" className="biin-icon">
+          <span aria-hidden="true" className="biin-icon notranslate" translate="no">
             route
           </span>
           <span>Rutas</span>
@@ -125,7 +140,7 @@ export default function Layout() {
 
         </>}
         <NavLink to="/explorar" state={borradorFuente ? { borradorFuente } : undefined}>
-          <span aria-hidden="true" className="biin-icon">
+          <span aria-hidden="true" className="biin-icon notranslate" translate="no">
             explore
           </span>
           <span>Explorar</span>
@@ -137,7 +152,7 @@ export default function Layout() {
           className={/^\/(?:mi-viaje|recorridos)(?:\/|$)/.test(pathname) ? 'active' : undefined}
           aria-current={/^\/(?:mi-viaje|recorridos)(?:\/|$)/.test(pathname) ? 'page' : undefined}
         >
-          <span aria-hidden="true" className="biin-icon">
+          <span aria-hidden="true" className="biin-icon notranslate" translate="no">
             event_note
           </span>
           <span>Mi viaje</span>
@@ -145,7 +160,7 @@ export default function Layout() {
 
         </>}
         <NavLink to={esVistaPreviaPerfil ? '/vista-previa/perfil' : '/perfil'}>
-          <span aria-hidden="true" className="biin-icon">
+          <span aria-hidden="true" className="biin-icon notranslate" translate="no">
             person
           </span>
           <span>Perfil</span>
@@ -153,7 +168,7 @@ export default function Layout() {
 
         {tieneRol('operador') && (
           <NavLink to="/cupo">
-            <span aria-hidden="true" className="biin-icon">
+            <span aria-hidden="true" className="biin-icon notranslate" translate="no">
               departure_board
             </span>
             <span>Cupo</span>
@@ -162,13 +177,12 @@ export default function Layout() {
 
         {tieneRol('administrador') && (
           <NavLink to="/admin">
-            <span aria-hidden="true" className="biin-icon">
+            <span aria-hidden="true" className="biin-icon notranslate" translate="no">
               admin_panel_settings
             </span>
             <span>Admin</span>
           </NavLink>
         )}
-        <SelectorIdioma />
       </nav>
 
       <dialog
@@ -187,7 +201,7 @@ export default function Layout() {
             onClick={cerrarMenu}
             aria-label="Cerrar menú"
           >
-            <span aria-hidden="true" className="biin-icon">
+            <span aria-hidden="true" className="biin-icon notranslate" translate="no">
               close
             </span>
           </button>
@@ -219,6 +233,8 @@ export default function Layout() {
           )}
         </nav>
 
+        <SelectorIdioma variante="configuracion" />
+
         {puedeInstalar && (
           <button
             type="button"
@@ -245,6 +261,7 @@ export default function Layout() {
             onClick={() => {
               cerrarSesion()
               cerrarMenu()
+              navegar('/login', { replace: true, state: null })
             }}
           >
             Cerrar sesión

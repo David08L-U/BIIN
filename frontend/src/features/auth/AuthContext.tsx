@@ -3,6 +3,7 @@ import { ApiError, tokenAlmacenado } from '../../services/api'
 import type { AuthResponse, Usuario } from '../../types/auth'
 import { authApi } from './api'
 import { AuthContext, type AuthContextValor } from './authContextValor'
+import { limpiarCierreSesion, marcarCierreSesion } from './cierreSesionEstado'
 import { expiracionJwtEnMs } from './expiracionJwt'
 
 const CLAVE_ORIGEN_ACCESO = 'biin.origenAcceso'
@@ -126,6 +127,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [usuario, reintentarRestauracion])
 
   const aplicar = useCallback((respuesta: AuthResponse, esGoogle = false): Usuario => {
+    limpiarCierreSesion()
     tokenAlmacenado.guardar(respuesta.token)
     guardarUsuarioRespaldo(respuesta.token, respuesta.usuario)
     guardarAccesoGoogle(esGoogle)
@@ -155,6 +157,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUsuario(nuevo)
       },
       cerrarSesion: () => {
+        marcarCierreSesion()
         if (tokenAlmacenado.leer()) {
           // Revoca el JWT en el backend (RNF04 / CU-01) antes de limpiar el almacenamiento local.
           void authApi.logout().catch(() => {})

@@ -171,4 +171,35 @@ describe('Retorno tras el acceso CU-01 / CU-09', () => {
     ).toBe(destino)
     expect(fetch).toHaveBeenCalledTimes(1)
   })
+
+  it('si un viajero entra desde /admin sin permisos, lo envía al inicio (/) en lugar de Sin permiso', async () => {
+    vi.mocked(fetch).mockResolvedValue(respuestaExitosa(200))
+
+    const router = createMemoryRouter(
+      [
+        { path: '/', element: <h1>Inicio BIIN</h1> },
+        { path: '/login', element: <LoginPage /> },
+        {
+          element: <RutaProtegida roles={['administrador']} />,
+          children: [{ path: '/admin', element: <h1>Panel Admin</h1> }],
+        },
+      ],
+      { initialEntries: ['/admin'] },
+    )
+
+    render(
+      <AuthProvider>
+        <RouterProvider router={router} />
+      </AuthProvider>,
+    )
+
+    const usuario = userEvent.setup()
+    await screen.findByRole('heading', { name: 'Ingresa a tu cuenta' })
+    await usuario.type(screen.getByLabelText('Correo electrónico'), 'ana@ejemplo.com')
+    await usuario.type(screen.getByLabelText('Contraseña'), 'clave12345')
+    await usuario.click(screen.getByRole('button', { name: 'Entrar' }))
+
+    expect(await screen.findByRole('heading', { name: 'Inicio BIIN' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/')
+  })
 })

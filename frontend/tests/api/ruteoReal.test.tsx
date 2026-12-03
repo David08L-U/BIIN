@@ -21,7 +21,8 @@ describe('rutas reales de la aplicación', () => {
     render(<AuthContext.Provider value={contexto()}><RouterProvider router={router} /></AuthContext.Provider>)
     expect(await screen.findByRole('heading', { name: titulo }, { timeout: 4000 })).toBeInTheDocument()
     const navegacion = screen.getByRole('navigation', { name: 'Navegación principal' })
-    expect(within(navegacion).getByRole('button', { name: 'Cambiar a inglés' })).toBeInTheDocument()
+    expect(within(navegacion).queryByRole('button', { name: 'Cambiar a inglés' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Cambiar a inglés', hidden: true })).toBeInTheDocument()
   })
   it('protege el detalle de itinerarios y conserva retorno a la cuenta', async () => {
     const fetch = simularApi(() => [])

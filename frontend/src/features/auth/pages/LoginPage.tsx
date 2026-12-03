@@ -1,10 +1,11 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import Boton from '../../../components/ui/Boton'
 import Campo from '../../../components/ui/Campo'
 import LogoBiin from '../../../components/ui/LogoBiin'
 import { destinoInicialPorRol, destinoTrasAcceso } from '../../../utils/navegacion'
 import { authApi } from '../api'
+import { limpiarCierreSesion } from '../cierreSesionEstado'
 import RecuperacionContrasena from '../components/RecuperacionContrasena'
 import { solicitarTokenGoogle } from '../googleAuth'
 import { useAuth } from '../useAuth'
@@ -19,6 +20,10 @@ export default function LoginPage() {
 
   const desdeEstado = (ubicacion.state as { desde?: string } | null)?.desde
   const desde = destinoTrasAcceso(desdeEstado)
+
+  useEffect(() => {
+    limpiarCierreSesion()
+  }, [])
 
   const [correo, setCorreo] = useState('')
   const [contrasena, setContrasena] = useState('')

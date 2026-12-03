@@ -58,7 +58,7 @@ export default function RecorridosDestino({ idLocalidad, idRuta, nombre }: { idL
       {destacados.length > 0 && <section className="destino-destacados">
         <h3>Lugares destacados</h3>
         <ul>{destacados.map(etapa => <li key={etapa.orden}>
-          <span className="biin-icon" aria-hidden="true">{iconosEtapa[etapa.tipo]}</span>{etapa.titulo}
+          <span className="biin-icon notranslate" translate="no" aria-hidden="true">{iconosEtapa[etapa.tipo]}</span>{etapa.titulo}
         </li>)}</ul>
       </section>}
     </>}

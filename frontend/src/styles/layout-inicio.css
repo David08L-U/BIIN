@@ -100,15 +100,69 @@
   padding: 14px 16px;
 }
 
-.biin-cabecera-simple a:last-child,
+.biin-cabecera-simple .biin-cuenta-btn,
 .biin-sesion-cargando {
   margin-left: auto;
-  font-size: 14px;
-  max-width: 50%;
-  overflow-wrap: anywhere;
+  max-width: 55%;
+}
+
+.biin-cuenta-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 4px 14px 4px 5px;
+  border: 1px solid var(--color-borde);
+  border-radius: 999px;
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 2px 7px #2b18100a;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.biin-cuenta-btn:hover {
+  background: var(--color-superficie-suave);
+  border-color: var(--color-primario);
+}
+
+.biin-cuenta-avatar {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--color-superficie-acentuada);
+  color: var(--color-primario);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.biin-cuenta-nombre {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.biin-cuenta-btn--acceso {
+  padding: 0 18px;
+  border-color: var(--color-primario);
+  background: var(--color-primario);
+  color: #ffffff;
+}
+
+.biin-cuenta-btn--acceso:hover {
+  background: var(--color-primario-oscuro);
+  border-color: var(--color-primario-oscuro);
 }
 
 .biin-sesion-cargando {
+  font-size: 14px;
   color: var(--color-texto-suave);
 }
 
@@ -137,12 +191,15 @@
   align-items: center;
   justify-content: center;
   gap: 3px;
-  padding: 6px 2px;
+  padding: 6px 4px;
   border-radius: 12px;
   color: var(--color-texto-suave);
   text-decoration: none;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .biin-nav a.active {
@@ -230,8 +287,8 @@
 
 .inicio-mapa {
   position: relative;
-  height: min(64dvh, 580px);
-  min-height: 390px;
+  height: min(56dvh, 520px);
+  min-height: 280px;
   overflow: hidden;
   background: #fbf8f3;
 }
@@ -672,7 +729,7 @@
   }
 
   .inicio-lista-rutas {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
     gap: 16px;
   }
 }
@@ -728,10 +785,10 @@
   .inicio-mapa {
     grid-row: 1 / 3;
     position: sticky;
-    top: calc(var(--alto-navegacion) + 24px);
-    height: calc(100dvh - var(--alto-navegacion) - 48px);
-    min-height: 390px;
-    max-height: 850px;
+    top: 24px;
+    height: calc(100dvh - 48px);
+    min-height: 360px;
+    max-height: 820px;
     border: 1px solid var(--color-borde);
     border-radius: 16px;
   }

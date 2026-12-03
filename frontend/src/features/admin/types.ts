@@ -196,6 +196,33 @@ export interface RolAdmin {
   nombre: string
 }
 
+export interface RutaOperadaAdmin {
+  idRuta: number
+  codigo: string
+  titulo: string
+  activa: boolean
+  estadoPublicacion?: EstadoPublicacion
+}
+
+export interface NegocioColaboradoAdmin {
+  idNegocio: number
+  titulo: string
+  estadoPublicacion: EstadoPublicacion
+  estadoRevision: 'borrador' | 'pendiente' | 'aprobado' | 'rechazado'
+  abiertoHoy: boolean
+}
+
+export interface DetalleUsuarioAdmin {
+  idUsuario: number
+  nombre: string
+  correo: string
+  activo: boolean
+  fechaRegistro: string
+  roles: string[]
+  rutasOperadas: RutaOperadaAdmin[]
+  negociosColaborados?: NegocioColaboradoAdmin[]
+}
+
 export interface UsuarioAdmin {
   idUsuario: number
   nombre: string

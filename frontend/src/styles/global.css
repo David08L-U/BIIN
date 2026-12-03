@@ -49,6 +49,7 @@
 body {
   margin: 0;
   min-width: 320px;
+  overflow-x: clip;
 }
 
 /* Permite que texto, controles y columnas cedan espacio sin ocultar contenido. */
@@ -66,6 +67,7 @@ body {
 }
 
 html {
+  overflow-x: clip;
   scroll-padding-top: 16px;
   scroll-padding-bottom: calc(var(--alto-navegacion) + env(safe-area-inset-bottom) + 16px);
 }
