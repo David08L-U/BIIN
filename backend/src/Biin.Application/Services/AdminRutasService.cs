@@ -316,9 +316,10 @@ public class AdminRutasService(IAppDbContext db, IReloj reloj, IBitacoraAdmin bi
         if (ruta.Paradas.Count < 2)
             throw new ReglaNegocioException("No se puede publicar una ruta con menos de 2 paradas registradas.");
 
-        if (ruta.Recurso.EstadoPublicacion != EstadoPublicacion.Publicado)
+        if (ruta.Recurso.EstadoPublicacion != EstadoPublicacion.Publicado || !ruta.Activa)
         {
             ruta.Recurso.EstadoPublicacion = EstadoPublicacion.Publicado;
+            ruta.Activa = true;
             ruta.Recurso.IdRevisor = idAdmin;
             ruta.Recurso.FechaRevision = reloj.AhoraUtc;
             ruta.Recurso.ActualizadoEn = reloj.AhoraUtc;

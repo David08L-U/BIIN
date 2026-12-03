@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { adminApi } from '../api'
 import type { RolAdmin, UsuarioAdmin } from '../types'
+import AdminUsuarioInspector from './AdminUsuarioInspector'
 
 const GRUPOS_ROLES = [
   { rol: 'viajero', titulo: 'Viajeros' },
@@ -13,12 +14,13 @@ type FiltroGrupoRol = 'todos' | (typeof GRUPOS_ROLES)[number]['rol']
 
 const ROLES_CONOCIDOS = new Set<string>(GRUPOS_ROLES.map(g => g.rol))
 
-/** Gestión de usuarios, roles, activación y asignación de rutas a operadores (RF12 / CU-12). */
+/** Gestión de usuarios, roles, activación e inspección de pertenencias (RF12 / CU-12). */
 export default function AdminUsuariosPanel() {
   const [usuarios, setUsuarios] = useState<UsuarioAdmin[]>([])
   const [rolesDisponibles, setRolesDisponibles] = useState<RolAdmin[]>([])
   const [busqueda, setBusqueda] = useState('')
   const [filtroGrupo, setFiltroGrupo] = useState<FiltroGrupoRol>('todos')
+  const [usuarioInspeccionadoId, setUsuarioInspeccionadoId] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [mensaje, setMensaje] = useState<string | null>(null)
 
@@ -28,8 +30,6 @@ export default function AdminUsuariosPanel() {
   const [rolInicial, setRolInicial] = useState('operador')
   const [rutasOperadorTexto, setRutasOperadorTexto] = useState('')
   const [negociosColaboradorTexto, setNegociosColaboradorTexto] = useState('')
-  const [asignandoNegociosClave, setAsignandoNegociosClave] = useState<string | null>(null)
-  const [negociosAsignarTexto, setNegociosAsignarTexto] = useState('')
 
   const cargar = useCallback(async () => {
     setError(null)
@@ -119,55 +119,6 @@ export default function AdminUsuariosPanel() {
     }
   }
 
-  async function alternarEstado(u: UsuarioAdmin) {
-    setError(null)
-    setMensaje(null)
-    try {
-      await adminApi.usuarios.cambiarEstado(u.idUsuario, !u.activo)
-      setMensaje(`Cuenta ${u.correo} ${!u.activo ? 'activada' : 'desactivada'}.`)
-      await cargar()
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo actualizar el estado de la cuenta.')
-    }
-  }
-
-  async function alternarRol(u: UsuarioAdmin, rol: string) {
-    setError(null)
-    setMensaje(null)
-    const yaTiene = u.roles.includes(rol)
-    const nuevos = yaTiene ? u.roles.filter(r => r !== rol) : [...u.roles, rol]
-    if (nuevos.length === 0) {
-      setError('Un usuario debe conservar al menos un rol.')
-      return
-    }
-    try {
-      await adminApi.usuarios.actualizarRoles(u.idUsuario, nuevos)
-      setMensaje(`Roles de ${u.correo} actualizados: ${nuevos.join(', ')}.`)
-      await cargar()
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudieron actualizar los roles.')
-    }
-  }
-
-  async function guardarNegociosColaborador(e: FormEvent, idUsuario: number) {
-    e.preventDefault()
-    setError(null)
-    setMensaje(null)
-    try {
-      const ids = negociosAsignarTexto
-        .split(',')
-        .map(s => Number(s.trim()))
-        .filter(n => Number.isInteger(n) && n > 0)
-      await adminApi.usuarios.actualizarNegociosColaborador(idUsuario, ids)
-      setMensaje(`Negocios asignados actualizados para el usuario #${idUsuario}.`)
-      setAsignandoNegociosClave(null)
-      setNegociosAsignarTexto('')
-      await cargar()
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudieron asignar los negocios.')
-    }
-  }
-
   return (
     <div className="admin-grid-2">
       <section className="admin-card" aria-labelledby="admin-usuarios-lista">
@@ -219,64 +170,31 @@ export default function AdminUsuariosPanel() {
               ) : (
                 <ul className="admin-list" aria-label={`Lista de ${grupo.titulo}`}>
                   {grupo.usuarios.map(u => {
-                    const claveFila = `${grupo.rol}-${u.idUsuario}`
+                    const negocios = u.totalNegociosColaborados ?? 0
                     return (
-                      <li key={claveFila} className="admin-item">
-                        <div className="admin-item-head">
-                          <strong>{u.nombre}</strong>
-                          <span className={`admin-badge ${u.activo ? 'admin-badge--ok' : 'admin-badge--off'}`}>
-                            {u.activo ? 'Activo' : 'Inactivo'}
-                          </span>
+                      <li key={`${grupo.rol}-${u.idUsuario}`} className="admin-item admin-usuario-card">
+                        <div className="admin-usuario-card-info">
+                          <div className="admin-item-head">
+                            <strong>{u.nombre}</strong>
+                            <span className={`admin-badge ${u.activo ? 'admin-badge--ok' : 'admin-badge--off'}`}>
+                              {u.activo ? 'Activo' : 'Inactivo'}
+                            </span>
+                          </div>
+                          <p className="admin-meta">{u.correo}</p>
+                          <p className="admin-meta">
+                            Roles: {u.roles.join(', ')}
+                            {negocios > 0 ? ` · ${negocios} ${negocios === 1 ? 'negocio asignado' : 'negocios asignados'}` : ''}
+                            {u.totalRutasOperadas > 0 ? ` · ${u.totalRutasOperadas} ${u.totalRutasOperadas === 1 ? 'ruta asignada' : 'rutas asignadas'}` : ''}
+                          </p>
                         </div>
-                        <p className="admin-meta">
-                          {u.correo} · Roles: {u.roles.join(', ')}
-                          {u.totalRutasOperadas > 0 ? ` · ${u.totalRutasOperadas} rutas asignadas` : ''}
-                          {(u.totalNegociosColaborados ?? 0) > 0 ? ` · ${u.totalNegociosColaborados} negocios asignados` : ''}
-                        </p>
-                        <div className="admin-actions">
-                          <button type="button" className="admin-btn" onClick={() => void alternarEstado(u)}>
-                            {u.activo ? 'Desactivar' : 'Activar'}
-                          </button>
-                          {rolesDisponibles.map(r => (
-                            <button
-                              key={r.idRol}
-                              type="button"
-                              className={`admin-btn ${u.roles.includes(r.nombre) ? 'admin-btn--primario' : ''}`}
-                              aria-pressed={u.roles.includes(r.nombre)}
-                              onClick={() => void alternarRol(u, r.nombre)}
-                            >
-                              {r.nombre}
-                            </button>
-                          ))}
-                          {u.roles.includes('colaborador') && (
-                            <button
-                              type="button"
-                              className="admin-btn admin-btn--secundario"
-                              onClick={() => {
-                                setAsignandoNegociosClave(claveFila)
-                                setNegociosAsignarTexto('')
-                              }}
-                            >
-                              Asignar negocios
-                            </button>
-                          )}
-                        </div>
-                        {asignandoNegociosClave === claveFila && (
-                          <form className="admin-form" onSubmit={e => void guardarNegociosColaborador(e, u.idUsuario)}>
-                            <label>
-                              IDs de negocios asignados (separados por coma; vacío para quitar)
-                              <input
-                                value={negociosAsignarTexto}
-                                onChange={e => setNegociosAsignarTexto(e.target.value)}
-                                placeholder="Ej. 10, 14"
-                              />
-                            </label>
-                            <div className="admin-actions">
-                              <button type="submit" className="admin-btn admin-btn--primario">Guardar asignación</button>
-                              <button type="button" className="admin-btn" onClick={() => setAsignandoNegociosClave(null)}>Cancelar</button>
-                            </div>
-                          </form>
-                        )}
+                        <button
+                          type="button"
+                          className="admin-btn admin-btn--primario"
+                          aria-label={`Inspeccionar a ${u.nombre}`}
+                          onClick={() => setUsuarioInspeccionadoId(u.idUsuario)}
+                        >
+                          Inspeccionar
+                        </button>
                       </li>
                     )
                   })}
@@ -328,6 +246,15 @@ export default function AdminUsuariosPanel() {
           </div>
         </form>
       </section>
+
+      {usuarioInspeccionadoId !== null && (
+        <AdminUsuarioInspector
+          idUsuario={usuarioInspeccionadoId}
+          rolesDisponibles={rolesDisponibles}
+          onCerrar={() => setUsuarioInspeccionadoId(null)}
+          onActualizado={cargar}
+        />
+      )}
     </div>
   )
 }

@@ -189,9 +189,76 @@ describe('panel de administración (/admin, RF12 / CU-12)', () => {
     expect(listaAdministradores).toHaveTextContent('Carla Admin')
     expect(listaOperadores).toHaveTextContent('Diego Chofer')
 
+    // La lista solo muestra información + botón Inspeccionar (sin botones de roles ni desactivar expuestos)
+    expect(screen.queryByRole('button', { name: 'Desactivar' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Asignar negocios' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Inspeccionar a Beto Negocio' })).toBeInTheDocument()
+
     fireEvent.click(screen.getByRole('tab', { name: 'Operadores (1)' }))
     expect(screen.getByRole('list', { name: 'Lista de Operadores' })).toHaveTextContent('Diego Chofer')
     expect(screen.queryByRole('list', { name: 'Lista de Viajeros' })).not.toBeInTheDocument()
+  })
+
+  it('abre el modal de inspección para ver roles, negocios y rutas y desactivar pertenencias', async () => {
+    let estadoNegocio: 'publicado' | 'archivado' = 'publicado'
+    let rutaActiva = true
+    const fetch = simularApi((url, init) => {
+      if (url.pathname === '/api/admin/usuarios') {
+        return pagina([
+          { idUsuario: 2, nombre: 'Andrey Canul', correo: 'jand150017@gmail.com', activo: true, fechaRegistro: '2026-11-29T12:00:00Z', roles: ['colaborador', 'operador', 'viajero'], totalRutasOperadas: 1, totalNegociosColaborados: 1 },
+        ])
+      }
+      if (url.pathname === '/api/admin/roles') {
+        return [
+          { idRol: 1, nombre: 'administrador' },
+          { idRol: 2, nombre: 'colaborador' },
+          { idRol: 3, nombre: 'operador' },
+          { idRol: 4, nombre: 'viajero' },
+        ]
+      }
+      if (url.pathname === '/api/admin/usuarios/2') {
+        return {
+          idUsuario: 2,
+          nombre: 'Andrey Canul',
+          correo: 'jand150017@gmail.com',
+          activo: true,
+          fechaRegistro: '2026-11-29T12:00:00Z',
+          roles: ['colaborador', 'operador', 'viajero'],
+          negociosColaborados: [
+            { idNegocio: 15, titulo: 'Cocina Izamal', estadoPublicacion: estadoNegocio, estadoRevision: 'aprobado', abiertoHoy: true },
+          ],
+          rutasOperadas: [
+            { idRuta: 7, codigo: 'MER-IZA', titulo: 'Mérida a Izamal', activa: rutaActiva, estadoPublicacion: rutaActiva ? 'publicado' : 'archivado' },
+          ],
+        }
+      }
+      if (url.pathname === '/api/admin/contenidos/15/archivar' && init.method === 'POST') {
+        estadoNegocio = 'archivado'
+        return { idRecurso: 15, estadoPublicacion: 'archivado' }
+      }
+      if (url.pathname === '/api/admin/rutas/7/archivar' && init.method === 'POST') {
+        rutaActiva = false
+        return { idRuta: 7, activa: false, estadoPublicacion: 'archivado' }
+      }
+      if (url.pathname === '/api/admin/unidades') return []
+      return pagina([])
+    })
+
+    montar(<AdminPage />, '/admin/:seccion', '/admin/usuarios', contextoAdmin())
+    const botonesInspeccionar = await screen.findAllByRole('button', { name: 'Inspeccionar a Andrey Canul' })
+    fireEvent.click(botonesInspeccionar[0])
+
+    expect(await screen.findByRole('dialog', { name: 'Andrey Canul' })).toBeInTheDocument()
+    expect(await screen.findByText('#15 · Cocina Izamal')).toBeInTheDocument()
+    expect(screen.getByText('MER-IZA · Mérida a Izamal')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Desactivar negocio' }))
+    expect(await screen.findByText('Negocio "Cocina Izamal" desactivado.')).toBeInTheDocument()
+    expect(fetch.mock.calls.some(c => c[0] === '/api/admin/contenidos/15/archivar' && c[1]?.method === 'POST')).toBe(true)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Desactivar ruta' }))
+    expect(await screen.findByText('Ruta MER-IZA desactivada.')).toBeInTheDocument()
+    expect(fetch.mock.calls.some(c => c[0] === '/api/admin/rutas/7/archivar' && c[1]?.method === 'POST')).toBe(true)
   })
 
   it('muestra 404 cuando se entra a una subruta inexistente de /admin', async () => {

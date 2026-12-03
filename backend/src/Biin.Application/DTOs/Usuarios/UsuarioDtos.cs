@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Biin.Domain.Enums;
 
 namespace Biin.Application.DTOs.Usuarios;
 
@@ -6,7 +7,15 @@ public record RutaOperadaDto(
     int IdRuta,
     string Codigo,
     string Titulo,
-    bool Activa);
+    bool Activa,
+    EstadoPublicacion EstadoPublicacion = EstadoPublicacion.Publicado);
+
+public record NegocioColaboradoDto(
+    int IdNegocio,
+    string Titulo,
+    EstadoPublicacion EstadoPublicacion,
+    EstadoRevisionNegocio EstadoRevision,
+    bool AbiertoHoy);
 
 public record PerfilUsuarioDto(
     int IdUsuario,
@@ -15,7 +24,8 @@ public record PerfilUsuarioDto(
     bool Activo,
     DateTime FechaRegistro,
     IReadOnlyList<string> Roles,
-    IReadOnlyList<RutaOperadaDto> RutasOperadas);
+    IReadOnlyList<RutaOperadaDto> RutasOperadas,
+    IReadOnlyList<NegocioColaboradoDto>? NegociosColaborados = null);
 
 /// <summary>Perfil completo más conteos reales de la cuenta en PostgreSQL para la vista de Perfil (CU-01, CU-09, CU-10).</summary>
 public record ResumenPerfilDto(

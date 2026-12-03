@@ -115,8 +115,10 @@ public class UsuariosService(IAppDbContext db, IHashContrasena hash, IRevocacion
 
     private Task<Usuario?> CargarUsuarioCompletoAsync(int idUsuario, CancellationToken ct) =>
         db.Usuarios
+            .AsSplitQuery()
             .Include(u => u.Roles).ThenInclude(ur => ur.Rol)
             .Include(u => u.RutasOperadas).ThenInclude(or => or.Ruta).ThenInclude(r => r.Recurso)
+            .Include(u => u.NegociosColaborados).ThenInclude(cn => cn.Negocio).ThenInclude(n => n.Recurso)
             .SingleOrDefaultAsync(u => u.IdUsuario == idUsuario, ct);
 
     internal static PerfilUsuarioDto MapearPerfil(Usuario usuario) =>
@@ -132,7 +134,17 @@ public class UsuariosService(IAppDbContext db, IHashContrasena hash, IRevocacion
                     or.IdRuta,
                     or.Ruta.Codigo,
                     or.Ruta.Recurso?.Titulo ?? or.Ruta.Codigo,
-                    or.Ruta.Activa))
+                    or.Ruta.Activa,
+                    or.Ruta.Recurso?.EstadoPublicacion ?? EstadoPublicacion.Pendiente))
                 .OrderBy(r => r.Codigo)
+                .ToList(),
+            usuario.NegociosColaborados
+                .Select(cn => new NegocioColaboradoDto(
+                    cn.IdNegocio,
+                    cn.Negocio?.Recurso?.Titulo ?? $"Negocio #{cn.IdNegocio}",
+                    cn.Negocio?.Recurso?.EstadoPublicacion ?? EstadoPublicacion.Pendiente,
+                    cn.Negocio?.EstadoRevision ?? EstadoRevisionNegocio.Pendiente,
+                    cn.Negocio?.AbiertoHoy ?? true))
+                .OrderBy(n => n.Titulo)
                 .ToList());
 }
