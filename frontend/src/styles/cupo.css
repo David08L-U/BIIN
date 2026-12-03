@@ -349,3 +349,17 @@
   border-color: #fca5a5;
   color: #b91c1c;
 }
+
+/* Dispatch controls follow the warm BIIN palette. */
+.operador-guia { padding: 1.25rem; background: #f8eee5; border: 1px solid #ead7c6; border-radius: 18px; color: #39251b; }
+.operador-guia p { margin: .35rem 0 0; line-height: 1.5; }
+.operador-resumen { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .75rem; }
+.operador-resumen button { text-align: left; display: flex; flex-direction: column; gap: .65rem; padding: 1rem; border: 1px solid #ead7c6; border-radius: 16px; background: #fff; color: #59483d; cursor: pointer; font: inherit; }
+.operador-resumen button[aria-pressed="true"] { background: #382318; color: #fff8ef; border-color: #382318; }
+.operador-resumen strong { font-size: 2rem; line-height: 1; }
+.cupo-estados-salida { padding-bottom: 1rem; border-bottom: 1px solid #ead7c6; margin-bottom: 1rem; }
+.cupo-estados-salida .cupo-btn-estado { background: #382318; color: #fff8ef; padding: .9rem 1.4rem; font-weight: 700; }
+.operador-resumen button:focus-visible { outline: 3px solid #b95a2d; outline-offset: 3px; }
+@media (max-width: 600px) { .operador-resumen { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cupo-estados-salida .cupo-btn-estado { width: 100%; } }
+
+.operador-demo { max-width: 928px; margin: 1rem auto 0; padding: .75rem 1rem; background: #fff4d8; color: #654716; border-radius: 12px; }

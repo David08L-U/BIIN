@@ -82,7 +82,7 @@ describe('CupoPage (RF04 / CU-04)', () => {
     const user = userEvent.setup()
     render(<CupoPage />)
 
-    const botonIniciar = await screen.findByRole('button', { name: 'Iniciar viaje' })
+    const botonIniciar = await screen.findByRole('button', { name: 'Registrar salida' })
     await user.click(botonIniciar)
 
     await waitFor(() => {
@@ -98,6 +98,31 @@ describe('CupoPage (RF04 / CU-04)', () => {
 
     render(<CupoPage />)
 
-    expect(await screen.findByText(/Sin salidas próximas asignadas/i)).toBeInTheDocument()
+    expect(await screen.findByText(/Aún no tienes rutas asignadas/i)).toBeInTheDocument()
+  })
+
+  it('registra llegada únicamente cuando la combi está en curso', async () => {
+    vi.spyOn(cupoApi, 'listarRutasOperador').mockResolvedValue(RUTAS_MOCK)
+    vi.spyOn(cupoApi, 'listarSalidasOperador').mockResolvedValue([{ ...SALIDAS_MOCK[0], estado: 'en_curso' }])
+    const cambiar = vi.spyOn(cupoApi, 'actualizarEstadoSalidaOperador').mockResolvedValue({ ...SALIDAS_MOCK[0], estado: 'finalizada' })
+    const user = userEvent.setup()
+    render(<CupoPage />)
+    await user.click(await screen.findByRole('button', { name: 'Registrar llegada' }))
+    await waitFor(() => expect(cambiar).toHaveBeenCalledWith(100, 'finalizada'))
+    expect(screen.queryByRole('button', { name: 'Registrar llegada' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Cancelar salida' })).not.toBeInTheDocument()
+  })
+
+  it('filtra movimientos y no permite registrar llegada antes de salir', async () => {
+    vi.spyOn(cupoApi, 'listarRutasOperador').mockResolvedValue(RUTAS_MOCK)
+    vi.spyOn(cupoApi, 'listarSalidasOperador').mockResolvedValue(SALIDAS_MOCK)
+    const user = userEvent.setup()
+    render(<CupoPage />)
+    await screen.findByRole('button', { name: 'Registrar salida' })
+    expect(screen.queryByRole('button', { name: 'Registrar llegada' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /Llegadas/ }))
+    expect(screen.getByText('Sin movimientos en esta categoría')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /Todos los movimientos/ }))
+    expect(screen.getByRole('button', { name: 'Registrar salida' })).toBeInTheDocument()
   })
 })

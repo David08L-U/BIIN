@@ -171,7 +171,7 @@ export default function Layout() {
             <span aria-hidden="true" className="biin-icon notranslate" translate="no">
               departure_board
             </span>
-            <span>Cupo</span>
+            <span>Operación</span>
           </NavLink>
         )}
 
@@ -225,7 +225,7 @@ export default function Layout() {
           <Link to="/asistente">Asistente BIIN</Link>
 
           {tieneRol('operador') && (
-            <Link to="/cupo">Reportar cupo</Link>
+            <Link to="/cupo">Salidas y llegadas</Link>
           )}
 
           {tieneRol('administrador') && (
