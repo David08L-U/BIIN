@@ -200,6 +200,13 @@ public class AdminContenidosController(
     public Task<IReadOnlyList<NegocioPendienteRevisionDto>> ListarNegociosPendientes(CancellationToken ct) =>
         colaboradores.ListarPendientesRevisionAsync(ct);
 
+    /// <summary>Consulta el detalle completo de un negocio (ficha, ubicación, horarios y fotografías).</summary>
+    [HttpGet("negocios/{id:int}")]
+    [ProducesResponseType<NegocioColaboradorDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public Task<NegocioColaboradorDto> ObtenerNegocio(int id, CancellationToken ct) =>
+        colaboradores.ObtenerDetalleAdminAsync(id, ct);
+
     /// <summary>Aprueba los cambios propuestos por un colaborador y publica el negocio.</summary>
     [HttpPost("negocios/{id:int}/aprobar")]
     [ProducesResponseType<NegocioColaboradorDto>(StatusCodes.Status200OK)]

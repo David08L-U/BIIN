@@ -234,6 +234,38 @@ export interface UsuarioAdmin {
   totalNegociosColaborados?: number
 }
 
+export interface FotografiaAdmin {
+  idFotografia: number
+  urlArchivo: string
+  textoAlternativo: string
+  orden: number
+}
+
+export interface HorarioVisitaAdmin {
+  diaSemana: number
+  horaApertura: string
+  horaCierre: string
+}
+
+export interface DetalleNegocioAdmin {
+  idRecurso: number
+  titulo: string
+  descripcion: string | null
+  telefono: string | null
+  precioMinimoAprox: number | null
+  precioMaximoAprox: number | null
+  estadoPublicacion: EstadoPublicacion
+  estadoRevision: 'borrador' | 'pendiente' | 'aprobado' | 'rechazado'
+  motivoRechazo: string | null
+  abiertoHoy: boolean
+  ubicacion: UbicacionAdmin
+  categorias: Array<{ idCategoria: number; nombre: string }>
+  fotografias: FotografiaAdmin[]
+  horarios: HorarioVisitaAdmin[]
+  actualizadoEn: string
+  abiertoAhora?: boolean | null
+}
+
 export interface NegocioPendienteRevision {
   fotoPrincipal?: string | null
   totalFotografias?: number

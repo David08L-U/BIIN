@@ -5,6 +5,7 @@ import type {
   PruebaCorreoResultadoAdmin,
   CategoriaCatalogo,
   ContenidoAdmin,
+  DetalleNegocioAdmin,
   DetalleUsuarioAdmin,
   EstadoEventoAdmin,
   EstadoPublicacion,
@@ -115,6 +116,10 @@ export const adminApi = {
       api.delete<ContenidoAdmin>(`/admin/contenidos/${id}/fotografias/${idFotografia}`),
     listarPendientesRevision: (signal?: AbortSignal) =>
       api.get<NegocioPendienteRevision[]>('/admin/contenidos/negocios/pendientes', signal),
+    obtenerNegocio: (id: number, signal?: AbortSignal) =>
+      api.get<DetalleNegocioAdmin>(`/admin/contenidos/negocios/${id}`, signal),
+    cambiarEstadoDiaNegocio: (id: number, abiertoHoy: boolean) =>
+      api.patch<DetalleNegocioAdmin>(`/colaborador/negocios/${id}/estado-dia`, { abiertoHoy }),
     aprobarNegocio: (id: number) =>
       api.post<unknown>(`/admin/contenidos/negocios/${id}/aprobar`),
     rechazarNegocio: (id: number, motivo: string | null) =>
