@@ -133,6 +133,24 @@ public class CupoServiceTests
         Assert.Equal(EstadoSalida.EnCurso, actualizada.Estado);
     }
 
+    [Fact]
+    public async Task CrearSalida_permite_ruta_asignada_y_capacidad_de_unidad()
+    {
+        var salida = await _servicio.CrearSalidaAsync(10, new CrearSalidaOperadorRequest(1, 1, _reloj.AhoraUtc.AddHours(3)));
+        Assert.Equal(1, salida.IdRuta);
+        Assert.Equal(15, salida.CapacidadHabilitada);
+        Assert.Equal(EstadoSalida.Programada, salida.Estado);
+    }
+
+    [Fact]
+    public async Task CrearSalida_rechaza_ruta_ajena_horario_ocupado_y_capacidad_invalida()
+    {
+        await Assert.ThrowsAsync<AccesoDenegadoException>(() => _servicio.CrearSalidaAsync(10, new CrearSalidaOperadorRequest(2, 1, _reloj.AhoraUtc.AddHours(3))));
+        await Assert.ThrowsAsync<ConflictoException>(() => _servicio.CrearSalidaAsync(10, new CrearSalidaOperadorRequest(1, 1, _reloj.AhoraUtc.AddMinutes(30))));
+        await Assert.ThrowsAsync<ReglaNegocioException>(() => _servicio.CrearSalidaAsync(10, new CrearSalidaOperadorRequest(1, 1, _reloj.AhoraUtc.AddHours(3), 16)));
+        await Assert.ThrowsAsync<ReglaNegocioException>(() => _servicio.CrearSalidaAsync(10, new CrearSalidaOperadorRequest(1, 1, _reloj.AhoraUtc.AddMinutes(-1))));
+    }
+
     private void SembrarEscenario()
     {
         var recurso1 = new Recurso { IdRecurso = 1, Titulo = "Mérida - Homún", Tipo = TipoRecurso.Ruta };

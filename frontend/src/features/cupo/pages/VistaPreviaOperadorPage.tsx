@@ -16,6 +16,14 @@ function crearServicios(): typeof api {
     salidaProgramada: new Date(Date.now() + (i - 1) * 1800000).toISOString(), capacidadHabilitada: 15,
     estadoCupo: 'no_confirmado', asientosDisponibles: null, reporteRegistradoEn: null, reporteValidoHasta: null }))
   return {
+    listarUnidadesOperador: async () => [1, 2, 3].map(id => ({ idUnidad: id, identificador: 'COMBI-0' + id, capacidad: 15 })),
+    crearSalidaOperador: async payload => {
+      const ruta = rutas.find(r => r.idRuta === payload.idRuta)!
+      const salida: SalidaOperador = { ...salidas[0], ...payload, idSalida: Math.max(...salidas.map(s => s.idSalida)) + 1,
+        codigoRuta: ruta.codigo, nombreRuta: ruta.nombre, unidad: 'COMBI-0' + payload.idUnidad, estado: 'programada',
+        asientosDisponibles: null, estadoCupo: 'no_confirmado', reporteRegistradoEn: null, reporteValidoHasta: null }
+      salidas = [...salidas, salida]; return salida
+    },
     listarRutasOperador: async () => rutas,
     listarSalidasOperador: async (filtros) => salidas.filter(s => !filtros?.idRuta || s.idRuta === filtros.idRuta),
     actualizarEstadoSalidaOperador: async (id, estado) => {

@@ -13,6 +13,17 @@ namespace Biin.Api.Controllers;
 [Authorize(Policy = PoliticasAutorizacion.RequiereOperador)]
 public class OperadorCupoController(CupoService cupo) : ControllerBase
 {
+    [HttpGet("unidades")]
+    public Task<IReadOnlyList<UnidadOperadorDto>> ListarUnidades(CancellationToken ct) =>
+        cupo.ListarUnidadesAsync(User.IdUsuario(), ct);
+
+    [HttpPost("salidas")]
+    public async Task<ActionResult<SalidaOperadorDto>> CrearSalida(CrearSalidaOperadorRequest solicitud, CancellationToken ct)
+    {
+        var salida = await cupo.CrearSalidaAsync(User.IdUsuario(), solicitud, ct);
+        return StatusCode(StatusCodes.Status201Created, salida);
+    }
+
     /// <summary>Lista las rutas activas asignadas al operador autenticado.</summary>
     [HttpGet("rutas")]
     [ProducesResponseType<IReadOnlyList<RutaOperadorDto>>(StatusCodes.Status200OK)]

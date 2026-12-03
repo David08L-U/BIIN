@@ -1,3 +1,4 @@
+import FormularioSalida from './FormularioSalida'
 import { useCallback, useEffect, useState } from 'react'
 import { ApiError } from '../../../services/api'
 import * as serviciosOperador from '../api'
@@ -43,6 +44,7 @@ function construirAtajosAsientos(capacidad: number): number[] {
 
 export default function CupoPage({ servicios = serviciosOperador }: { servicios?: typeof serviciosOperador }) {
   const { actualizarEstadoSalidaOperador, listarRutasOperador, listarSalidasOperador, registrarReporteCupo } = servicios
+  const [creando, setCreando] = useState(false)
   const [filtroEstado, setFiltroEstado] = useState<EstadoSalidaOperador | null>(null)
   const [rutas, setRutas] = useState<RutaOperador[]>([])
   const [salidas, setSalidas] = useState<SalidaOperador[]>([])
@@ -187,6 +189,7 @@ export default function CupoPage({ servicios = serviciosOperador }: { servicios?
         </div>
 
         <div className="cupo-controles-globales">
+          <button type="button" className="cupo-btn-estado" disabled={cargando || rutas.length === 0 || creando || guardandoId !== null} onClick={() => setCreando(true)}>+ Asignar salida</button>
           <div className="cupo-vigencia" role="group" aria-label="Vigencia del reporte">
             <span className="cupo-vigencia-label">Vigencia del cupo:</span>
             {VIGENCIAS_MINUTOS.map((min) => (
@@ -215,7 +218,7 @@ export default function CupoPage({ servicios = serviciosOperador }: { servicios?
 
       <aside className="operador-guia">
         <strong>Tus rutas, en ambos sentidos</strong>
-        <p>Registra la salida al partir y la llegada al destino. El administrador asigna cada sentido y programa las unidades.</p>
+        <p>Registra la salida al partir y la llegada al destino. El administrador te asigna cada sentido; tú asignas las combis y programas sus salidas.</p>
       </aside>
       <nav className="operador-resumen" aria-label="Filtrar movimientos">
         {([
@@ -268,13 +271,18 @@ export default function CupoPage({ servicios = serviciosOperador }: { servicios?
         </div>
       )}
 
+      {creando && <FormularioSalida rutas={rutas} servicios={servicios} cancelar={() => setCreando(false)} alCrear={salida => {
+        setCreando(false); setRutaSeleccionada(null); setFiltroEstado(null)
+        setSalidas(prev => [...prev, salida].sort((a, b) => a.salidaProgramada.localeCompare(b.salidaProgramada)))
+        setSalidaActivaId(salida.idSalida); setAviso('Salida asignada. Ya puedes registrar su salida y llegada.')
+      }} />}
       {cargando ? (
         <div className="cupo-estado-vacio">Cargando salidas asignadas…</div>
       ) : salidasVisibles.length === 0 ? (
         <div className="cupo-estado-vacio">
           <h2>{filtroEstado ? 'Sin movimientos en esta categoría' : rutas.length === 0 ? 'Aún no tienes rutas asignadas' : 'Sin salidas próximas asignadas'}</h2>
           <p>
-            {filtroEstado ? 'Selecciona Todos los movimientos para consultar las demás salidas.' : rutas.length === 0 ? 'Solicita al administrador las rutas que vas a operar, incluyendo ida y regreso.' : 'Tienes rutas asignadas, pero no hay salidas en el periodo consultado. Solicita al administrador que programe las combis.'}
+            {filtroEstado ? 'Selecciona Todos los movimientos para consultar las demás salidas.' : rutas.length === 0 ? 'Solicita al administrador las rutas que vas a operar, incluyendo ida y regreso.' : 'Tienes rutas asignadas, pero no hay salidas en el periodo consultado. Usa Asignar salida para programar una combi.'}
           </p>
         </div>
       ) : (

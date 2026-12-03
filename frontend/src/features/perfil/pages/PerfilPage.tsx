@@ -23,7 +23,8 @@ export default function PerfilPage() {
   if (!usuario) return null
   return (
     <PerfilCuenta
-      key={`${usuario.idUsuario}:${usuario.roles.includes('colaborador')}`}
+      key={`${usuario.idUsuario}:${usuario.roles.includes('colaborador')}:${usuario.roles.includes('operador')}`}
+      esOperador={usuario.roles.includes('operador')}
       esNegocio={usuario.roles.includes('colaborador')}
       idUsuario={usuario.idUsuario}
       nombre={usuario.nombre}
@@ -63,6 +64,7 @@ async function listarItinerariosPerfil(signal: AbortSignal): Promise<{ items: It
 }
 
 function PerfilCuenta({
+  esOperador,
   esNegocio,
   idUsuario,
   nombre,
@@ -73,6 +75,7 @@ function PerfilCuenta({
   onCambiarContrasena,
   onDesactivarCuenta,
 }: {
+  esOperador: boolean
   esNegocio: boolean
   idUsuario: number
   nombre: string
@@ -159,6 +162,7 @@ function PerfilCuenta({
     <>
       <PerfilVista
         datos={{
+          esOperador,
           esNegocio,
           negocios: negocios.datos ?? [],
           cargandoNegocios: negocios.cargando,

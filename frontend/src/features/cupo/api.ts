@@ -35,3 +35,6 @@ export function actualizarEstadoSalidaOperador(
 ) {
   return api.patch<SalidaOperador>(`/operador/salidas/${idSalida}/estado`, { estado })
 }
+
+export function listarUnidadesOperador(signal?: AbortSignal) { return api.get<import('./types').UnidadOperador[]>('/operador/unidades', signal) }
+export function crearSalidaOperador(payload: import('./types').CrearSalidaPayload) { return api.post<SalidaOperador>('/operador/salidas', payload) }
