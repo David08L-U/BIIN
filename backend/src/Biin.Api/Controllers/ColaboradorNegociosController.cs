@@ -13,7 +13,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Biin.Api.Controllers;
 
-/// <summary>Panel Mi Negocio para colaboradores de restaurantes, hoteles y comercios locales.</summary>
+/// <summary>Panel Mi Negocio para colaboradores de restaurantes y comercios locales.</summary>
 [ApiController]
 [Route("api/colaborador/negocios")]
 [Authorize(Policy = PoliticasAutorizacion.RequiereColaboradorOAdministrador)]

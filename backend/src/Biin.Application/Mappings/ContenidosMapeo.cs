@@ -1,4 +1,5 @@
 using Biin.Application.DTOs.Contenidos;
+using Biin.Application.Services;
 using Biin.Domain.Entities;
 
 namespace Biin.Application.Mappings;
@@ -17,10 +18,15 @@ public static class ContenidosMapeo
         u.Localidad.Municipio.Nombre);
 
     public static IReadOnlyList<string> NombresCategorias(Recurso r) =>
-        r.Categorias.Select(c => c.Categoria.Nombre).OrderBy(n => n).ToList();
+        r.Categorias
+            .Select(c => c.Categoria.Nombre)
+            .Where(n => !CatalogosService.EsCategoriaHospedajeDescartada(n))
+            .OrderBy(n => n)
+            .ToList();
 
     public static IReadOnlyList<CategoriaResumenDto> Categorias(Recurso r) =>
         r.Categorias
+            .Where(c => !CatalogosService.EsCategoriaHospedajeDescartada(c.Categoria.Nombre))
             .Select(c => new CategoriaResumenDto(c.IdCategoria, c.Categoria.Nombre))
             .OrderBy(c => c.Nombre)
             .ToList();

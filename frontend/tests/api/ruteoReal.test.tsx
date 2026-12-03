@@ -40,7 +40,6 @@ describe('rutas reales de la aplicación', () => {
     '/explorar/lugar',
     '/explorar/negocios',
     '/explorar/eventos',
-    '/explorar/hospedaje',
     '/explorar/lugares/homun',
   ])('resuelve sin 404 el nivel jerárquico %s', async (url) => {
     simularApi(u => u.pathname === '/api/catalogos/localidades'
@@ -88,6 +87,7 @@ describe('rutas reales de la aplicación', () => {
 
   it.each([
     '/ruta-que-no-existe',
+    '/explorar/hospedaje',
     '/explorar/categoria-inventada',
     '/explorar/categoria-inventada/721',
     '/explorar/lugares/homun/no-es-id',

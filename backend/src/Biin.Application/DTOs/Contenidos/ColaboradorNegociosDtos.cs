@@ -5,18 +5,11 @@ namespace Biin.Application.DTOs.Contenidos;
 
 /// <summary>Campos opcionales por giro guardados en negocios.detalles_giro (jsonb).</summary>
 public record DetallesGiroDto(
-    // Restaurante
+    // Restaurante / Comercio local
     string? RangoPrecio = null,
     string? PlatillosDestacados = null,
     string? HorarioCocina = null,
-    bool? AceptaTarjeta = null,
-    // Hotel / Hospedaje
-    decimal? TarifaNocheDesde = null,
-    decimal? TarifaNocheHasta = null,
-    string? CheckIn = null,
-    string? CheckOut = null,
-    IReadOnlyList<string>? Servicios = null,
-    string? ContactoReserva = null);
+    bool? AceptaTarjeta = null);
 
 public record NegocioColaboradorDto(
     int IdRecurso,

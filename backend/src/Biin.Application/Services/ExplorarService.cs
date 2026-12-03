@@ -109,6 +109,7 @@ public class ExplorarService(IAppDbContext db, IReloj reloj)
             .Select(rc => new { rc.IdRecurso, rc.Categoria.Nombre })
             .ToListAsync(ct);
         var categoriasPorRecurso = categorias
+            .Where(c => !CatalogosService.EsCategoriaHospedajeDescartada(c.Nombre))
             .GroupBy(c => c.IdRecurso)
             .ToDictionary(g => g.Key, g => (IReadOnlyList<string>)g.Select(c => c.Nombre).OrderBy(n => n).ToList());
 
