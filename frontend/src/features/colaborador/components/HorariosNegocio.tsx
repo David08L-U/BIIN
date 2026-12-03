@@ -13,7 +13,7 @@ export default function HorariosNegocio({ horarios, cambiar }: Props) {
   }
   return <fieldset className="colab-fieldset colab-horarios">
     <legend>Horario semanal de atención</legend>
-    <p className="colab-meta">Activa los días de atención y elige sus horarios en hora de Yucatán. Puedes agregar turnos si cierras a mediodía.</p>
+    <p className="colab-meta">Activa los días de atención y elige sus horarios en hora de Yucatán. Puedes agregar turnos si cierras a mediodía. Un cierre anterior a la apertura corresponde al día siguiente.</p>
     {[1, 2, 3, 4, 5, 6, 0].map(dia => {
       const turnos = horarios.map((horario, indice) => ({ horario, indice })).filter(t => t.horario.diaSemana === dia)
       const nombre = diasSemana[dia]

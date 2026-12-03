@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { estadoNegocio, useHoraNegocio, validarHorarios } from '../../../utils/estadoNegocio'
 import HorariosNegocio from '../components/HorariosNegocio'
 import FotografiaPublicada from '../../../components/ui/FotografiaPublicada'
 import { diasSemana } from '../../../utils/formatoDatos'
@@ -191,6 +192,7 @@ function EditorNegocioColaborador({
     horarios: HorarioVisitaColaborador[]
   }) => Promise<void>
 }) {
+  const ahora = useHoraNegocio()
   const d = negocio.detallesGiro
 
   const [titulo, setTitulo] = useState(negocio.titulo)
@@ -217,17 +219,8 @@ function EditorNegocioColaborador({
       setErrorFormulario('El precio máximo debe ser igual o mayor al mínimo.')
       return
     }
-    for (const dia of [0, 1, 2, 3, 4, 5, 6]) {
-      const turnos = horarios.filter(h => h.diaSemana === dia).sort((a, b) => a.horaApertura.localeCompare(b.horaApertura))
-      if (turnos.some(h => !h.horaApertura || !h.horaCierre || h.horaCierre <= h.horaApertura)) {
-        setErrorFormulario('Revisa el horario de ' + diasSemana[dia] + ': el cierre debe ser posterior a la apertura.')
-        return
-      }
-      if (turnos.some((h, i) => i > 0 && h.horaApertura < turnos[i - 1].horaCierre)) {
-        setErrorFormulario('Los turnos de ' + diasSemana[dia] + ' no deben superponerse.')
-        return
-      }
-    }
+    const errorHorario = validarHorarios(horarios)
+    if (errorHorario) { setErrorFormulario(errorHorario); return }
     const detallesGiro: DetallesGiro = {
           rangoPrecio: rangoPrecio.trim() || null,
           platillosDestacados: platillos.trim() || null,
@@ -265,7 +258,7 @@ function EditorNegocioColaborador({
             disabled={guardando}
             onClick={onAlternarDia}
           >
-            {negocio.abiertoHoy ? 'Abierto hoy' : 'Cerrado temporalmente'}
+            {negocio.abiertoHoy ? 'Disponibilidad manual: activa' : 'Cerrado temporalmente'}
           </button>
         </div>
 
@@ -275,6 +268,7 @@ function EditorNegocioColaborador({
           </div>
         )}
 
+        <p role="status">{estadoNegocio(negocio, ahora)}</p>
         <p>Publicación: <strong>{negocio.estadoPublicacion}</strong></p>
         <form className="colab-form" onSubmit={manejarSubmit}><fieldset className="colab-editor-campos" disabled={guardando}>
           <h2>Información general</h2>
@@ -368,9 +362,7 @@ function EditorNegocioColaborador({
         <p className="colab-meta">
           {negocio.ubicacion.localidad} · {negocio.categorias.map((c) => c.nombre).join(' · ') || 'Negocio'}
         </p>
-        {!negocio.abiertoHoy && (
-          <p className="colab-cerrado-aviso">Cerrado temporalmente hoy</p>
-        )}
+        <p className="colab-cerrado-aviso" role="status">{estadoNegocio({ ...negocio, horarios }, ahora)}</p>
         <p>{descripcion || 'Sin descripción capturada.'}</p>
         {telefono && <p>Teléfono / WhatsApp: <strong>{telefono}</strong></p>}
         {(precioMin || precioMax) && <p>Precios aproximados: ${precioMin || '—'} – ${precioMax || '—'} MXN</p>}

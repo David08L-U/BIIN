@@ -25,6 +25,7 @@ export interface NegocioColaborador {
   estadoPublicacion: 'pendiente' | 'publicado' | 'archivado'
   estadoRevision: EstadoRevisionNegocio
   motivoRechazo: string | null
+  abiertoAhora?: boolean | null
   abiertoHoy: boolean
   detallesGiro: DetallesGiro | null
   ubicacion: {

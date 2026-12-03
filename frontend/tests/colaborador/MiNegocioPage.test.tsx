@@ -61,7 +61,7 @@ describe('MiNegocioPage (Panel de Colaboradores)', () => {
     expect(screen.queryByText(/hotel|hospedaje|check-in/i)).not.toBeInTheDocument()
 
     // Switch rápido Abierto hoy -> Cerrado temporalmente
-    await user.click(screen.getByRole('button', { name: 'Abierto hoy' }))
+    await user.click(screen.getByRole('button', { name: 'Disponibilidad manual: activa' }))
     await waitFor(() => expect(diaSpy).toHaveBeenCalledWith(100, false))
     expect(await screen.findByRole('button', { name: 'Cerrado temporalmente' })).toBeInTheDocument()
 
@@ -87,16 +87,16 @@ describe('MiNegocioPage (Panel de Colaboradores)', () => {
     await waitFor(() => expect(guardar).toHaveBeenCalledWith(100, expect.objectContaining({ horarios: [{ diaSemana: 2, horaApertura: '10:00:00', horaCierre: '18:00:00' }] })))
   })
 
-  it('rechaza cierres anteriores a la apertura sin enviar cambios', async () => {
+  it('rechaza turnos sin duración antes de enviar cambios', async () => {
     vi.spyOn(colaboradorApi, 'listarMisNegocios').mockResolvedValue([NEGOCIO_MOCK])
     const guardar = vi.spyOn(colaboradorApi, 'actualizarNegocio')
     const user = userEvent.setup()
     render(<MiNegocioPage />)
     const cierre = await screen.findByLabelText('Cierre de Lunes, turno 1')
     await user.clear(cierre)
-    await user.type(cierre, '07:00')
+    await user.type(cierre, '08:00')
     await user.click(screen.getByRole('button', { name: 'Enviar cambios a revisión' }))
-    expect(await screen.findByText(/el cierre debe ser posterior a la apertura/)).toBeInTheDocument()
+    expect(await screen.findByText(/apertura y un cierre diferentes/)).toBeInTheDocument()
     expect(guardar).not.toHaveBeenCalled()
   })
 
