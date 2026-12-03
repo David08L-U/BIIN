@@ -275,7 +275,7 @@ export default function PerfilVista({
         {datos.cargandoItinerarios && <p role="status">Cargando itinerarios…</p>}
         {datos.errorItinerarios && <p className="perfil-error" role="alert">{datos.errorItinerarios}</p>}
         {datos.itinerarios.length ? <ul className="perfil-itinerarios">
-          {datos.itinerarios.slice(0, 2).map(item => <li className="perfil-tarjeta perfil-itinerario" key={item.id}>
+          {datos.itinerarios.slice(0, 4).map(item => <li className="perfil-tarjeta perfil-itinerario" key={item.id}>
             <div className="perfil-itinerario-iconos"><span className="perfil-icono-cuadro"><Icono nombre={item.icono} /></span><Icono nombre="bookmark" /></div>
             <h3>{item.nombre}</h3>
             <p><Icono nombre="pin_drop" />{item.paradas} {item.paradas === 1 ? 'parada' : 'paradas'}</p>

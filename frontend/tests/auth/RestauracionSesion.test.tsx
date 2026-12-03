@@ -106,11 +106,59 @@ describe('restauración de sesión', () => {
     expect(await screen.findByRole('heading', { name: 'Acceso' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Perfil de Melanie Baas Aguilar' })).not.toBeInTheDocument()
     expect(localStorage.getItem('biin.token')).toBeNull()
+    expect(localStorage.getItem('biin.usuario')).toBeNull()
     expect(fetch).toHaveBeenCalledWith('/api/auth/logout', expect.objectContaining({
       method: 'POST',
       headers: expect.objectContaining({ Authorization: `Bearer ${tokenValido}` }),
     }))
     expect(router.state.location.state).toEqual({ desde: destino })
+  })
+
+  it('restaura la identidad cacheada del token vigente al abrir sin conexión y revalida al reconectar', async () => {
+    localStorage.setItem('biin.token', tokenValido)
+    vi.mocked(fetch).mockResolvedValueOnce(respuestaUsuario())
+
+    const primera = render(
+      <AuthProvider>
+        <RouterProvider
+          router={createMemoryRouter(
+            [
+              { path: '/login', element: <h1>Acceso</h1> },
+              { element: <RutaProtegida />, children: [{ path: '/mi-viaje', element: <Protegido /> }] },
+            ],
+            { initialEntries: ['/mi-viaje'] },
+          )}
+        />
+      </AuthProvider>,
+    )
+    expect(await screen.findByRole('heading', { name: 'Perfil de Melanie Baas Aguilar' })).toBeInTheDocument()
+    expect(localStorage.getItem('biin.usuario')).not.toBeNull()
+    primera.unmount()
+
+    // Recarga completa sin internet: no debe bloquear con "Tu sesión no está disponible"
+    vi.mocked(fetch)
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValueOnce(respuestaUsuario())
+
+    render(
+      <AuthProvider>
+        <RouterProvider
+          router={createMemoryRouter(
+            [
+              { path: '/login', element: <h1>Acceso</h1> },
+              { element: <RutaProtegida />, children: [{ path: '/mi-viaje', element: <Protegido /> }] },
+            ],
+            { initialEntries: ['/mi-viaje'] },
+          )}
+        />
+      </AuthProvider>,
+    )
+
+    expect(await screen.findByRole('heading', { name: 'Perfil de Melanie Baas Aguilar' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Tu sesión no está disponible' })).not.toBeInTheDocument()
+
+    window.dispatchEvent(new Event('online'))
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(3))
   })
 
   it('lee expiración solo de tokens JWT válidos', () => {

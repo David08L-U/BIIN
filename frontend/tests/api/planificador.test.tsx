@@ -2,6 +2,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import PlanificadorPage from '../../src/features/mi-viaje/pages/PlanificadorPage'
 import { cargarContextoPlanApi } from '../../src/features/mi-viaje/hooks/useContextoPlanApi'
+import * as offline from '../../src/offline'
 import { contexto, itinerario, montar, pagina, recorrido, resumenRecorrido, ruta, simularApi } from './fixtures'
 
 vi.mock('../../src/maps/MapaRecorrido', () => ({ default: () => <div>Mapa de prueba</div> }))
@@ -159,5 +160,25 @@ describe('pantalla compartida de planificación', () => {
     fireEvent.click(screen.getByLabelText('Seleccionar [PRUEBA] Museo'))
     fireEvent.click(screen.getByLabelText('Seleccionar [PRUEBA] Cocina'))
     await waitFor(() => expect(screen.getByRole('button', { name: 'Guardar itinerario en mi cuenta' })).toBeDisabled())
+  })
+  it('muestra directamente las paradas y el mapa del recorrido guardado al abrir sin conexión', async () => {
+    const spy = vi.spyOn(offline, 'obtenerRecorridoOffline').mockResolvedValue({
+      id: 551,
+      titulo: '[PRUEBA] Recorrido',
+      datos: recorrido(),
+      guardadoEn: '2026-12-02T16:00:00Z',
+      actualizadoEn: '2026-12-02T16:00:00Z',
+    })
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
+    try {
+      montar(<PlanificadorPage modo="recomendado" />, '/recorridos/:idRecorrido/itinerario', '/recorridos/551/itinerario')
+      const seccion = (await screen.findByRole('heading', { name: 'Paradas del recorrido guardado' })).parentElement!
+      expect(screen.getByText(/Copia del recorrido sin conexión/)).toBeInTheDocument()
+      expect(within(seccion).getByText(/\[PRUEBA\] Museo/)).toBeInTheDocument()
+      expect(within(seccion).getAllByText(/\[PRUEBA\] Cocina/).length).toBeGreaterThanOrEqual(1)
+      expect(screen.queryByRole('button', { name: 'Generar itinerario recomendado' })).not.toBeInTheDocument()
+    } finally {
+      spy.mockRestore()
+    }
   })
 })

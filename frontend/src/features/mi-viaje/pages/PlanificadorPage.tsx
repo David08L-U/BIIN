@@ -1,7 +1,7 @@
 import Volver from '../../../components/ui/Volver'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
-import { BotonGuardarOffline } from '../../../offline'
+import { BotonGuardarOffline, formatearFechaActualizacionOffline, useEstadoConexion } from '../../../offline'
 import { useConsultaApi } from '../../../hooks/useConsultaApi'
 import EstadoConsulta from '../../../components/ui/EstadoConsulta'
 import MapaRecorrido from '../../../maps/MapaRecorrido'
@@ -10,7 +10,7 @@ import { useAuth } from '../../auth/useAuth'
 import { contenidosApi } from '../../explorar/api'
 import { idPositivo } from '../../../utils/consultaApi'
 import type { RecorridoDetalle, RecorridoResumen } from '../../recorridos/types'
-import { useContextoPlanApi } from '../hooks/useContextoPlanApi'
+import { useContextoPlanApi, type OrigenOfflineRecorrido } from '../hooks/useContextoPlanApi'
 import { useGuardarPlanApi } from '../hooks/useGuardarPlanApi'
 import { configuracionInicial, parametrosPlanApi, validarPlanApi } from '../plan/planApi'
 import FormularioPlanApi from '../components/FormularioPlanApi'
@@ -37,15 +37,17 @@ export default function PlanificadorPage({ modo }: { modo: 'recomendado' | 'pers
   const recorrido = contexto?.recorrido ?? undefined
   const base = nueva ? '/recorridos' : contexto?.ruta ? `/rutas/${contexto.ruta.idRuta}` : `/recorridos/${recorrido?.idRecorrido}`
   return <PlanificadorContenido key={`${base}:${localidad}:${recorrido?.idRecorrido}:${modo}:${usuario?.idUsuario ?? 'visitante'}`}
-    recorrido={recorrido} opciones={contexto?.opciones ?? []} base={base} idRuta={contexto?.ruta?.idRuta} modo={modo} localidad={localidad}
+    recorrido={recorrido} origenOffline={contexto?.origenOffline ?? null} opciones={contexto?.opciones ?? []} base={base} idRuta={contexto?.ruta?.idRuta} modo={modo} localidad={localidad}
     pueblos={nueva ? catalogo.datos ?? [] : undefined} estadoPueblos={nueva && <EstadoConsulta consulta={catalogo} />}
     estadoRecorrido={nueva && localidad && <><EstadoConsulta consulta={consulta} />{contexto && !recorrido && <p role="status">No hay recorridos publicados para este destino.</p>}</>} />
 }
 
-function PlanificadorContenido({ recorrido, opciones, base, idRuta, modo, localidad, pueblos, estadoPueblos, estadoRecorrido }: {
-  recorrido?: RecorridoDetalle; opciones: RecorridoResumen[]; base: string; idRuta?: number; modo: 'recomendado' | 'personalizado'
+function PlanificadorContenido({ recorrido, origenOffline, opciones, base, idRuta, modo, localidad, pueblos, estadoPueblos, estadoRecorrido }: {
+  recorrido?: RecorridoDetalle; origenOffline: OrigenOfflineRecorrido | null; opciones: RecorridoResumen[]; base: string; idRuta?: number; modo: 'recomendado' | 'personalizado'
   localidad?: number; pueblos?: { idLocalidad: number; nombre: string; municipio: string }[]; estadoPueblos: ReactNode; estadoRecorrido: ReactNode
 }) {
+  const { sinConexion } = useEstadoConexion()
+  const soloLecturaOffline = Boolean(recorrido && (origenOffline || sinConexion))
   const [params, setParams] = useSearchParams()
   const modalidad = leerModalidadEnlace(params) ??
     (pueblos || (!params.has('duracion') && !params.has('inicio')) ? modalidadPredeterminada : undefined)
@@ -66,16 +68,19 @@ function PlanificadorContenido({ recorrido, opciones, base, idRuta, modo, locali
   const navegar = useNavigate()
   const location = useLocation()
   const guardado = useGuardarPlanApi()
-  const consultaCapacidad = !!modalidad && !!recorrido
+  const consultaCapacidad = !!modalidad && !!recorrido && !soloLecturaOffline
   const capacidad = useConsultaApi(`guardar-por-jornadas:${consultaCapacidad}`, signal => consultaCapacidad ? itinerariosApi.capacidadPorJornadas(signal) : Promise.resolve(null))
   const admiteGuardado = capacidad.datos?.version === 1
   const elegidas = personalizado ? seleccion : disponibles
   const bloqueado = guardado.guardando || guardado.parcial !== null || guardado.incierto
   const etapas = elegidas.map(orden => etapasPublicadas.find(e => e.orden === orden)!)
   const claveBorrador = `${modalidad}:${parametrosPlanApi(config, elegidas)}`
-  const proyeccion = modalidad && borradorGenerado === claveBorrador
-    ? proyectarVisita(modalidad, config.inicio, config.horaInicio, etapas)
-    : null
+  const modalidadEfectiva = modalidad ?? modalidadPredeterminada
+  const proyeccion = soloLecturaOffline
+    ? proyectarVisita(modalidadEfectiva, config.inicio, config.horaInicio, etapas)
+    : modalidad && borradorGenerado === claveBorrador
+      ? proyectarVisita(modalidad, config.inicio, config.horaInicio, etapas)
+      : null
   function parametros(siguiente = config, ids = seleccion, estancia = modalidad) {
     const nuevos = parametrosPlanApi(siguiente, ids)
     if (estancia) nuevos.set('duracion', estancia)
@@ -127,7 +132,17 @@ function PlanificadorContenido({ recorrido, opciones, base, idRuta, modo, locali
       </select>
     </label>}
     {!pueblos && recorrido && <><h2>{recorrido.titulo}</h2><p>{recorrido.descripcion}</p><p className="plan-nota">Información publicada · Actualizada: {fechaHora(recorrido.actualizadoEn)}</p></>}
+    {soloLecturaOffline && recorrido && (
+      <div className="offline-copia-aviso" role="status">
+        <strong>Copia del recorrido sin conexión</strong>
+        {origenOffline
+          ? `Guardada el ${formatearFechaActualizacionOffline(origenOffline.guardadoEn)}. `
+          : ''}
+        Mostrando las paradas, tiempos estimados y recomendaciones sin necesidad de internet.
+      </div>
+    )}
     <form onSubmit={e => void guardar(e)} noValidate>
+      {!soloLecturaOffline && (
       <div className={personalizado && recorrido ? 'plan-distribucion' : 'plan-distribucion plan-distribucion--formulario'}>
       <FormularioPlanApi config={config} leyenda={pueblos ? 'Datos de la visita' : undefined} fechaFinalFija={!!modalidad} disabled={bloqueado} cambiar={c => {
         const siguiente = regla ? { ...c, fin: sumarDias(c.inicio, regla.dias - 1) } : c
@@ -163,10 +178,11 @@ function PlanificadorContenido({ recorrido, opciones, base, idRuta, modo, locali
       </FormularioPlanApi>
       {personalizado && recorrido && <EtapasRecorridoApi etapas={etapasPublicadas} seleccion={seleccion} personalizado disabled={bloqueado} cambiar={ids => { setSeleccion(ids); setErrores([]); setBorradorGenerado(undefined); sincronizar(config, ids) }} />}
       </div>
+      )}
       {estadoRecorrido}
       {recorrido && (personalizado || !modalidad || proyeccion) && <section className="plan-tarjeta"><h2>Resumen de tu visita</h2><p>{elegidas.length} actividades seleccionadas</p><p>{duracionPlan(etapas.reduce((total, etapa) => total + (etapa.duracionSugeridaMin ?? 0), 0))} de visitas con duración publicada.</p></section>}
-      {regla && proyeccion && <section className="plan-tarjeta plan-resultado" tabIndex={-1} ref={resultadoRef} aria-labelledby="resultado-plan-titulo">
-        <h2 id="resultado-plan-titulo">Vista previa del itinerario</h2>
+      {(regla || soloLecturaOffline) && proyeccion && <section className="plan-tarjeta plan-resultado" tabIndex={-1} ref={resultadoRef} aria-labelledby="resultado-plan-titulo">
+        <h2 id="resultado-plan-titulo">{soloLecturaOffline ? 'Paradas del recorrido guardado' : 'Vista previa del itinerario'}</h2>
         <p>Hora de Yucatán. Las visitas se calculan con duraciones publicadas y traslados locales estimados. Los eventos muestran su horario publicado cuando está disponible.</p>
         {proyeccion.jornadas.map((jornada, dia) => <div key={jornada.fecha}>
           <h3>Jornada {dia + 1} · {jornada.fecha}</h3>
@@ -174,28 +190,30 @@ function PlanificadorContenido({ recorrido, opciones, base, idRuta, modo, locali
           {jornada.etapas.length > 0 && <ol>{jornada.etapas.map((etapa, indice) => {
             const horario = jornada.horarios[indice]
             return <li key={etapa.orden}><strong>{horario.inicio}–{horario.fin}</strong> · {etapa.titulo}
+              {etapa.localidad && <small> · {etapa.localidad}</small>}
               {horario.publicado && <small> · Horario publicado</small>}
               {horario.traslado !== null && horario.traslado > 0 && <small> · Traslado estimado: {horario.traslado} min</small>}
+              {soloLecturaOffline && etapa.descripcion && <p>{etapa.descripcion}</p>}
             </li>
           })}</ol>}
           {jornada.etapas.length === 0 && <p>Sin actividades asignadas a esta jornada.</p>}
         </div>)}
         {proyeccion.conflictos.length > 0 && <ul role="alert">{proyeccion.conflictos.map(conflicto => <li key={conflicto}>{conflicto}</li>)}</ul>}
         {idRuta && modalidad === 'fin-de-semana' && <p>Si viajas en van, consulta una llegada para la primera jornada y un regreso al final de la segunda.</p>}
-        {capacidad.cargando && <p role="status">Consultando si la API admite guardar la estancia.</p>}
-        {!capacidad.cargando && !admiteGuardado && <p role="status">Guardar esta modalidad requiere una actualización de la API que respete la duración y las jornadas.</p>}
+        {!soloLecturaOffline && capacidad.cargando && <p role="status">Consultando si la API admite guardar la estancia.</p>}
+        {!soloLecturaOffline && !capacidad.cargando && !admiteGuardado && <p role="status">Guardar esta modalidad requiere una actualización de la API que respete la duración y las jornadas.</p>}
       </section>}
       {!!errores.length && <div role="alert" className="plan-error">{errores.map(error => <p key={error}>{error}</p>)}</div>}
       {guardado.error && <p role="alert" className="plan-error">{guardado.error}</p>}
       {guardado.parcial !== null && <Link to={`/mi-viaje/${guardado.parcial}`}>Abrir itinerario parcialmente guardado</Link>}
-      {!modalidad && !usuario && <p>Para guardar en tu cuenta, inicia sesión. Conservaremos la configuración de esta visita.</p>}
+      {!soloLecturaOffline && !modalidad && !usuario && <p>Para guardar en tu cuenta, inicia sesión. Conservaremos la configuración de esta visita.</p>}
       {recorrido && (proyeccion || !modalidad) && <>
         <section className="plan-mapa plan-tarjeta"><h2>Ubicaciones de la visita</h2><MapaRecorrido paradas={etapas.flatMap(e => e.latitud !== null && e.longitud !== null ? [{ latitud: e.latitud, longitud: e.longitud, nombre: e.titulo }] : [])} /></section>
         <ConsejosBiin cenote={incluyeCenote(etapas)} />
       </>}
-      {modalidad && <button type="submit" className="plan-primario" disabled={bloqueado || !recorrido}>{personalizado ? 'Generar mi itinerario personalizado' : 'Generar itinerario recomendado'}</button>}
-      {modalidad && admiteGuardado && proyeccion && !proyeccion.conflictos.length && <button type="submit" value="guardar" className="plan-primario" disabled={bloqueado || cargando}>{guardado.guardando ? 'Guardando…' : usuario ? 'Guardar itinerario en mi cuenta' : 'Iniciar sesión para guardar'}</button>}
-      {!modalidad && <button type="submit" className="plan-primario" disabled={bloqueado || cargando || !elegidas.length}>{guardado.guardando ? 'Guardando…' : usuario ? 'Guardar itinerario en mi cuenta' : 'Iniciar sesión para guardar'}</button>}
+      {!soloLecturaOffline && modalidad && <button type="submit" className="plan-primario" disabled={bloqueado || !recorrido}>{personalizado ? 'Generar mi itinerario personalizado' : 'Generar itinerario recomendado'}</button>}
+      {!soloLecturaOffline && modalidad && admiteGuardado && proyeccion && !proyeccion.conflictos.length && <button type="submit" value="guardar" className="plan-primario" disabled={bloqueado || cargando}>{guardado.guardando ? 'Guardando…' : usuario ? 'Guardar itinerario en mi cuenta' : 'Iniciar sesión para guardar'}</button>}
+      {!soloLecturaOffline && !modalidad && <button type="submit" className="plan-primario" disabled={bloqueado || cargando || !elegidas.length}>{guardado.guardando ? 'Guardando…' : usuario ? 'Guardar itinerario en mi cuenta' : 'Iniciar sesión para guardar'}</button>}
     </form>
     {recorrido && <BotonGuardarOffline coleccion="recorridos" id={recorrido.idRecorrido} titulo={recorrido.titulo} datos={recorrido} actualizadoEn={recorrido.actualizadoEn} />}
     <Link to="/mi-viaje">Ver mis itinerarios</Link>
