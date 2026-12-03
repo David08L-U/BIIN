@@ -80,7 +80,7 @@ export default function Layout() {
               onClick={abrirMenu}
               aria-label="Abrir menú"
             >
-              <span aria-hidden="true" className="biin-icon">
+              <span aria-hidden="true" className="biin-icon notranslate" translate="no">
                 menu
               </span>
             </button>
@@ -104,9 +104,9 @@ export default function Layout() {
       </main>
 
       <nav className="biin-nav" aria-label="Navegación principal">
-        {esNegocio ? <NavLink to="/mi-negocio"><span className="biin-icon" aria-hidden="true">storefront</span><span>Mi negocio</span></NavLink> : <>
+        {esNegocio ? <NavLink to="/mi-negocio"><span className="biin-icon notranslate" translate="no" aria-hidden="true">storefront</span><span>Mi negocio</span></NavLink> : <>
         <NavLink to="/" end>
-          <span aria-hidden="true" className="biin-icon">
+          <span aria-hidden="true" className="biin-icon notranslate" translate="no">
             home
           </span>
           <span>Inicio</span>
@@ -117,7 +117,7 @@ export default function Layout() {
           className={/^\/rutas(?:\/|$)/.test(pathname) ? 'active' : undefined}
           aria-current={/^\/rutas(?:\/|$)/.test(pathname) ? 'page' : undefined}
         >
-          <span aria-hidden="true" className="biin-icon">
+          <span aria-hidden="true" className="biin-icon notranslate" translate="no">
             route
           </span>
           <span>Rutas</span>
@@ -125,7 +125,7 @@ export default function Layout() {
 
         </>}
         <NavLink to="/explorar" state={borradorFuente ? { borradorFuente } : undefined}>
-          <span aria-hidden="true" className="biin-icon">
+          <span aria-hidden="true" className="biin-icon notranslate" translate="no">
             explore
           </span>
           <span>Explorar</span>
@@ -137,7 +137,7 @@ export default function Layout() {
           className={/^\/(?:mi-viaje|recorridos)(?:\/|$)/.test(pathname) ? 'active' : undefined}
           aria-current={/^\/(?:mi-viaje|recorridos)(?:\/|$)/.test(pathname) ? 'page' : undefined}
         >
-          <span aria-hidden="true" className="biin-icon">
+          <span aria-hidden="true" className="biin-icon notranslate" translate="no">
             event_note
           </span>
           <span>Mi viaje</span>
@@ -145,7 +145,7 @@ export default function Layout() {
 
         </>}
         <NavLink to={esVistaPreviaPerfil ? '/vista-previa/perfil' : '/perfil'}>
-          <span aria-hidden="true" className="biin-icon">
+          <span aria-hidden="true" className="biin-icon notranslate" translate="no">
             person
           </span>
           <span>Perfil</span>
@@ -153,7 +153,7 @@ export default function Layout() {
 
         {tieneRol('operador') && (
           <NavLink to="/cupo">
-            <span aria-hidden="true" className="biin-icon">
+            <span aria-hidden="true" className="biin-icon notranslate" translate="no">
               departure_board
             </span>
             <span>Cupo</span>
@@ -162,13 +162,12 @@ export default function Layout() {
 
         {tieneRol('administrador') && (
           <NavLink to="/admin">
-            <span aria-hidden="true" className="biin-icon">
+            <span aria-hidden="true" className="biin-icon notranslate" translate="no">
               admin_panel_settings
             </span>
             <span>Admin</span>
           </NavLink>
         )}
-        <SelectorIdioma />
       </nav>
 
       <dialog
@@ -187,7 +186,7 @@ export default function Layout() {
             onClick={cerrarMenu}
             aria-label="Cerrar menú"
           >
-            <span aria-hidden="true" className="biin-icon">
+            <span aria-hidden="true" className="biin-icon notranslate" translate="no">
               close
             </span>
           </button>
@@ -218,6 +217,8 @@ export default function Layout() {
             <Link to="/admin">Administración</Link>
           )}
         </nav>
+
+        <SelectorIdioma variante="configuracion" />
 
         {puedeInstalar && (
           <button

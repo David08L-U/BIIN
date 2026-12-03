@@ -38,14 +38,14 @@ function ContenidoMapa({ fallo }: { fallo: boolean }) {
     </>}
     <div ref={controles} className="inicio-controles">
       <button type="button" className="biin-icon-button" aria-label={estado.tipo === 'vigente' ? 'Centrar en mi ubicación' : 'Usar mi ubicación'} onClick={usarUbicacion}>
-        <span aria-hidden="true" className="biin-icon">my_location</span>
+        <span aria-hidden="true" className="biin-icon notranslate" translate="no">my_location</span>
       </button>
       <div className="inicio-zoom">
         <button type="button" aria-label="Acercar mapa" onClick={() => mapa.zoomIn(1, { animate: false })}>
-          <span aria-hidden="true" className="biin-icon">add</span>
+          <span aria-hidden="true" className="biin-icon notranslate" translate="no">add</span>
         </button>
         <button type="button" aria-label="Alejar mapa" onClick={() => mapa.zoomOut(1, { animate: false })}>
-          <span aria-hidden="true" className="biin-icon">remove</span>
+          <span aria-hidden="true" className="biin-icon notranslate" translate="no">remove</span>
         </button>
       </div>
     </div>

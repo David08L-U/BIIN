@@ -24,11 +24,11 @@ export default function Campo({ etiqueta, ayuda, icono, accion, id, ...props }: 
     <div className="campo">
       <label htmlFor={idCampo}>{etiqueta}</label>
       {icono || accion ? <div className="campo-control">
-        {icono && <span className="biin-icon campo-icono" aria-hidden="true">{icono}</span>}
+        {icono && <span className="biin-icon notranslate campo-icono" translate="no" aria-hidden="true">{icono}</span>}
         <input id={idCampo} aria-describedby={idAyuda} {...props} />
         {accion && <button type="button" className="campo-accion" aria-label={accion.etiqueta}
           aria-pressed={accion.activa} onClick={accion.alActivar} disabled={props.disabled}>
-          <span className="biin-icon" aria-hidden="true">{accion.icono}</span>
+          <span className="biin-icon notranslate" translate="no" aria-hidden="true">{accion.icono}</span>
         </button>}
       </div> : <input id={idCampo} aria-describedby={idAyuda} {...props} />}
       {ayuda && <small id={idAyuda}>{ayuda}</small>}

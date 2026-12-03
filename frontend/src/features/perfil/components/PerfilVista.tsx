@@ -1,5 +1,6 @@
 import Volver from '../../../components/ui/Volver'
 import { estadoNegocio, useHoraNegocio } from '../../../utils/estadoNegocio'
+import { SelectorIdioma } from '../../../i18n/SelectorIdioma'
 import type { NegocioColaborador } from '../../colaborador/types'
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
@@ -63,7 +64,7 @@ interface Props {
 }
 
 function Icono({ nombre }: { nombre: string }) {
-  return <span className="biin-icon" aria-hidden="true">{nombre}</span>
+  return <span className="biin-icon notranslate" aria-hidden="true" translate="no">{nombre}</span>
 }
 
 /** Vista de perfil del viajero; en modo demostración mantiene las acciones en solo lectura. */
@@ -341,6 +342,7 @@ export default function PerfilVista({
       </div>}
 
       <div className="perfil-acciones-cuenta">
+        <SelectorIdioma variante="configuracion" />
         {!demostracion && onCambiarContrasena && (
           <button type="button" className="perfil-accion" onClick={() => { setErrorAccion(''); setPanelCuenta(panelCuenta === 'contrasena' ? 'ninguno' : 'contrasena') }}>
             <Icono nombre="lock" /><span>Cambiar contraseña</span><Icono nombre="chevron_right" />

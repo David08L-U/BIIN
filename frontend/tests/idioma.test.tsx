@@ -31,3 +31,13 @@ it('muestra el idioma activo sin mensaje visible de carga', async () => {
   expect(boton.textContent).toBe('ES')
   expect(screen.getByText('Pendiente')).toBeTruthy()
 })
+
+it('renderiza la variante de configuración Idioma preferido para Perfil y menú', () => {
+  vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})))
+  render(<IdiomaProvider><SelectorIdioma variante="configuracion" /></IdiomaProvider>)
+  const boton = screen.getByRole('button', { name: 'Cambiar a inglés' })
+  expect(boton).toHaveTextContent('Idioma preferido')
+  expect(boton).toHaveTextContent('Español (ES)')
+  fireEvent.click(boton)
+  expect(boton).toHaveTextContent('English (EN)')
+})

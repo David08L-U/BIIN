@@ -162,7 +162,7 @@
 .plan-mapa > a { display: flex; justify-content: flex-end; align-items: center; gap: 6px; padding: 12px 16px; font-size: 12px; font-weight: 700; }
 .plan-consejos { margin-top: 24px; }
 .plan-resultado { scroll-margin-top: 100px; }
-.plan-consejos > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+.plan-consejos > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px; margin-top: 12px; }
 .plan-consejos article { display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: var(--radio); }
 .plan-consejos article > svg { color: var(--color-acento-texto); }
 .plan-consejos h3 { font-family: var(--fuente-aplicacion); font-size: 12px; line-height: 16px; }
@@ -485,7 +485,7 @@
 
 @media (min-width: 768px) {
   .plan-mis-viajes .lista-viajes-api {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
     gap: 20px;
   }
 

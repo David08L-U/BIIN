@@ -278,7 +278,7 @@
 
 .perfil-metricas {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 112px), 1fr));
   gap: 8px;
 }
 
@@ -582,37 +582,34 @@
   color: var(--color-texto-suave);
 }
 
-@media (min-width: 768px) {
+@media (min-width: 640px) and (max-width: 1023px) {
   .perfil-cabecera {
+    max-width: 780px;
+    margin-inline: auto;
     padding-inline: var(--espacio);
   }
 
   .perfil-cuerpo {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
-    gap: 24px;
+    display: flex;
+    flex-direction: column;
+    max-width: 780px;
+    margin-inline: auto;
+    gap: 20px;
     padding: 16px var(--espacio) 40px;
   }
 
-  .perfil-cuerpo > :is(.perfil-demostracion, .perfil-acciones-superiores, .perfil-mensaje, .perfil-acciones-cuenta, .perfil-pie) {
-    grid-column: 1 / -1;
-  }
-
-  .perfil-cuerpo > section,
-  .perfil-metrica {
-    min-width: 0;
-  }
-
   .perfil-itinerarios {
-    gap: 12px;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+    gap: 14px;
   }
 
   .perfil-acciones-cuenta {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+    gap: 10px;
   }
 
+  .perfil-acciones-cuenta > .perfil-form-cuenta,
   .perfil-cerrar-sesion {
     grid-column: 1 / -1;
   }
@@ -650,18 +647,21 @@
   }
 
   .perfil .perfil-cuerpo {
-    --perfil-filas-fijas: 3;
     --perfil-inicio-principal: 1;
-    --perfil-filas-principal: 4;
     position: relative;
-    grid-template-columns: 320px minmax(0, 1fr);
-    grid-template-rows: repeat(var(--perfil-filas-fijas), max-content) minmax(0, 1fr);
+    display: grid;
+    grid-template-columns: minmax(280px, 320px) minmax(0, 1fr);
+    align-items: start;
     gap: 16px 24px;
     padding: 0;
   }
 
-  .perfil .perfil-cuerpo > :is(.perfil-acciones-superiores, .perfil-mensaje, .perfil-identidad, .perfil-acciones-cuenta, .perfil-pie) {
+  .perfil .perfil-cuerpo > :is(.perfil-acciones-superiores, .perfil-mensaje, .perfil-error, .perfil-form-cuenta, .perfil-identidad, .perfil-acciones-cuenta, .perfil-pie) {
     grid-column: 1;
+  }
+
+  .perfil .perfil-cuerpo > .perfil-demostracion {
+    grid-column: 1 / -1;
   }
 
   .perfil .perfil-acciones-superiores {
@@ -713,7 +713,7 @@
 
   .perfil .perfil-principal {
     grid-column: 2;
-    grid-row: var(--perfil-inicio-principal) / span var(--perfil-filas-principal);
+    grid-row: var(--perfil-inicio-principal) / span 10;
     min-width: 0;
     gap: 20px;
     align-content: start;

@@ -42,6 +42,12 @@ function resolverCategoriaUrl(segmento?: string): { tipo: TipoContenido; soloHos
   return CATEGORIAS_EXPLORAR[segmento.toLowerCase()] ?? null
 }
 
+function claseEstadoNegocio(etiqueta: string): string {
+  if (etiqueta === 'Abierto ahora') return 'explorar-estado explorar-estado--abierto'
+  if (etiqueta === 'Horario sin confirmar') return 'explorar-estado explorar-estado--pendiente'
+  return 'explorar-cerrado'
+}
+
 /**
  * Despacha `/explorar/:categoria/:segmento` de forma jerárquica:
  * - Si `:segmento` es un ID positivo → detalle (`/explorar/lugares/12` o `/explorar/lugar/12`).
@@ -93,8 +99,10 @@ export function ExplorarDetallePage({ tipoForzado, idForzado }: { tipoForzado?: 
     : { pathname: '/explorar', search }
   return <section className="explorar plan"><Volver to={destinoVolver} nombre="Volver a Explorar" /><EstadoConsulta consulta={consulta} />{contenido && <article className="plan-tarjeta explorar-detalle">{historica ? <FotoHistorica foto={historica} /> : <><FotografiaPublicada src={foto?.urlArchivo} alt={foto?.textoAlternativo || contenido.titulo} /><CreditosFotografia texto={descripcion.creditos} /></>}<p className="explorar-meta">{contenido.ubicacion.localidad}{contenido.ubicacion.municipio !== contenido.ubicacion.localidad && ` · ${contenido.ubicacion.municipio}`}</p><h1>{contenido.titulo}</h1><p>{descripcion.texto}</p><p>{contenido.ubicacion.direccionReferencia ?? 'Sin dirección de referencia publicada.'}</p><p>{contenido.categorias.map(c => c.nombre).join(' · ')}</p>
     {tipo === 'lugar' && <><p>Costo de acceso: {moneda(contenido.costoAcceso)}</p><p>{contenido.condicionesAcceso ?? 'Condiciones de acceso sin confirmar.'}</p></>}
-    {tipo === 'negocio' && <>
-      {<p className="explorar-cerrado" role="status"><strong>{estadoNegocio(contenido, ahora)}</strong></p>}
+    {tipo === 'negocio' && (() => {
+      const etiqueta = estadoNegocio(contenido, ahora)
+      return <>
+      <p className={claseEstadoNegocio(etiqueta)} role="status"><strong>{etiqueta}</strong></p>
       <p>
         Precios aproximados:{' '}
         {contenido.precioMinimoAprox === null && contenido.precioMaximoAprox === null
@@ -116,7 +124,8 @@ export function ExplorarDetallePage({ tipoForzado, idForzado }: { tipoForzado?: 
           )}
         </section>
       )}
-    </>}
+    </>
+    })()}
     {tipo === 'evento' && <><p>{fechaHora(contenido.inicio)} → {fechaHora(contenido.fin)}</p><p>Estado: {contenido.estadoEvento?.replaceAll('_', ' ')} · Entrada: {moneda(contenido.costoEntrada)}</p></>}
     {contenido.horarios && <section><h2>Horarios publicados</h2>{contenido.horarios.length ? <ul>{contenido.horarios.map((h, i) => <li key={i}>{diasSemana[h.diaSemana]} · {h.horaApertura.slice(0, 5)} a {h.horaCierre.slice(0, 5)} (Yucatán)</li>)}</ul> : <p>Sin horarios confirmados.</p>}</section>}
     <p className="explorar-nota">Actualizado: {fechaHora(contenido.actualizadoEn)}</p>
@@ -206,7 +215,8 @@ export default function ExplorarPage() {
         : categoriaUrl
           ? `/explorar/${categoriaUrl}/${r.idRecurso}`
           : `/explorar/${r.tipo}/${r.idRecurso}`
-      return <article className="plan-tarjeta explorar-card" key={r.idRecurso}><PortadaContenido recurso={r} /><div className="explorar-card-top"><p className="explorar-meta">{r.localidad} · {r.tipo === 'negocio' ? 'Gastronomía' : r.tipo === 'lugar' ? 'Lugar' : 'Evento'}</p><BotonFavorito compacto idRecurso={r.idRecurso} titulo={r.titulo} guardado={ids.includes(r.idRecurso)} onCambiar={actualizar} cargando={cargandoFavoritos} /></div><h2>{r.titulo}</h2>{r.tipo === 'negocio' && <p className="explorar-cerrado">{estadoNegocio(r, ahora)}</p>}<p className="explorar-resumen">{resumirDescripcionPublicada(r.descripcion)}</p><p>{r.categorias.join(' · ')}</p><p className="explorar-nota">Actualizado: {fechaHora(r.actualizadoEn)}</p><Link to={{ pathname: rutaDetalle, search: params.size ? `?${params}` : '' }} aria-label={`Ver detalle de ${r.titulo}`}>Ver detalle<span aria-hidden="true"> →</span></Link></article>
+      const etiquetaEstado = r.tipo === 'negocio' ? estadoNegocio(r, ahora) : null
+      return <article className="plan-tarjeta explorar-card" key={r.idRecurso}><PortadaContenido recurso={r} /><div className="explorar-card-top"><p className="explorar-meta">{r.localidad} · {r.tipo === 'negocio' ? 'Gastronomía' : r.tipo === 'lugar' ? 'Lugar' : 'Evento'}</p><BotonFavorito compacto idRecurso={r.idRecurso} titulo={r.titulo} guardado={ids.includes(r.idRecurso)} onCambiar={actualizar} cargando={cargandoFavoritos} /></div><h2>{r.titulo}</h2>{etiquetaEstado && <p className={claseEstadoNegocio(etiquetaEstado)}>{etiquetaEstado}</p>}<p className="explorar-resumen">{resumirDescripcionPublicada(r.descripcion)}</p><p>{r.categorias.join(' · ')}</p><p className="explorar-nota">Actualizado: {fechaHora(r.actualizadoEn)}</p><Link to={{ pathname: rutaDetalle, search: params.size ? `?${params}` : '' }} aria-label={`Ver detalle de ${r.titulo}`}>Ver detalle<span aria-hidden="true"> →</span></Link></article>
     })}</div>
     {resultados && visibles.length === 0 && <p role="status">No hay contenidos publicados con esos filtros.</p>}
   </section>
